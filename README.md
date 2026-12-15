@@ -8,6 +8,13 @@ Double-click **`Start ApnaDukan.bat`**, or open `index.html` in Chrome or Edge.
 - **Back office for the shop only:** `admin.html` (or double-click **`Open Admin.bat`**). The shop page has no admin links and doesn't load the admin code.
   - First login: **admin@shop.com / Admin@123**. Then go straight to **Settings → Admin login** and set your own email and password. After that the demo login stops working.
 
+### Places in Maharashtra
+`js/places-mh.js` lists every Maharashtra town with its localities and villages: 1,160 towns and about 12,600 localities, taken from the India Post post-office directory.
+- **Pincode lookup:** typing a pincode at checkout, at POS or in "Edit address" picks the right town and area. For example, 442403 gives Chandrapur, Babupeth, and 442907 gives Warora.
+- **Chandrapur city:** covers pincodes 442401–442406.
+- **Smaller towns:** Ballarpur, Warora, Brahmapuri, Rajura, Mul and the other towns are separate cities, each with its own villages.
+- **Missing localities:** a ward that isn't a post office, such as Tukum or Civil Lines, can still be typed with "Other area / locality…".
+
 ### Delivery tracking
 Every online order shows a live tracker in **Admin → Online orders**. It has the stage, a countdown or due date, a progress bar, each step's time, and a red **Late** tag once the order is overdue.
 - **Packing checklist:** tick items off as you pack them.

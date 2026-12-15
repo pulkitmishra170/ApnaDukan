@@ -221,6 +221,8 @@
   /* best-guess city for a pincode: longest matching prefix wins; among equals, the first (largest) city listed */
   AD.pinCity = pin => {
     const st = AD.pinState(pin); if (!st) return '';
+    const exact = AD.PIN_CITY && AD.PIN_CITY[String(pin)];
+    if (exact && (AD.CITIES[st] || []).some(c => c.name === exact)) return exact;
     let best = null;
     (AD.CITIES[st] || []).forEach(x => { if (String(pin).startsWith(x.pre) && (!best || x.pre.length > best.pre.length)) best = x; });
     return best ? best.name : '';
@@ -251,6 +253,24 @@
   };
   AD.AREAS = {};
   Object.keys(AREA_RAW).forEach(c => { AD.AREAS[c] = AREA_RAW[c].split('|').map(x => { const i = x.lastIndexOf(' '); return { name: x.slice(0, i), pin: x.slice(i + 1) }; }); });
+  /* exact pincode → city, filled from the area lists (the 3-digit city prefixes are only a fallback guess) */
+  AD.PIN_CITY = {};
+  const indexPins = () => { AD.PIN_CITY = {}; Object.keys(AD.AREAS).forEach(c => AD.AREAS[c].forEach(a => { if (!AD.PIN_CITY[a.pin]) AD.PIN_CITY[a.pin] = c; })); };
+  indexPins();
+  /* full place lists for a state (e.g. js/places-mh.js): { town: "pincode:Locality,Locality|pincode:…" }.
+     New towns join the state's city list; towns already listed keep their hand-picked areas first. */
+  AD.addPlaces = (state, towns) => {
+    const list = AD.CITIES[state] || (AD.CITIES[state] = []);
+    Object.keys(towns).forEach(town => {
+      const areas = AD.AREAS[town] || (AD.AREAS[town] = []), have = new Set(areas.map(a => a.name.toLowerCase()));
+      towns[town].split('|').forEach(grp => {
+        const i = grp.indexOf(':'), pin = grp.slice(0, i);
+        grp.slice(i + 1).split(',').forEach(name => { if (name && !have.has(name.toLowerCase())) { have.add(name.toLowerCase()); areas.push({ name, pin }); } });
+      });
+      if (!list.some(c => c.name === town)) list.push({ name: town, pre: areas.length ? areas[0].pin.slice(0, 3) : '' });
+    });
+    indexPins();
+  };
   AD.isOtherArea = (city, area) => !!(area && !(AD.AREAS[city] || []).some(a => a.name === area));
   AD.areaOptions = (city, sel) => {
     if (!city) return '<option value="">Select a city first</option>';

@@ -784,7 +784,9 @@
     if (pst) {
       setPin(v);
       const ss = $('#co-state'), lk = AD.pinLookup(v), guess = lk.city, cur = coCity();
-      const curFits = (AD.CITIES[pst] || []).some(c => c.name === cur && v.startsWith(c.pre)) || !!AD.pinArea(v, cur);
+      /* a pincode listed under a known town decides the city; the 3-digit prefix is only a guess for unlisted ones */
+      const exact = AD.PIN_CITY[v];
+      const curFits = !!AD.pinArea(v, cur) || (!exact && (AD.CITIES[pst] || []).some(c => c.name === cur && v.startsWith(c.pre)));
       if (ss.value !== pst) { ss.value = pst; setCityUI(pst, guess, lk.area); }
       else if (!cur || (!curFits && guess && !otherCity(pst, cur))) setCityUI(pst, guess, lk.area);
       else {
