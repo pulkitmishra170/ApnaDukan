@@ -1,0 +1,25 @@
+# Netlify: deploys automatically on every push to main.
+# Plain HTML/CSS/JS, so there is nothing to build: publish the repo folder as-is.
+[build]
+  publish = "."
+  command = ""
+
+# Keep the back office out of search engines
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+# Always serve the latest scripts and styles after a deploy
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
