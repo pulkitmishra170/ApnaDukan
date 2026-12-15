@@ -1,0 +1,9 @@
+# Secrets and local deploy state: never commit
+netlify-token.txt
+.netlify-site.txt
+
+# OS / editor clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/

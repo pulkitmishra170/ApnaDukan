@@ -1,0 +1,207 @@
+/* ApnaDukan — live online mode (Supabase).
+   Stays OFF until js/config.js has your Supabase project URL and key. Then products, prices, stock,
+   orders, invoices and settings live in one online database, and every open phone / computer
+   updates live. Cart, saved address and the POS draft stay on each device.
+   One table: ad_docs (coll, id, data jsonb). Set it up with supabase-setup.sql. */
+(function () {
+  'use strict';
+  const AD = window.AD, C = window.AD_CONFIG || {};
+  const on = !!(C.supabaseUrl && C.supabaseKey);
+  AD.cloud = { on };
+  if (!on) return;
+
+  const db = AD.db, T = 'ad_docs';
+  const SHARED = { products: 1, orders: 1, invoices: 1, settings: 1, counters: 1 };
+  let sb = null, admin = null, chan = null, snap = {}, ready = false, tmr = 0;
+
+  /* key order differs between JS and Postgres jsonb, so compare with sorted keys */
+  const canon = v => JSON.stringify(v, function (k, x) {
+    return x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => { o[kk] = x[kk]; return o; }, {}) : x;
+  });
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const keyOf = (coll, id) => coll + '/' + id;
+  const sortProducts = l => l.sort((a, b) => (a.order == null ? 999 : a.order) - (b.order == null ? 999 : b.order));
+  const byDate = l => l.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const isAdminView = () => { const h = (location.hash || '').slice(1); return h === 'admin' || h.indexOf('admin-') === 0; };
+
+  function fail(res, what) {
+    if (res && res.error) {
+      console.error(res.error);
+      AD.ui.toast('Could not ' + what + ' online: ' + res.error.message + '. Check the internet connection and try again.', 'err');
+      return true;
+    }
+    return false;
+  }
+
+  /* ---- shared collections ⇄ rows ---- */
+  function rowsOf(k, v) {
+    if (k === 'settings') return [['settings', v || {}]];
+    if (k === 'counters') return Object.keys(v || {}).map(n => [n, v[n]]);
+    const idf = k === 'products' ? 'id' : 'no';
+    return (v || []).filter(x => x && x[idf]).map(x => [String(x[idf]), x]);
+  }
+  /* admin saved something: send only the rows that changed, delete rows that went away */
+  function push(k, v) {
+    if (!ready || !admin) return;                     // customers never write shared data directly
+    const now = new Date().toISOString(), seen = {}, ins = [], up = [], gone = [];
+    rowsOf(k, v).forEach(([id, d]) => {
+      const key = keyOf(k, id), j = canon(d); seen[key] = 1;
+      if (snap[key] === j) return;
+      (k === 'invoices' && !(key in snap) ? ins : up).push({ coll: k, id, data: d, updated_at: now });
+      snap[key] = j;
+    });
+    Object.keys(snap).forEach(key => { if (key.indexOf(k + '/') === 0 && !seen[key]) { delete snap[key]; gone.push(key.slice(k.length + 1)); } });
+    for (let i = 0; i < up.length; i += 100) sb.from(T).upsert(up.slice(i, i + 100)).then(r => fail(r, 'save'));
+    /* a new bill number must never overwrite a bill made on another counter */
+    ins.forEach(r => sb.from(T).insert(r).then(res => {
+      if (res.error && res.error.code === '23505') AD.ui.toast('Bill number ' + r.id + ' was just used on another device. Reload the page, then make this bill again.', 'err');
+      else fail(res, 'save bill');
+    }));
+    for (let i = 0; i < gone.length; i += 100) sb.from(T).delete().eq('coll', k).in('id', gone.slice(i, i + 100)).then(r => fail(r, 'delete'));
+  }
+
+  /* a row changed in the database (live update or first load) */
+  function apply(coll, id, data, removed) {
+    const key = keyOf(coll, id);
+    if (removed) delete snap[key]; else snap[key] = canon(data);
+    if (coll === 'settings') { if (!removed) db.put('settings', Object.assign({}, AD.DEFAULT_SETTINGS, data)); return; }
+    if (coll === 'counters') { const c = Object.assign({}, db.get('counters', {})); if (removed) delete c[id]; else c[id] = data; db.put('counters', c); return; }
+    const idf = coll === 'products' ? 'id' : 'no';
+    const l = (db.get(coll, []) || []).filter(x => String(x[idf]) !== id);
+    if (!removed) l.push(data);
+    db.put(coll, coll === 'products' ? sortProducts(l) : byDate(l));
+  }
+
+  async function loadMine() {
+    const keys = db.get('myOrderKeys', []);
+    if (!keys.length) return [];
+    const r = await sb.rpc('my_orders', { keys });
+    return r.error ? (db.get('orders', []) || []) : byDate(r.data || []);
+  }
+  async function fetchAll() {
+    const rows = [];
+    for (let from = 0; ; from += 1000) {
+      const r = await sb.from(T).select('coll,id,data').order('coll').order('id').range(from, from + 999);
+      if (r.error) throw new Error(r.error.message);
+      rows.push.apply(rows, r.data);
+      if (r.data.length < 1000) break;
+    }
+    snap = {};
+    ['products', 'orders', 'invoices'].forEach(k => db.put(k, []));
+    db.put('counters', {}); db.put('settings', Object.assign({}, AD.DEFAULT_SETTINGS));
+    rows.forEach(r => { if (SHARED[r.coll]) apply(r.coll, r.id, r.data, false); });
+    if (!admin) db.put('orders', await loadMine());   // a customer sees only their own orders
+  }
+
+  function later() {
+    clearTimeout(tmr);
+    tmr = setTimeout(() => {
+      if (isAdminView()) { if (admin) AD.admin.refresh(); }
+      else if ((location.hash || '') !== '#login') AD.store.refresh();
+    }, 200);
+  }
+  function subscribe() {
+    if (chan) sb.removeChannel(chan);
+    chan = sb.channel('ad-live-' + Date.now()).on('postgres_changes', { event: '*', schema: 'public', table: T }, async p => {
+      const del = p.eventType === 'DELETE', row = del ? p.old : p.new;
+      if (!row || !SHARED[row.coll]) return;
+      let data = row.data;
+      if (!del && data === undefined) {               // very large rows arrive without data: fetch them
+        const r = await sb.from(T).select('data').eq('coll', row.coll).eq('id', row.id).maybeSingle();
+        if (r.error || !r.data) return; data = r.data.data;
+      }
+      const key = keyOf(row.coll, row.id);
+      if (del ? !(key in snap) : snap[key] === canon(data)) return;   // our own save coming back
+      const fresh = !del && !(key in snap);
+      apply(row.coll, row.id, data, del);
+      if (admin && fresh && row.coll === 'orders') AD.ui.toast('New order ' + row.id + ' from ' + ((data.customer || {}).name || 'a customer') + ' · ' + AD.inr((data.t || {}).total || 0));
+      later();
+    }).subscribe();
+  }
+  /* customers: refresh the status of their own orders now and then */
+  async function poll() {
+    if (admin || document.hidden || !db.get('myOrderKeys', []).length) return;
+    const l = await loadMine();
+    if (canon(l) !== canon(db.get('orders', []))) { db.put('orders', l); later(); }
+  }
+
+  async function isAdmin() { const r = await sb.rpc('is_admin'); return !r.error && r.data === true; }
+  function initCloud() {
+    ready = true;
+    if (!admin) return;
+    if (!db.get('products', []).length && !Object.keys(snap).some(k => k.indexOf('products/') === 0)) {
+      db.set('products', clone(AD.SEED_PRODUCTS));   // first login on an empty database: load the starting catalogue
+      AD.ui.toast('Starting catalogue saved to your online database');
+    }
+    if (!snap['settings/settings']) db.set('settings', db.settings());
+  }
+  function loadScript(src) {
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
+  }
+
+  function patchDb() {
+    db.session = () => admin ? { email: admin.email, at: 0, exp: Infinity } : null;
+    db.login = () => {};
+    db.logout = () => { AD.cloud.logout(); };
+    db.adjustStock = function (lines, sign) {
+      const l = this.products();
+      lines.forEach(x => {
+        const p = l.find(y => y.id === x.pid);
+        if (p) { p.stock = Math.max(0, AD.r3(p.stock + sign * x.qty * (x.m || 1))); snap[keyOf('products', p.id)] = canon(p); }
+      });
+      db.put('products', l);
+      if (admin) sb.rpc('adjust_stock', { lines, sign }).then(r => fail(r, 'update stock'));   // done in the database, so two counters never clash
+    };
+    db.resetAll = function () {
+      db.set('products', clone(AD.SEED_PRODUCTS)); db.set('orders', []); db.set('invoices', []); db.set('counters', {});
+      db.set('settings', Object.assign({}, AD.DEFAULT_SETTINGS));
+    };
+  }
+
+  Object.assign(AD.cloud, {
+    async start() {
+      if (!window.supabase) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+      sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: true, storageKey: 'apnadukan-auth' } });
+      db.useCloud({ shared: k => !!SHARED[k], push, init: initCloud });
+      patchDb();
+      const s = await sb.auth.getSession(), u = s.data && s.data.session && s.data.session.user;
+      if (u) { if (await isAdmin()) admin = { email: u.email }; else await sb.auth.signOut(); }
+      await fetchAll();
+      subscribe();
+      setInterval(poll, 45000);
+      document.addEventListener('visibilitychange', poll);
+    },
+    async login(email, password) {
+      const r = await sb.auth.signInWithPassword({ email, password });
+      if (r.error) throw new Error(/invalid/i.test(r.error.message) ? 'Email or password is incorrect.' : r.error.message);
+      if (!(await isAdmin())) { await sb.auth.signOut(); throw new Error('This account is not on the shop’s admin list. In Supabase, add its email to the ad_admins table.'); }
+      admin = { email: r.data.user.email };
+      await fetchAll(); subscribe(); initCloud();
+    },
+    async logout() {
+      admin = null;
+      await sb.auth.signOut();
+      await fetchAll(); subscribe();
+    },
+    /* storefront order: the database gives it the next ORD number and takes the stock off in one step */
+    async placeOrder(order) {
+      const a = new Uint8Array(16); crypto.getRandomValues(a);
+      order.key = Array.from(a, b => b.toString(16).padStart(2, '0')).join('');   // private key: lets this phone read its own order back
+      const r = await sb.rpc('place_order', { o: order });
+      if (r.error) {
+        const m = /NO_STOCK:(.*)/.exec(r.error.message || ''), g = /PRODUCT_GONE:(.*)/.exec(r.error.message || '');
+        throw new Error(m ? 'Sorry, ' + m[1].trim() + ' just ran short of stock. Please update your cart.' :
+          g ? 'Sorry, ' + g[1].trim() + ' is no longer sold. Please remove it from your cart.' :
+          'Could not place the order (' + r.error.message + '). Check your internet and try again.');
+      }
+      const saved = r.data;
+      db.set('myOrderKeys', [saved.key].concat(db.get('myOrderKeys', [])).slice(0, 10));
+      db.put('orders', byDate([saved].concat((db.get('orders', []) || []).filter(o => o.no !== saved.no))));
+      if (admin) snap[keyOf('orders', saved.no)] = canon(saved);
+      const l = db.products();
+      saved.lines.forEach(x => { const p = l.find(y => y.id === x.pid); if (p) { p.stock = Math.max(0, AD.r3(p.stock - x.qty * (x.m || 1))); snap[keyOf('products', p.id)] = canon(p); } });
+      db.put('products', l);
+      return saved;
+    }
+  });
+})();

@@ -1,0 +1,72 @@
+# ApnaDukan: *Taaza rashan, bharosemand daam*
+
+A grocery storefront with an admin back office and a POS billing desk. It is plain HTML, CSS and JavaScript, so there is nothing to install or build.
+
+## Run it on Windows
+Double-click **`Start ApnaDukan.bat`**, or open `index.html` in Chrome or Edge.
+- **Shop for customers:** `index.html`. Customers create an account (name, mobile, password, optional email) and must be logged in to place an order. Their orders, tracking and saved address stay in their account.
+- **Back office for the shop only:** `admin.html` (or double-click **`Open Admin.bat`**). The shop page has no admin links and doesn't load the admin code.
+  - First login: **admin@shop.com / Admin@123**. Then go straight to **Settings → Admin login** and set your own email and password. After that the demo login stops working.
+
+### Delivery tracking
+Every online order shows a live tracker in **Admin → Online orders**. It has the stage, a countdown or due date, a progress bar, each step's time, and a red **Late** tag once the order is overdue.
+- **Packing checklist:** tick items off as you pack them.
+- **Stage on every item:** each product line then shows where it is (Packed, In transit, Delivered).
+- **Buttons:** each card has one button for the next step:
+  - City orders: Mark packed → Out for delivery → Mark delivered.
+  - Orders outside the city: Mark packed → Mark shipped → Out for delivery → Mark delivered.
+- **Customer view:** the customer's tracker in the shop uses the same data (`js/track.js`), so it shows exactly what the shop confirmed. Steps the shop hasn't confirmed yet are estimated from the order time and the delivery zone.
+
+### Accounts and passwords
+- Customer and admin passwords are never saved as typed. Only a salted PBKDF2-SHA-256 hash is kept.
+- Customers log in with their mobile number or email. If a customer forgets their password, they call the shop (the login window says so).
+- Accounts live in this browser's storage, like the rest of the offline data. "Reset everything" keeps logins and accounts.
+- In live Supabase mode, admins still sign in with Supabase accounts. Customer accounts are still kept per device, so for an online shop move them to Supabase Auth.
+
+The app works fully offline. Only the Google font loads from the internet, and the app falls back to Segoe UI without it.
+
+## Delivery all over India
+- Customers enter any Indian pincode (header location button, or at checkout). The app works out the state from the pincode and picks a zone:
+  | Zone | Default time | Charge | Free above |
+  |---|---|---|---|
+  | Same city (first 3 pincode digits match the shop) | 15 mins | ₹30 | ₹499 |
+  | Rest of the shop's state | 1–2 days | ₹49 | ₹999 |
+  | Rest of India | 3–6 days | ₹99 | ₹1,999 |
+- Orders to another state are billed with **IGST** instead of CGST + SGST. The receipt, invoice and CSV show the place of supply.
+- Fruits, dairy and all packed groceries ship all over India. Only fresh vegetables stay within the shop's city by default, so they arrive fresh. Customers outside the city see "Pune only" on vegetables and can remove them from the cart in one tap.
+- Change all of this under Admin → Shop Settings → Delivery across India. Untick the fresh-items box to ship everything everywhere.
+
+## Product pictures
+- **34 products have real photos** in `img/`. All are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
+- **Every other product shows a generated drawing** (`js/art.js`): a bowl of dal, a ghee jar, paneer cubes, a milk bottle and so on. A product you add yourself shows its category icon.
+- **To use your own photo:** go to Admin → Inventory and click the product's picture (or Edit → Upload photo). Photos are resized to 480 px and go live on the storefront straight away. Edit → "Remove photo" switches back to the drawing.
+
+## What's inside
+| File | Purpose |
+|---|---|
+| `js/data.js` | 46 seeded products (Dec 2026 ₹ rates), categories, default shop settings, demo bills/orders |
+| `js/db.js` | **The only file that touches storage.** All reads and writes go through `AD.db.*`. Swap its bodies for Supabase/Firebase calls to add a backend. |
+| `js/utils.js` | Pricing, GST maths (`computeBill`), amount-in-words, toasts, modals, CSV |
+| `js/store.js` | Storefront: search + autocomplete, filters, product cards, cart drawer, checkout |
+| `js/admin.js` | Login, dashboard, POS billing, inventory & live prices, online orders, invoice history, settings |
+| `js/invoice.js` | Thermal 80 mm and A4 GST invoice layouts + `window.print()` |
+| `js/app.js` | Hash router, event delegation, live refresh across tabs |
+
+## How the numbers work
+- Price, MRP and stock are stored **per unit** (kg, L, dozen, pack…). Pack sizes multiply them, and can take an extra % off for bulk packs (atta 5 kg = ₹195).
+- Selling prices **include GST** (Indian MRP convention). Each line's taxable value = net ÷ (1 + GST%), split equally into CGST and SGST. A bill discount is spread across lines in proportion to their value before tax is worked out.
+- Stock is deducted when a POS bill is saved or an online order is placed. Cancelling an order returns the stock. Converting an order to a GST bill does not deduct it again.
+- Invoice numbers run per year: `INV-2026-0001`, and online orders use `ORD-2026-0001`.
+
+## Before going live
+- Check each product's GST slab with your CA. The seeded slabs reflect the rates after the September 2025 GST rationalisation, and 12% is still selectable.
+- Delivery charges are added to the bill without GST.
+- Replace the sample GSTIN, address and phone in **Shop settings**. Then use **Clear demo bills & orders**.
+- Without Supabase, both logins are checked in the browser. They stop casual visitors, but anyone with the files can still read the data. For a public website, use live mode (Supabase), where the database enforces the admin login.
+- Data lives in this browser's localStorage, so use **Download backup** regularly.
+- Tip: keep the storefront and admin open in two tabs. Price and stock changes and new orders show up live in both.
+
+## Going live (free)
+
+See **DEPLOY.md**: Supabase (free online database, live sync, admin login) + Netlify (free hosting). Fill in `js/config.js`, run `supabase-setup.sql` once, then drag the folder onto Netlify Drop. With `js/config.js` empty the app keeps working offline as before.
+

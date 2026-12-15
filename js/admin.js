@@ -1,0 +1,1036 @@
+/* ApnaDukan — admin: login, dashboard, POS billing desk, inventory & live prices, online orders, invoice history, settings */
+(function () {
+  'use strict';
+  const AD = window.AD;
+  const { $, $$, esc, inr, num, r2, r3 } = AD;
+  const ic = AD.icon;
+  const cfg = () => AD.db.settings();
+
+  const NAV = [
+    ['dashboard', 'Dashboard', 'chart'], ['pos', 'POS Billing', 'receipt'], ['inventory', 'Inventory & Prices', 'package'],
+    ['orders', 'Online Orders', 'truck'], ['invoices', 'Invoice History', 'file'], ['settings', 'Shop Settings', 'settings']
+  ];
+  const TITLES = { dashboard: 'Dashboard', pos: 'POS billing desk', inventory: 'Inventory & live prices', orders: 'Online orders', invoices: 'Invoice history', settings: 'Shop settings' };
+  const hashFor = t => t === 'dashboard' ? '#admin' : '#admin-' + t;
+  let tab = 'dashboard';
+  const F = { inv: { q: '', cat: 'all', low: false }, ord: 'all', loc: { st: '', city: '', area: '' }, ih: { q: '', from: '', to: '', src: 'all' } };
+
+  /* ======================= LOGIN ======================= */
+  function renderLogin() {
+    if (AD.db.session()) { location.hash = '#admin'; return; }
+    document.body.className = 'login-page';
+    const s = cfg();
+    $('#app').innerHTML = '<div class="login"><div class="login-art">' +
+      '<a class="logo light" href="index.html"><span class="logo-mark">' + ic('store', 22) + '</span><span class="logo-t"><b>' + AD.brand(s.shopName) + '</b><small>' + esc(s.tagline) + '</small></span></a>' +
+      '<div><h1>Run the whole dukan from one screen</h1><ul class="feat">' +
+      [['receipt', 'Counter billing with automatic CGST + SGST'], ['zap', 'Change today’s prices and stock, live on the website'], ['truck', 'Turn online orders into GST bills in one click'], ['printer', 'Thermal 80 mm and A4 invoices']].map(f => '<li>' + ic(f[0], 20) + f[1] + '</li>').join('') +
+      '</ul></div><small>' + (AD.cloud.on ? 'Live: orders, stock and bills sync across all your devices.' : 'All data is saved in this browser on this computer.') + '</small></div>' +
+      '<div class="login-f"><form class="login-card" data-submit="login" novalidate>' +
+      '<a href="index.html" class="back">' + ic('arrowLeft', 16) + ' Go to the shop</a>' +
+      '<div><h2>Admin login</h2><p class="mut">For the shop owner and staff only. Customers log in on the shop page.</p></div>' +
+      '<label class="f">Email<input id="lg-email" class="in" type="email" autocomplete="username" required></label>' +
+      '<label class="f">Password<span class="pw"><input id="lg-pw" class="in" type="password" autocomplete="current-password" required>' +
+      '<button type="button" class="pw-t" data-act="pw-toggle" aria-label="Show password">' + ic('eye', 18) + '</button></span></label>' +
+      '<div class="err" id="lg-err" role="alert"></div>' +
+      '<button class="btn block big" type="submit">' + ic('lock', 18) + ' Log in</button></form></div></div>';
+    setTimeout(() => { const e = $('#lg-email'); if (e) e.focus(); }, 30);
+  }
+  function doLogin() {
+    const email = $('#lg-email').value.trim().toLowerCase(), pw = $('#lg-pw').value, err = $('#lg-err');
+    const shake = () => { const card = $('.login-card'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); };
+    if (AD.cloud.on) {
+      const b = $('.login-card button[type=submit]');
+      if (!email || !pw) { err.textContent = 'Enter your admin email and password.'; shake(); return; }
+      b.disabled = true; err.textContent = '';
+      AD.cloud.login(email, pw).then(() => { AD.ui.toast('Welcome back! You are logged in.'); location.hash = '#admin'; },
+        e => { b.disabled = false; err.textContent = e.message; shake(); });
+      return;
+    }
+    const b = $('.login-card button[type=submit]');
+    b.disabled = true;
+    adminOk(email, pw).then(ok => {
+      b.disabled = false;
+      if (ok) { AD.db.login(email); AD.ui.toast('Welcome back! You are logged in.'); location.hash = '#admin'; }
+      else { err.textContent = 'Email or password is incorrect.'; shake(); }
+    }, e => { b.disabled = false; err.textContent = e.message; shake(); });
+  }
+  /* admin login (offline mode): the shop's own email + password once changed in Settings, the demo login until then */
+  async function adminOk(email, pw) {
+    const cred = AD.db.get('adminCred', null);
+    if (cred) return email === cred.email && (await AD.acct.hash(pw, cred.salt)) === cred.hash;
+    return email === AD.ADMIN.email && pw === AD.ADMIN.password;
+  }
+  async function saveAdminCred() {
+    const cur = $('#ac-cur').value, email = $('#ac-email').value.trim().toLowerCase(), pw = $('#ac-new').value, pw2 = $('#ac-new2').value, err = $('#ac-err');
+    err.textContent = '';
+    if (!(await adminOk((AD.db.session() || {}).email || '', cur))) { err.textContent = 'Your current password is incorrect.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'Enter a valid email address for the admin login.'; return; }
+    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) { err.textContent = 'Use a new password of at least 8 characters with letters and numbers.'; return; }
+    if (pw !== pw2) { err.textContent = 'The two new passwords don’t match.'; return; }
+    const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('');
+    AD.db.set('adminCred', { email, salt, hash: await AD.acct.hash(pw, salt), at: Date.now() });
+    AD.db.login(email);
+    AD.ui.toast('Admin login changed. Use the new email and password next time.');
+    render('settings');
+  }
+
+  /* ======================= LAYOUT ======================= */
+  function render(t) {
+    const sess = AD.db.session();
+    if (!sess) { location.hash = '#login'; return; }
+    if (!VIEWS[t]) t = 'dashboard';
+    tab = t;
+    document.body.className = 'admin';
+    const s = cfg();
+    const pend = AD.db.orders().filter(o => o.status === 'Pending').length;
+    const nav = NAV.map(n => '<a class="nav-i ' + (n[0] === t ? 'on' : '') + '" href="' + hashFor(n[0]) + '"' + (n[0] === t ? ' aria-current="page"' : '') + '>' + ic(n[2], 18) + '<span>' + n[1] + '</span>' +
+      (n[0] === 'orders' && pend ? '<i class="bd">' + pend + '</i>' : '') + '</a>').join('');
+    const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('#app').innerHTML = '<div class="adm"><aside class="side">' +
+      '<a class="logo light" href="index.html"><span class="logo-mark">' + ic('store', 22) + '</span><span class="logo-t"><b>' + AD.brand(s.shopName) + '</b><small>Back office</small></span></a>' +
+      '<nav class="side-n" aria-label="Admin">' + nav + '</nav>' +
+      '<div class="side-f"><a class="nav-i" href="index.html">' + ic('store', 18) + '<span>View storefront</span></a>' +
+      '<div class="who">' + ic('user', 16) + '<span>' + esc(sess.email) + '</span></div>' +
+      '<button type="button" class="nav-i" data-act="logout">' + ic('logout', 18) + '<span>Log out</span></button></div></aside>' +
+      '<div class="amain"><div class="ahead"><header class="atop"><div><h1>' + TITLES[t] + '</h1><small>' + today + '</small></div>' +
+      '<div class="atop-r"><a class="btn ghost sm hide-s" href="index.html">' + ic('store', 16) + ' Storefront</a>' +
+      (t !== 'pos' ? '<a class="btn sm" href="#admin-pos">' + ic('plus', 16) + ' New bill</a>' : '') +
+      '<button type="button" class="btn ghost sm show-t" data-act="logout" aria-label="Log out">' + ic('logout', 16) + '</button></div></header>' +
+      '<nav class="mtabs scroll" aria-label="Admin sections">' + nav + '</nav></div>' +
+      '<main class="aview" id="aview"></main></div></div>';
+    VIEWS[t]();
+  }
+
+  /* ======================= DASHBOARD ======================= */
+  function vDashboard() {
+    const s = cfg(), inv = AD.db.invoices(), ords = AD.db.orders(), prods = AD.db.products();
+    const tk = AD.dayKey();
+    const todays = inv.filter(i => AD.dayKey(i.date) === tk);
+    const sales = todays.reduce((a, i) => a + i.t.total, 0);
+    const pend = ords.filter(o => o.status === 'Pending'), packed = ords.filter(o => o.status === 'Packed');
+    const low = prods.filter(p => p.stock < s.lowStock).sort((a, b) => a.stock - b.stock);
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const k = AD.dayKey(d), list = inv.filter(x => AD.dayKey(x.date) === k);
+      days.push({ label: i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }), v: list.reduce((a, x) => a + x.t.total, 0), n: list.length, today: i === 0 });
+    }
+    const maxD = Math.max(1, ...days.map(d => d.v));
+    const week = days.reduce((a, d) => a + d.v, 0);
+    const modes = {};
+    todays.forEach(i => { const m = AD.invoice.modeName(i.payment.mode); modes[m] = (modes[m] || 0) + i.t.total; });
+    const since = Date.now() - 30 * 864e5, top = {};
+    inv.filter(i => new Date(i.date).getTime() >= since).forEach(i => i.t.rows.forEach(r => { top[r.name] = (top[r.name] || 0) + r.net; }));
+    const topList = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const maxTop = Math.max(1, ...topList.map(x => x[1]));
+    const kpi = (icn, cls, val, label, sub, href) => '<a class="kpi ' + cls + '" href="' + href + '"><span class="k-ic">' + ic(icn, 20) + '</span><b>' + val + '</b><span>' + label + '</span><small>' + sub + '</small></a>';
+
+    $('#aview').innerHTML = '<div class="kpis">' +
+      kpi('wallet', 'k-g', inr(sales), 'Today’s total sales', todays.length + ' bill' + (todays.length === 1 ? '' : 's') + ' today', '#admin-invoices') +
+      kpi('receipt', 'k-b', num(inv.length, 0), 'Total bills generated', 'Next: ' + esc(AD.db.peekNo('INV')), '#admin-invoices') +
+      kpi('truck', 'k-a' + (pend.length ? ' hot' : ''), pend.length, 'Pending online orders', packed.length + ' packed, awaiting delivery', '#admin-orders') +
+      kpi('alert', 'k-r' + (low.length ? ' alert' : ''), low.length, 'Low-stock alerts', 'Items below ' + s.lowStock + ' units', '#admin-inventory') +
+      '</div><div class="cols">' +
+      '<section class="panel"><h3>Sales, last 7 days <span class="mut">' + inr(week) + '</span></h3><div class="bars">' +
+      days.map(d => '<div class="brow ' + (d.today ? 'today' : '') + '"><span>' + d.label + '</span><span class="bar"><i style="width:' + (d.v / maxD * 100) + '%"></i></span><b>' + inr(d.v) + '</b></div>').join('') + '</div></section>' +
+      '<section class="panel"><h3>Low-stock alerts <a class="link" href="#admin-inventory">Inventory ' + ic('arrowRight', 14) + '</a></h3>' +
+      (low.length ? '<div class="lows">' + low.slice(0, 8).map(p => '<div class="lrow"><div><b>' + esc(p.name) + '</b><small>' + esc(p.sku) + ' · <span class="red">' + num(p.stock) + ' ' + esc(p.unit) + ' left</span></small></div>' +
+        '<span class="rs"><input class="cell-in" id="rs-' + p.id + '" type="number" min="1" step="1" value="20" aria-label="Units to add for ' + esc(p.name) + '"><button type="button" class="btn sm soft" data-act="restock" data-id="' + p.id + '">Restock</button></span></div>').join('') + '</div>'
+        : '<p class="ok-msg">' + ic('checkCircle', 18) + ' Every item has at least ' + s.lowStock + ' units in stock.</p>') + '</section>' +
+      '<section class="panel"><h3>Online orders to handle <a class="link" href="#admin-orders">All orders ' + ic('arrowRight', 14) + '</a></h3>' +
+      (pend.concat(packed).length ? pend.concat(packed).slice(0, 5).map(o => '<div class="lrow"><div><b>' + esc(o.no) + ' · ' + esc(o.customer.name) + '</b><small>' + esc(AD.fmtTime(o.date)) + ' · ' + inr(o.t.total) + ' · ' + esc(AD.invoice.modeName(o.payment.mode)) + '</small></div>' +
+        '<button type="button" class="btn sm ' + (o.status === 'Pending' ? '' : 'ghost') + '" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + (o.status === 'Pending' ? 'Packed' : 'Delivered') + '">Mark ' + (o.status === 'Pending' ? 'packed' : 'delivered') + '</button></div>').join('')
+        : '<p class="ok-msg">' + ic('checkCircle', 18) + ' No orders waiting.</p>') + '</section>' +
+      '<section class="panel"><h3>Top sellers, last 30 days</h3>' + (topList.length ? '<div class="bars">' + topList.map(x => '<div class="brow wide"><span>' + esc(x[0]) + '</span><span class="bar"><i style="width:' + (x[1] / maxTop * 100) + '%"></i></span><b>' + inr(x[1]) + '</b></div>').join('') + '</div>' : '<p class="mut">No sales yet.</p>') + '</section>' +
+      '<section class="panel"><h3>Today by payment mode</h3>' + (Object.keys(modes).length ? '<div class="bars">' + Object.entries(modes).map(x => '<div class="brow wide"><span>' + esc(x[0]) + '</span><span class="bar amb"><i style="width:' + (x[1] / Math.max(1, sales) * 100) + '%"></i></span><b>' + inr(x[1]) + '</b></div>').join('') + '</div>' : '<p class="mut">No bills yet today. <a href="#admin-pos">Start billing</a></p>') + '</section>' +
+      '<section class="panel"><h3>Recent bills <a class="link" href="#admin-invoices">History ' + ic('arrowRight', 14) + '</a></h3>' +
+      (inv.length ? inv.slice(0, 5).map(i => '<div class="lrow"><div><b>' + esc(i.no) + '</b><small>' + esc(AD.fmtDT(i.date)) + ' · ' + esc(i.customer.name || 'Walk-in Customer') + '</small></div><button type="button" class="btn sm ghost" data-act="iv-view" data-no="' + esc(i.no) + '">' + inr(i.t.total) + ' ' + ic('printer', 14) + '</button></div>').join('') : '<p class="mut">No bills yet.</p>') + '</section>' +
+      '</div>' + (inv.some(i => i.demo) || ords.some(o => o.demo) ? '<p class="mut sm demo-note">Includes sample bills and orders marked “Demo”. Clear them from <a href="#admin-settings">Shop settings</a> when you go live.</p>' : '');
+  }
+
+  /* ======================= POS BILLING ======================= */
+  let P = null;
+  const freshPos = () => ({ lines: [], cust: { name: '', phone: '', pin: '', state: cfg().state, city: cfg().city, area: '' }, bd: { type: '%', val: '' }, pay: { mode: 'Cash', tendered: '', ref: '' }, fmt: cfg().printFmt || 'thermal', q: '', cat: 'all' });
+  function loadPos() {
+    const d = AD.db.get('posDraft', null);
+    P = Object.assign(freshPos(), d || {});
+    P.cust = Object.assign(freshPos().cust, (d && d.cust) || {});
+    P.lines = (P.lines || []).filter(l => AD.db.getProduct(l.pid));
+  }
+  const savePos = () => AD.db.set('posDraft', P);
+  /* area dropdown: list for the larger cities, free text elsewhere */
+  const posTypedArea = () => !!P.cust.city && (AD.isOtherArea(P.cust.city, P.cust.area) || !(AD.AREAS[P.cust.city] || []).length);
+  function posArea(city, area) {
+    const as = $('#pos-carea'); if (!as) return;
+    as.innerHTML = AD.areaOptions(city, area);
+    const typed = as.value === '__other';
+    P.cust.area = typed ? (AD.isOtherArea(city, area) ? area : '') : as.value;
+    $('#pos-aother-w').hidden = !typed; $('#pos-aother').value = typed ? P.cust.area : '';
+  }
+  function billLines() {
+    return P.lines.map(l => {
+      const p = AD.db.getProduct(l.pid); if (!p) return null;
+      const v = AD.vOf(p, l.vi);
+      return { key: l.key, pid: p.id, vi: l.vi, sku: p.sku, name: p.name, label: v.l, m: v.m, unit: p.unit, qty: l.qty, price: AD.vPrice(p, l.vi), mrp: AD.vMrp(p, l.vi), gst: p.gst, disc: { type: l.disc.type, val: +l.disc.val || 0 } };
+    }).filter(Boolean);
+  }
+  const posBill = () => AD.computeBill(billLines(), { type: P.bd.type, val: +P.bd.val || 0 }, 0);
+  const seg = (opts, val, act, extra) => opts.map(o => '<button type="button" class="' + (o[0] === val ? 'on' : '') + '" data-act="' + act + '" data-v="' + esc(o[0]) + '"' + (extra || '') + ' aria-pressed="' + (o[0] === val) + '">' + o[1] + '</button>').join('');
+
+  function vPos() {
+    loadPos();
+    $('#aview').innerHTML = '<div class="pos"><section class="pos-l" aria-label="Products">' +
+      '<div class="pos-search">' + ic('scan', 20) + '<input id="pos-q" class="in" type="search" placeholder="Search name or SKU, then Enter to add   (F2)" autocomplete="off" value="' + esc(P.q) + '" data-input="pos-q"></div>' +
+      '<div class="ptabs scroll" id="pos-cats"></div><div class="tiles" id="pos-tiles"></div></section>' +
+      '<section class="bill" id="pos-bill" aria-label="Current bill">' +
+      '<div class="bill-h"><div><b>Current bill</b><small id="pos-next"></small></div><button type="button" class="btn ghost sm" data-act="pos-clear">' + ic('trash', 16) + ' Clear</button></div>' +
+      '<div class="bill-b"><div class="g2">' +
+      '<label class="f">Customer name<input id="pos-cname" class="in" placeholder="Walk-in Customer" autocomplete="off" value="' + esc(P.cust.name) + '" data-input="pos-cust" data-k="name"></label>' +
+      '<label class="f">Phone<input id="pos-cphone" class="in" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" autocomplete="off" value="' + esc(P.cust.phone) + '" data-input="pos-cust" data-k="phone"></label>' +
+      '<label class="f">Pincode<input id="pos-cpin" class="in" inputmode="numeric" maxlength="6" placeholder="Optional: fills state + city" autocomplete="off" value="' + esc(P.cust.pin || '') + '" data-input="pos-pin"></label>' +
+      '<div class="pos-pinr mut sm" id="pos-pinr" aria-live="polite"></div>' +
+      '<label class="f">State / UT<select id="pos-cstate" class="in" data-change="pos-state">' + AD.stateOptions(P.cust.state) + '</select></label>' +
+      '<label class="f">City<select id="pos-ccity" class="in" data-change="pos-city">' + AD.cityOptions(P.cust.state, P.cust.city) + '</select></label></div>' +
+      '<label class="f" id="pos-cother-w"' + (AD.isOtherCity(P.cust.state, P.cust.city) ? '' : ' hidden') + '>Customer’s city / town<input id="pos-cother" class="in" placeholder="Type the city or town" autocomplete="off" value="' + esc(AD.isOtherCity(P.cust.state, P.cust.city) ? P.cust.city : '') + '" data-input="pos-other"></label>' +
+      '<div class="g2"><label class="f">Area / locality<select id="pos-carea" class="in" data-change="pos-area">' + AD.areaOptions(P.cust.city, P.cust.area) + '</select></label>' +
+      '<label class="f" id="pos-aother-w"' + (posTypedArea() ? '' : ' hidden') + '>Area (type)<input id="pos-aother" class="in" placeholder="Type the area / locality" autocomplete="off" value="' + esc(posTypedArea() ? P.cust.area : '') + '" data-input="pos-aother"></label></div>' +
+      '<div id="pos-lines" class="plines"></div>' +
+      '<div class="bd-row"><span>Bill discount</span><input id="pos-bd" class="cell-in" inputmode="decimal" placeholder="0" value="' + esc(P.bd.val) + '" data-input="pos-bd" aria-label="Bill discount"><div class="seg" id="pos-bdt"></div></div>' +
+      '<div class="tot" id="pos-tot"></div>' +
+      '<div class="payw"><div class="lbl">Payment mode</div><div class="seg full" id="pos-mode"></div><div id="pos-paybox"></div></div></div>' +
+      '<div class="bill-f"><div class="fmt"><span>Print as</span><div class="seg" id="pos-fmt"></div></div>' +
+      '<button type="button" class="btn block big" id="pos-save" data-act="pos-save"></button></div></section></div>' +
+      '<button type="button" class="fbill" id="pos-jump" data-act="pos-jump"></button>';
+    posCats(); posTiles(); posLines(); posSegs(); posPaybox(); posTotals();
+    setTimeout(() => { const q = $('#pos-q'); if (q && window.innerWidth > 900) q.focus(); }, 40);
+  }
+  function posCats() {
+    const el = $('#pos-cats'); if (!el) return;
+    el.innerHTML = [['all', 'All']].concat(AD.CATEGORIES.map(c => [c.id, c.short])).map(c => '<button type="button" class="ptab ' + (P.cat === c[0] ? 'on' : '') + '" data-act="pos-cat" data-v="' + c[0] + '">' + esc(c[1]) + '</button>').join('');
+  }
+  function posFiltered() {
+    const q = P.q.trim().toLowerCase();
+    return AD.db.products().filter(p => (P.cat === 'all' || p.cat === P.cat) &&
+      (!q || (p.name + ' ' + p.sku + ' ' + (p.alt || '')).toLowerCase().includes(q)));
+  }
+  function posTiles() {
+    const el = $('#pos-tiles'); if (!el) return;
+    const s = cfg(), list = posFiltered();
+    el.innerHTML = list.length ? list.map(p => {
+      const vi = AD.defVi(p), low = p.stock < s.lowStock;
+      return '<button type="button" class="tile" data-act="pos-add" data-id="' + p.id + '"' + (p.stock <= 0 ? ' disabled' : '') + '>' + AD.img(p) +
+        '<span><b>' + esc(p.name) + '</b><small>' + esc(p.sku) + ' · ' + esc(AD.vOf(p, vi).l) + '</small>' +
+        '<span class="trw"><span class="tp">' + inr(AD.vPrice(p, vi)) + '</span><small class="' + (p.stock <= 0 ? 'red' : low ? 'amb' : '') + '">' + (p.stock <= 0 ? 'Out of stock' : num(p.stock) + ' ' + esc(p.unit) + ' left') + '</small></span></span></button>';
+    }).join('') : '<p class="mut pad">No product matches “' + esc(P.q) + '”.</p>';
+  }
+  function posLines() {
+    const el = $('#pos-lines'); if (!el) return;
+    const lines = billLines();
+    if (!lines.length) { el.innerHTML = '<div class="pempty">' + ic('receipt', 32) + '<p>Tap a product or type its SKU and press Enter to start the bill.</p></div>'; return; }
+    el.innerHTML = lines.map(l => {
+      const p = AD.db.getProduct(l.pid), vs = AD.variants(p);
+      return '<div class="line" id="ln-' + l.key + '"><div class="line-top"><div><b>' + esc(l.name) + '</b><small>' + esc(l.sku) + ' · GST ' + l.gst + '% · MRP ' + inr(l.mrp) + '</small></div>' +
+        '<button type="button" class="icon-btn sm" data-act="pos-rm" data-key="' + l.key + '" aria-label="Remove ' + esc(l.name) + '">' + ic('trash', 16) + '</button></div>' +
+        '<div class="line-mid">' + (vs.length > 1 ? '<select class="cell-sel" data-change="pos-vi" data-key="' + l.key + '" aria-label="Pack size">' + vs.map((v, i) => '<option value="' + i + '"' + (i === l.vi ? ' selected' : '') + '>' + esc(v.l) + '</option>').join('') + '</select>' : '<span class="tagl">' + esc(l.label) + '</span>') +
+        '<span class="mut">× ' + inr(l.price) + '</span></div>' +
+        '<div class="line-mid"><div class="qty"><button type="button" data-act="pos-step" data-key="' + l.key + '" data-d="-1" aria-label="Decrease">' + ic('minus', 16) + '</button>' +
+        '<input inputmode="decimal" value="' + l.qty + '" data-input="pos-qty" data-change="pos-qty-c" data-key="' + l.key + '" aria-label="Quantity of ' + esc(l.name) + '">' +
+        '<button type="button" data-act="pos-step" data-key="' + l.key + '" data-d="1" aria-label="Increase">' + ic('plus', 16) + '</button></div>' +
+        '<span class="ldisc"><input class="cell-in" inputmode="decimal" placeholder="Disc" value="' + esc(P.lines.find(x => x.key === l.key).disc.val) + '" data-input="pos-ldisc" data-key="' + l.key + '" aria-label="Item discount">' +
+        '<span class="seg mini">' + seg([['%', '%'], ['₹', '₹']], l.disc.type, 'pos-ldt', ' data-key="' + l.key + '"') + '</span></span>' +
+        '<b class="amt" id="amt-' + l.key + '"></b></div></div>';
+    }).join('');
+  }
+  function posSegs() {
+    $('#pos-bdt').innerHTML = seg([['%', '%'], ['₹', '₹ flat']], P.bd.type, 'pos-bdt');
+    $('#pos-mode').innerHTML = seg([['Cash', ic('cash', 16) + ' Cash'], ['UPI', ic('phone', 16) + ' UPI'], ['Card', ic('card', 16) + ' Card']], P.pay.mode, 'pos-mode');
+    $('#pos-fmt').innerHTML = seg([['thermal', 'Thermal 80 mm'], ['a4', 'A4']], P.fmt, 'pos-fmt');
+  }
+  function posPaybox() {
+    const el = $('#pos-paybox'); if (!el) return;
+    if (P.pay.mode === 'Cash') el.innerHTML = '<label class="f">Cash received from customer<input id="pos-tend" class="in" inputmode="decimal" placeholder="Leave empty for exact amount" value="' + esc(P.pay.tendered) + '" data-input="pos-tend"></label><div class="chips" id="pos-chips"></div><div id="pos-change"></div>';
+    else if (P.pay.mode === 'UPI') el.innerHTML = '<label class="f">UPI transaction ref (optional)<input id="pos-ref" class="in" autocomplete="off" value="' + esc(P.pay.ref) + '" data-input="pos-ref" placeholder="12-digit UTR"></label><p class="mut sm">Confirm the credit on your UPI app before saving the bill.</p>';
+    else el.innerHTML = '<label class="f">Card last 4 digits (optional)<input id="pos-ref" class="in" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(P.pay.ref) + '" data-input="pos-ref"></label><p class="mut sm">Swipe or tap on your card machine, then save the bill.</p>';
+  }
+  function posCash(t) {
+    const ch = $('#pos-chips'), out = $('#pos-change'); if (!ch || !out) return;
+    t = t || posBill();
+    const total = t.total;
+    const opts = Array.from(new Set([total, Math.ceil(total / 50) * 50, Math.ceil(total / 100) * 100, 500, 1000, 2000].filter(v => v >= total && v > 0))).sort((a, b) => a - b).slice(0, 5);
+    ch.innerHTML = total ? opts.map(v => '<button type="button" class="chipb" data-act="pos-chip" data-v="' + v + '">' + inr(v) + '</button>').join('') : '';
+    const tend = parseFloat(P.pay.tendered);
+    if (!total) out.innerHTML = '';
+    else if (!(tend > 0)) out.innerHTML = '<div class="change">' + ic('cash', 18) + '<span>Exact amount</span><b>' + inr(total) + '</b></div>';
+    else if (tend < total) out.innerHTML = '<div class="change bad">' + ic('alert', 18) + '<span>Short by</span><b>' + inr(total - tend, 2) + '</b></div>';
+    else out.innerHTML = '<div class="change good">' + ic('cash', 18) + '<span>Balance to return</span><b>' + inr(tend - total, 2) + '</b></div>';
+  }
+  function posTotals() {
+    const t = posBill(), el = $('#pos-tot'); if (!el) return;
+    t.rows.forEach(r => { const a = document.getElementById('amt-' + r.key); if (a) a.innerHTML = (r.lineDisc > 0 ? '<s>' + inr(r.gross, 2) + '</s> ' : '') + inr(r.afterLine, 2); });
+    const row = (a, b, cls) => '<div class="r ' + (cls || '') + '"><span>' + a + '</span><span>' + b + '</span></div>';
+    el.innerHTML = t.count ? row('Items ' + t.count + ' · Qty ' + num(t.qty, 3) + ' · MRP ' + inr(t.mrpTotal), inr(t.gross, 2)) +
+      (t.itemDisc > 0 ? row('Item discounts', '−' + inr(t.itemDisc, 2), 'green') : '') +
+      (t.billDisc > 0 ? row('Bill discount', '−' + inr(t.billDisc, 2), 'green') : '') +
+      row('Taxable value', inr(t.taxable, 2)) + row('CGST', inr(t.cgst, 2)) + row('SGST', inr(t.sgst, 2)) +
+      '<details class="slabs"><summary>GST by slab</summary>' + t.slabs.map(x => row('GST ' + x.rate + '% on ' + inr(x.taxable, 2), 'C ' + inr(x.cgst, 2) + ' · S ' + inr(x.sgst, 2))).join('') + '</details>' +
+      (t.roundOff ? row('Round off', (t.roundOff > 0 ? '+' : '') + inr(t.roundOff, 2)) : '') +
+      row('Grand total', inr(t.total), 'grand') + (t.savings > 0 ? '<div class="saved">' + ic('tag', 16) + ' Customer saves ' + inr(t.savings) + ' against MRP</div>' : '')
+      : '<p class="mut sm">Totals, CGST and SGST appear here as you add items.</p>';
+    const sv = $('#pos-save');
+    sv.disabled = !t.count;
+    sv.innerHTML = ic('printer', 18) + ' Save & Print Bill' + (t.count ? ' · ' + inr(t.total) : '');
+    const j = $('#pos-jump');
+    if (j) { j.hidden = !t.count; j.innerHTML = '<span>' + ic('receipt', 18) + ' ' + t.count + ' item' + (t.count === 1 ? '' : 's') + '</span><b>' + inr(t.total) + ' · View bill</b>'; }
+    $('#pos-next').textContent = 'Invoice ' + AD.db.peekNo('INV');
+    posCash(t);
+  }
+  function usedBy(pid, exceptKey) {
+    const p = AD.db.getProduct(pid);
+    return P.lines.filter(l => l.pid === pid && l.key !== exceptKey).reduce((a, l) => a + l.qty * AD.vOf(p, l.vi).m, 0);
+  }
+  function posAdd(pid, vi) {
+    const p = AD.db.getProduct(pid); if (!p) return false;
+    if (vi == null) vi = AD.defVi(p);
+    const m = AD.vOf(p, vi).m;
+    if (usedBy(pid) + m > p.stock + 1e-9) { AD.ui.toast('Not enough stock: ' + p.name + ' has ' + num(p.stock) + ' ' + p.unit + ' left', 'warn'); return false; }
+    let l = P.lines.find(x => x.pid === pid && x.vi === vi);
+    if (l) l.qty = r3(l.qty + 1);
+    else { l = { key: AD.uid(), pid, vi, qty: 1, disc: { type: '%', val: '' } }; P.lines.push(l); }
+    savePos(); posLines(); posTotals();
+    const el = document.getElementById('ln-' + l.key);
+    if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); el.scrollIntoView({ block: 'nearest' }); }
+    return true;
+  }
+  function quickAdd() {
+    const q = P.q.trim().toLowerCase(); if (!q) return;
+    const ps = AD.db.products();
+    const exact = ps.find(p => p.sku.toLowerCase() === q);
+    const list = exact ? [exact] : posFiltered();
+    if (list.length === 1) {
+      if (posAdd(list[0].id)) { P.q = ''; $('#pos-q').value = ''; savePos(); posTiles(); }
+    } else if (!list.length) AD.ui.toast('No product found for “' + P.q + '”', 'warn');
+    else AD.ui.toast(list.length + ' products match. Tap one, or type the full SKU.', 'warn');
+  }
+  function posSave() {
+    const lines = billLines();
+    if (!lines.length) { AD.ui.toast('Add at least one item to the bill', 'warn'); return; }
+    const phone = P.cust.phone.replace(/\D/g, '');
+    if (phone && !/^[6-9]\d{9}$/.test(phone)) { AD.ui.toast('Customer phone must be a 10-digit mobile number, or leave it empty', 'err'); $('#pos-cphone').focus(); return; }
+    if ($('#pos-ccity') && $('#pos-ccity').value === '__other' && !P.cust.city.trim()) { AD.ui.toast('Type the customer’s city or town, or pick one from the list', 'err'); $('#pos-cother').focus(); return; }
+    const short = AD.db.stockShortfall(lines);
+    if (short.length) { AD.ui.toast('Not enough stock: ' + short.map(x => x.name + ' (' + num(x.have) + ' ' + x.unit + ')').join(', '), 'err'); return; }
+    const t = AD.computeBill(lines, { type: P.bd.type, val: +P.bd.val || 0 }, 0);
+    let tend = parseFloat(P.pay.tendered);
+    if (P.pay.mode === 'Cash') {
+      if (tend > 0 && tend < t.total) { AD.ui.toast('Cash received (' + inr(tend) + ') is less than the bill total (' + inr(t.total) + ')', 'err'); $('#pos-tend').focus(); return; }
+      if (!(tend > 0)) tend = t.total;
+    } else tend = t.total;
+    const inv = {
+      id: AD.uid(), no: AD.db.nextNo('INV'), date: new Date().toISOString(), kind: 'invoice', source: 'POS',
+      /* counter sale: GST stays CGST + SGST (place of supply is the shop), the customer's state + city are kept for records */
+      customer: { name: P.cust.name.trim() || 'Walk-in Customer', phone, city: P.cust.city.trim(), state: P.cust.state,
+        pincode: /^\d{6}$/.test(P.cust.pin || '') ? P.cust.pin : '',
+        area: (P.cust.area || '').trim(), address: [(P.cust.area || '').trim(), P.cust.city.trim(), P.cust.state].filter(Boolean).join(', ') + (P.cust.state ? ', India' : '') + (/^\d{6}$/.test(P.cust.pin || '') ? ' – ' + P.cust.pin : '') },
+      lines: lines.map(l => { const o = Object.assign({}, l); delete o.key; return o; }),
+      bd: { type: P.bd.type, val: +P.bd.val || 0 }, t,
+      payment: { mode: P.pay.mode, tendered: r2(tend), change: r2(tend - t.total), ref: P.pay.ref.trim() },
+      by: (AD.db.session() || {}).email || ''
+    };
+    AD.db.adjustStock(lines, -1);
+    AD.db.addInvoice(inv);
+    const fmt = P.fmt;
+    P = freshPos(); P.fmt = fmt; savePos();
+    vPos();
+    AD.ui.toast('Bill ' + inv.no + ' saved · stock updated');
+    AD.invoice.open(inv, { fmt, autoPrint: true });
+  }
+
+  /* ======================= INVENTORY ======================= */
+  function vInventory() {
+    const s = cfg();
+    $('#aview').innerHTML = '<div class="mini" id="inv-stats"></div>' +
+      '<div class="toolbar"><div class="search-in">' + ic('search', 18) + '<input id="inv-q" class="in" type="search" placeholder="Search name or SKU" value="' + esc(F.inv.q) + '" data-input="inv-q" aria-label="Search inventory"></div>' +
+      '<select id="inv-cat" class="in" data-change="inv-cat" aria-label="Category"><option value="all">All categories</option>' + AD.CATEGORIES.map(c => '<option value="' + c.id + '"' + (F.inv.cat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>' +
+      '<label class="toggle"><input type="checkbox" id="inv-low" data-change="inv-low"' + (F.inv.low ? ' checked' : '') + '><span>Low stock only</span></label><span class="grow"></span>' +
+      '<button type="button" class="btn ghost" data-act="inv-csv">' + ic('download', 18) + ' Export CSV</button>' +
+      '<button type="button" class="btn" data-act="inv-new">' + ic('plus', 18) + ' Add product</button></div>' +
+      '<p class="hint">' + ic('zap', 16) + ' Type a new MRP, price, GST or stock straight into the table. Changes go live on the storefront the moment you leave the box. Red rows are below ' + s.lowStock + ' units. Price, MRP and stock are per unit; pack sizes are worked out from them.</p>' +
+      '<div class="tbl-w"><table class="t inv-t"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th class="num">MRP ₹</th><th class="num">Price ₹</th><th>GST</th><th class="num">Stock</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="inv-body"></tbody></table></div>';
+    invStats(); invRows();
+  }
+  function invStats() {
+    const el = $('#inv-stats'); if (!el) return;
+    const s = cfg(), all = AD.db.products();
+    const low = all.filter(p => p.stock > 0 && p.stock < s.lowStock).length, out = all.filter(p => p.stock <= 0).length;
+    const value = all.reduce((a, p) => a + p.price * p.stock, 0);
+    el.innerHTML = '<div><b>' + all.length + '</b><span>Products</span></div><div class="' + (low ? 'amb' : '') + '"><b>' + low + '</b><span>Low stock</span></div>' +
+      '<div class="' + (out ? 'red' : '') + '"><b>' + out + '</b><span>Out of stock</span></div><div><b>' + inr(value) + '</b><span>Stock value at selling price</span></div>';
+  }
+  function invRow(p) {
+    const s = cfg(), c = AD.catById(p.cat) || { short: p.cat }, low = p.stock < s.lowStock;
+    const st = p.stock <= 0 ? '<span class="pill out">Out of stock</span>' : low ? '<span class="pill low">Low stock</span>' : '<span class="pill okp">In stock</span>';
+    const inp = (f, step) => '<input class="cell-in' + (f === 'stock' ? ' stock-in' : '') + '" type="number" min="0" step="' + step + '" value="' + p[f] + '" data-change="inv-f" data-id="' + p.id + '" data-f="' + f + '" aria-label="' + f + ' of ' + esc(p.name) + '">';
+    return '<tr id="ir-' + p.id + '" class="' + (low ? 'low' : '') + '"><td><div class="pcell">' +
+      '<label class="ph-up" title="Upload a photo for ' + esc(p.name) + '">' + AD.img(p) + '<span>' + ic('upload', 14) + '</span>' +
+      '<input type="file" accept="image/png,image/jpeg,image/webp" data-change="inv-photo" data-id="' + p.id + '" aria-label="Upload photo for ' + esc(p.name) + '"></label><div><b>' + esc(p.name) + '</b><small>per ' + esc(p.unit) + ' · ' + AD.variants(p).map(v => esc(v.l)).join(', ') + '</small></div></div></td>' +
+      '<td><code>' + esc(p.sku) + '</code></td><td>' + esc(c.short) + '</td>' +
+      '<td class="num">' + inp('mrp', '0.5') + '</td><td class="num">' + inp('price', '0.5') + '</td>' +
+      '<td><select class="cell-sel" data-change="inv-f" data-id="' + p.id + '" data-f="gst" aria-label="GST slab of ' + esc(p.name) + '">' + AD.GST_SLABS.map(g => '<option value="' + g + '"' + (+p.gst === g ? ' selected' : '') + '>' + g + '%</option>').join('') + '</select></td>' +
+      '<td class="num">' + inp('stock', '1') + '</td><td>' + st + '</td>' +
+      '<td class="acts"><button type="button" class="icon-btn sm" data-act="inv-edit" data-id="' + p.id + '" aria-label="Edit ' + esc(p.name) + '">' + ic('edit', 16) + '</button>' +
+      '<button type="button" class="icon-btn sm danger-t" data-act="inv-del" data-id="' + p.id + '" aria-label="Delete ' + esc(p.name) + '">' + ic('trash', 16) + '</button></td></tr>';
+  }
+  function invList() {
+    const s = cfg(), q = F.inv.q.trim().toLowerCase();
+    return AD.db.products().filter(p => (F.inv.cat === 'all' || p.cat === F.inv.cat) && (!F.inv.low || p.stock < s.lowStock) &&
+      (!q || (p.name + ' ' + p.sku + ' ' + (p.alt || '')).toLowerCase().includes(q)));
+  }
+  function invRows() {
+    const el = $('#inv-body'); if (!el) return;
+    const list = invList();
+    el.innerHTML = list.length ? list.map(invRow).join('') : '<tr><td colspan="9" class="mut pad">No products match these filters.</td></tr>';
+  }
+  function invField(el) {
+    const id = el.dataset.id, f = el.dataset.f, p = AD.db.getProduct(id); if (!p) return;
+    const v = f === 'gst' ? +el.value : parseFloat(el.value);
+    if (!(v >= 0) || ((f === 'price' || f === 'mrp') && v <= 0)) { AD.ui.toast('Enter a valid number', 'err'); el.value = p[f]; return; }
+    if (f === 'price' && v > p.mrp) { AD.ui.toast('Selling price can’t be above MRP (' + inr(p.mrp) + '). Raise the MRP first.', 'err'); el.value = p.price; return; }
+    if (f === 'mrp' && v < p.price) { AD.ui.toast('MRP can’t be below the selling price (' + inr(p.price) + ')', 'err'); el.value = p.mrp; return; }
+    const val = f === 'stock' ? r3(v) : f === 'gst' ? v : r2(v);
+    if (val === p[f]) return;
+    AD.db.updateProduct(id, { [f]: val });
+    const msg = { price: p.name + ' now ' + inr(val, 2) + '/' + p.unit + ', live on the storefront', mrp: p.name + ' MRP set to ' + inr(val, 2), stock: p.name + ' stock set to ' + num(val) + ' ' + p.unit, gst: p.name + ' GST slab set to ' + val + '%' };
+    AD.ui.toast(msg[f]);
+    const row = document.getElementById('ir-' + id);
+    if (row) { row.outerHTML = invRow(AD.db.getProduct(id)); const n = document.querySelector('#ir-' + id + ' [data-f="' + f + '"]'); if (n && document.activeElement === document.body) n.focus(); }
+    invStats();
+  }
+  function nextSku(cat) {
+    const pre = { veg: 'VEG', fruits: 'FRT', grains: 'GRN', dals: 'DAL', oils: 'OIL', dairy: 'DRY', spices: 'SPC', snacks: 'SNK' }[cat] || 'GEN';
+    const n = AD.db.products().filter(p => p.sku.startsWith(pre)).map(p => parseInt(p.sku.slice(pre.length), 10) || 0);
+    return pre + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, '0');
+  }
+  function productForm(orig) {
+    const isNew = !orig;
+    const p = orig ? JSON.parse(JSON.stringify(orig)) : { id: 'p-' + AD.uid(), sku: nextSku('veg'), name: '', alt: '', cat: 'veg', unit: 'kg', mrp: '', price: '', gst: 0, stock: '', variants: [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }], img: '', featured: false };
+    let img = p.img || '';
+    const opt = (arr, val) => arr.map(a => '<option value="' + esc(a[0]) + '"' + (String(a[0]) === String(val) ? ' selected' : '') + '>' + esc(a[1]) + '</option>').join('');
+    const m = AD.ui.modal({
+      title: isNew ? 'Add product' : 'Edit ' + p.name, wide: true,
+      body: '<form id="pf" class="pf" novalidate><div class="pf-img"><img id="pf-prev" alt="Product photo preview"><div class="pf-imgc">' +
+        '<label class="f">Photo URL<input id="pf-img" class="in" type="url" placeholder="https://images.unsplash.com/photo-…" value="' + esc(img.startsWith('data:') ? '' : img) + '"></label>' +
+        '<div class="row"><label class="btn ghost sm file">' + ic('upload', 16) + ' Upload photo<input type="file" id="pf-file" accept="image/png,image/jpeg,image/webp"></label>' +
+        '<button type="button" class="btn ghost sm" id="pf-noimg">Remove photo (use drawing)</button></div><small class="mut">Use your own photo or a freely licensed one. Uploads are resized to 480 px and stored in this browser.</small></div></div>' +
+        '<div class="g2"><label class="f">Product name<input id="pf-name" class="in" value="' + esc(p.name) + '" required></label>' +
+        '<label class="f">SKU code<input id="pf-sku" class="in" value="' + esc(p.sku) + '" required></label>' +
+        '<label class="f">Category<select id="pf-cat" class="in">' + opt(AD.CATEGORIES.map(c => [c.id, c.name]), p.cat) + '</select></label>' +
+        '<label class="f">Stock unit<select id="pf-unit" class="in">' + opt(AD.UNITS.map(u => [u, u]), p.unit) + '</select></label>' +
+        '<label class="f">MRP (₹ per unit)<input id="pf-mrp" class="in" type="number" min="0" step="0.5" value="' + esc(p.mrp) + '"></label>' +
+        '<label class="f">Selling price (₹ per unit)<input id="pf-price" class="in" type="number" min="0" step="0.5" value="' + esc(p.price) + '"></label>' +
+        '<label class="f">GST slab<select id="pf-gst" class="in">' + opt(AD.GST_SLABS.map(g => [g, g + '%']), p.gst) + '</select></label>' +
+        '<label class="f">Stock (units)<input id="pf-stock" class="in" type="number" min="0" step="1" value="' + esc(p.stock) + '"></label></div>' +
+        '<label class="f">Other names for search <small>(Hindi / Marathi, comma or space separated)</small><input id="pf-alt" class="in" value="' + esc(p.alt || '') + '" placeholder="e.g. pyaz kanda"></label>' +
+        '<div class="vars"><div class="lbl">Pack sizes <small class="mut">Multiplier × unit price; optional extra % off for bigger packs</small></div><div id="pf-vars"></div>' +
+        '<button type="button" class="btn ghost sm" id="pf-addv">' + ic('plus', 16) + ' Add pack size</button></div>' +
+        '<label class="toggle"><input type="checkbox" id="pf-feat"' + (p.featured ? ' checked' : '') + '><span>Show first on the storefront (featured)</span></label>' +
+        '<div class="err" id="pf-err" role="alert"></div></form>',
+      foot: '<button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn" id="pf-save">' + (isNew ? 'Add product' : 'Save changes') + '</button>'
+    });
+    const E = s => m.el.querySelector(s);
+    let vars = p.variants.map(v => Object.assign({}, v));
+    const prev = () => { E('#pf-prev').src = img || AD.fallbackImg(E('#pf-name').value || 'New product', E('#pf-cat').value, E('#pf-sku').value.trim().toUpperCase()); };
+    E('#pf-prev').addEventListener('error', () => { E('#pf-prev').src = AD.fallbackImg(E('#pf-name').value, E('#pf-cat').value); E('#pf-err').textContent = 'That photo URL could not be loaded; the category icon will be shown instead.'; });
+    const drawVars = () => {
+      const price = parseFloat(E('#pf-price').value) || 0;
+      E('#pf-vars').innerHTML = vars.map((v, i) => '<div class="vrow"><input class="in" data-i="' + i + '" data-k="l" value="' + esc(v.l) + '" placeholder="Label, e.g. 500 g" aria-label="Pack label">' +
+        '<input class="in" data-i="' + i + '" data-k="m" type="number" min="0.001" step="0.05" value="' + esc(v.m) + '" aria-label="Multiplier">' +
+        '<input class="in" data-i="' + i + '" data-k="d" type="number" min="0" max="50" step="0.5" value="' + esc(v.d || '') + '" placeholder="% off" aria-label="Extra % off">' +
+        '<span class="vp">' + inr(Math.round(price * (+v.m || 0) * (1 - (+v.d || 0) / 100))) + '</span>' +
+        '<button type="button" class="icon-btn sm" data-rm="' + i + '" aria-label="Remove pack size"' + (vars.length < 2 ? ' disabled' : '') + '>' + ic('x', 16) + '</button></div>').join('');
+    };
+    E('#pf-vars').addEventListener('input', e => {
+      const t = e.target; if (t.dataset.i == null) return;
+      const v = vars[+t.dataset.i]; v[t.dataset.k] = t.dataset.k === 'l' ? t.value : parseFloat(t.value) || 0;
+      const sp = t.parentElement.querySelector('.vp'), price = parseFloat(E('#pf-price').value) || 0;
+      sp.textContent = inr(Math.round(price * (+v.m || 0) * (1 - (+v.d || 0) / 100)));
+    });
+    E('#pf-vars').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { vars.splice(+b.dataset.rm, 1); drawVars(); } });
+    E('#pf-addv').addEventListener('click', () => { vars.push({ l: '', m: 1 }); drawVars(); const ins = m.el.querySelectorAll('#pf-vars .vrow:last-child input'); if (ins[0]) ins[0].focus(); });
+    E('#pf-price').addEventListener('input', drawVars);
+    E('#pf-name').addEventListener('input', () => { if (!img) prev(); });
+    E('#pf-cat').addEventListener('change', () => { if (isNew) E('#pf-sku').value = nextSku(E('#pf-cat').value); if (!img) prev(); });
+    E('#pf-img').addEventListener('change', () => { img = E('#pf-img').value.trim(); E('#pf-err').textContent = ''; AD.failedImgs.delete(img); prev(); });
+    E('#pf-noimg').addEventListener('click', () => { img = ''; E('#pf-img').value = ''; prev(); });
+    E('#pf-file').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { img = await AD.resizeImage(f, 480); E('#pf-img').value = ''; E('#pf-err').textContent = ''; prev(); }
+      catch (er) { E('#pf-err').textContent = 'That file could not be read as an image.'; }
+    });
+    E('#pf-save').addEventListener('click', () => {
+      const err = E('#pf-err');
+      const d = {
+        name: E('#pf-name').value.trim(), sku: E('#pf-sku').value.trim().toUpperCase(), cat: E('#pf-cat').value, unit: E('#pf-unit').value,
+        mrp: r2(parseFloat(E('#pf-mrp').value)), price: r2(parseFloat(E('#pf-price').value)), gst: +E('#pf-gst').value,
+        stock: r3(parseFloat(E('#pf-stock').value) || 0), alt: E('#pf-alt').value.trim(), featured: E('#pf-feat').checked, img
+      };
+      const vv = vars.filter(v => String(v.l).trim() && +v.m > 0).map(v => { const o = { l: String(v.l).trim(), m: +v.m }; if (+v.d > 0) o.d = +v.d; return o; });
+      const probs = [];
+      if (d.name.length < 2) probs.push('a product name');
+      if (!/^[A-Z0-9-]{3,20}$/.test(d.sku)) probs.push('an SKU of 3–20 letters or digits');
+      else if (AD.db.products().some(x => x.sku.toUpperCase() === d.sku && x.id !== p.id)) probs.push('an SKU that no other product uses');
+      if (!(d.price > 0)) probs.push('a selling price');
+      if (!(d.mrp > 0)) probs.push('an MRP');
+      if (d.price > d.mrp) probs.push('a selling price at or below MRP');
+      if (!vv.length) probs.push('at least one pack size');
+      if (probs.length) { err.textContent = 'Please give ' + probs.join(', ') + '.'; return; }
+      d.variants = vv;
+      if (isNew) { d.id = p.id; d.order = 900 + AD.db.products().length; AD.db.addProduct(d); }
+      else AD.db.updateProduct(p.id, d);
+      m.close();
+      AD.ui.toast(isNew ? d.name + ' added, now live on the storefront' : d.name + ' updated');
+      invRows(); invStats();
+    });
+    prev(); drawVars();
+  }
+
+  /* ======================= ONLINE ORDERS ======================= */
+  const STEPS = ['Pending', 'Packed', 'Delivered'];
+  /* ---- live delivery tracking for every order (maths shared with the customer's tracker: js/track.js) ---- */
+  const TK = AD.track;
+  const short = ms => TK.sameDay(ms, Date.now()) ? TK.fTime(ms) : new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + TK.fTime(ms);
+  function stageOf(o, p) {
+    if (o.status === 'Cancelled') return ['x', 'Cancelled'];
+    if (o.status === 'Delivered') return ['checkCircle', 'Delivered'];
+    if (o.status === 'Pending') return ['package', 'Waiting to be packed'];
+    if (TK.hist(o, 'Out for delivery')) return ['truck', 'Out for delivery'];
+    if (TK.hist(o, 'Shipped')) return ['truck', 'In transit to ' + (AD.orderLoc(o).city || 'customer')];
+    return ['package', p.r.local ? 'Packed · hand it to the rider' : 'Packed · ready to ship'];
+  }
+  function etaText(o, p) {
+    if (o.status === 'Delivered') {
+      const d = p.delAt || p.due, lateBy = d - p.due;
+      return 'Delivered ' + short(d) + (lateBy > 5 * 60e3 ? ' · ' + TK.span(lateBy) + ' late' : ' · on time');
+    }
+    if (p.late) return 'Late by ' + TK.span(p.lateBy);
+    const day = Math.min(Math.floor((p.now - p.t0) / TK.DAY) + 1, p.r.b || 1);
+    if (p.r.local) { const left = p.due - p.now, m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60; return 'Due in ' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
+    const from = p.t0 + p.r.min;
+    return (p.now < from ? 'Due ' + TK.fDate(from) + (p.r.b > p.r.a ? ' – ' + TK.fDate(p.due) : '') : 'Due by ' + TK.fDate(p.due)) + (p.r.days ? ' · day ' + day + ' of ' + p.r.b : '');
+  }
+  function stepTime(x, p) {
+    if (x.state === 'done') return x.at ? short(x.at) : 'Done';
+    if (x.k === 'delivered' && !p.r.local) return 'by ' + TK.fDate(p.due);
+    return (x.state === 'est' ? '~' : 'by ') + short(x.est);
+  }
+  function trackBox(o) {
+    if (o.status === 'Cancelled') { const c = TK.hist(o, 'Cancelled'); return '<div class="atk cancel">' + ic('x', 16) + ' Cancelled' + (c ? ' ' + esc(short(c)) : '') + '. Items went back into stock.</div>'; }
+    const p = TK.plan(o), sg = stageOf(o, p);
+    return '<div class="atk ' + (o.status === 'Delivered' ? 'fin' : p.late ? 'late' : '') + '" data-atk="' + esc(o.no) + '" data-key="' + esc(p.key) + '">' +
+      '<div class="atk-h"><span class="atk-now">' + ic(sg[0], 16) + ' ' + esc(sg[1]) + '</span><b class="atk-eta" data-atk-eta>' + esc(etaText(o, p)) + '</b></div>' +
+      '<div class="atk-bar" aria-hidden="true"><i data-atk-fill style="width:' + (p.prog * 100).toFixed(1) + '%"></i><span class="atk-truck" data-atk-truck style="left:' + (p.prog * 100).toFixed(1) + '%">' + ic(o.status === 'Delivered' ? 'check' : 'truck', 13) + '</span></div>' +
+      '<ol class="atk-steps" style="--n:' + p.list.length + '">' + p.list.map(x => '<li class="k-' + x.state + '"><span class="atk-dot">' + ic(x.state === 'done' ? 'check' : x.icon, 12) + '</span><b>' + esc(x.label) + '</b><small>' + esc(stepTime(x, p)) + '</small></li>').join('') + '</ol></div>';
+  }
+  /* items in the order: a packing checklist while it's being packed, then the stage each item is at */
+  function itemRows(o) {
+    const picking = o.status === 'Pending', picked = o.picked || [], stage = stageOf(o, o.status === 'Cancelled' ? null : TK.plan(o));
+    const done = o.status !== 'Pending' && o.status !== 'Cancelled';
+    return '<ul class="oc-items">' + (picking ? '<li class="oc-pick-h"><span>' + ic('package', 14) + ' Packing: <b>' + picked.length + ' of ' + o.t.rows.length + '</b> items</span><span class="oc-pick-bar"><i style="width:' + (picked.length / Math.max(1, o.t.rows.length) * 100) + '%"></i></span></li>' : '') +
+      o.t.rows.map((r, i) => {
+        const on = picked.includes(i);
+        return '<li class="' + (picking && on ? 'picked' : '') + '">' +
+          (picking ? '<label class="oc-pick"><input type="checkbox" data-change="ord-pick" data-no="' + esc(o.no) + '" data-i="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + r.qty + '</small></span></label>'
+            : '<span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + r.qty + '</small>' + (done ? ' <em class="it-st ' + (o.status === 'Delivered' ? 'fin' : '') + '">' + ic(stage[0], 11) + ' ' + esc(o.status === 'Delivered' ? 'Delivered' : stage[1].split(' · ')[0]) + '</em>' : '') + '</span>') +
+          '<span>' + inr(r.gross) + '</span></li>';
+      }).join('') +
+      (o.t.extra ? '<li><span>Delivery charge</span><span>' + inr(o.t.extra) + '</span></li>' : '') + '</ul>';
+  }
+  /* every second while Online orders is open: move countdowns and bars, redraw a card only when its stage changes */
+  let tkTimer = 0;
+  function tkTick() {
+    if (tab !== 'orders' || !document.querySelector('[data-atk]')) { clearInterval(tkTimer); tkTimer = 0; return; }
+    let redraw = false;
+    document.querySelectorAll('[data-atk]').forEach(el => {
+      const o = AD.db.getOrder(el.dataset.atk); if (!o) return;
+      const p = TK.plan(o);
+      if (p.key !== el.dataset.key) { redraw = true; return; }
+      const e = el.querySelector('[data-atk-eta]'); if (e) e.textContent = etaText(o, p);
+      const f = el.querySelector('[data-atk-fill]'), t = el.querySelector('[data-atk-truck]');
+      if (f) f.style.width = (p.prog * 100).toFixed(1) + '%';
+      if (t) t.style.left = (p.prog * 100).toFixed(1) + '%';
+    });
+    if (redraw) vOrders();
+  }
+  function orderCard(o) {
+    const nx = TK.nextStep(o), late = TK.isLive(o) && TK.plan(o).late;
+    const dz = o.delivery || { zone: 'local', label: 'Express · ' + cfg().city, eta: cfg().etaMins + ' mins' };
+    return '<article class="ocard ' + esc(o.status) + '"><div class="oc-h"><div><b>' + esc(o.no) + '</b>' +
+      '<span class="oc-pills">' + (o.demo ? '<span class="pill demo">Demo</span>' : '') +
+      '<span class="pill zone ' + esc(dz.zone) + '">' + ic(dz.zone === 'local' ? 'zap' : 'truck', 12) + ' ' + esc(dz.label) + ' · ' + esc(dz.eta) + '</span></span>' +
+      '<small>' + esc(AD.fmtDT(o.date)) + (o.t.inter ? ' · IGST' : '') + (o.edited ? ' · address edited ' + esc(AD.fmtTime(o.edited)) : '') + '</small></div>' +
+      '<span class="oc-st">' + (late ? '<span class="pill late">Late</span>' : '') + '<span class="pill ' + esc(o.status) + '">' + esc(o.status) + '</span></span></div>' +
+      trackBox(o) +
+      '<div class="oc-c">' + ic('user', 16) + '<div><b>' + esc(o.customer.name) + '</b> · ' + esc(o.customer.phone) + '<div class="mut">' + esc(o.customer.address) + '</div></div></div>' +
+      (function () {
+        const L = AD.orderLoc(o); if (!L.state) return '';
+        const chip = (k, v, lbl) => v ? '<button type="button" class="lchip" data-act="ord-loc-pick" data-k="' + k + '" data-st="' + esc(L.state) + '" data-city="' + esc(L.city) + '" data-area="' + esc(L.area) + '" title="Show all orders for ' + esc(v) + '">' + (lbl || '') + esc(v) + '</button>' : '';
+        return '<div class="oc-loc">' + ic('pin', 14) + chip('area', L.area, '<b>Area</b> ') + chip('city', L.city) + chip('st', L.state) + (L.pin ? '<span class="mut">PIN ' + esc(L.pin) + '</span>' : '') + '</div>';
+      })() +
+      itemRows(o) +
+      '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + o.t.count + ' products</span><b>' + inr(o.t.total) + '</b></div>' +
+      '<div class="oc-a">' + (nx ? '<button type="button" class="btn sm" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + esc(nx.s) + '">' + ic(nx.icon, 16) + ' ' + esc(nx.label) + '</button>' : '') +
+      (o.invoiceNo ? '<button type="button" class="btn ghost sm" data-act="iv-view" data-no="' + esc(o.invoiceNo) + '">' + ic('printer', 16) + ' ' + esc(o.invoiceNo) + '</button>'
+        : o.status !== 'Cancelled' ? '<button type="button" class="btn ghost sm" data-act="ord-bill" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Convert to GST bill</button>' : '') +
+      (canEdit(o) ? '<button type="button" class="btn ghost sm" data-act="ord-edit" data-no="' + esc(o.no) + '">' + ic('pin', 16) + ' Edit address</button>' : '') +
+      (o.status !== 'Delivered' && o.status !== 'Cancelled' && !o.invoiceNo ? '<button type="button" class="btn ghost sm danger-t" data-act="ord-cancel" data-no="' + esc(o.no) + '">Cancel</button>' : '') +
+      '</div></article>';
+  }
+  /* State → City → Area filter, built only from places that actually have orders */
+  function locBar(all) {
+    const Ls = all.map(o => AD.orderLoc(o)), Fl = F.loc;
+    const count = (arr, k) => { const m = {}; arr.forEach(L => { if (L[k]) m[L[k]] = (m[L[k]] || 0) + 1; }); return Object.keys(m).sort((a, b) => a.localeCompare(b)).map(n => [n, m[n]]); };
+    const inSt = Ls.filter(L => !Fl.st || L.state === Fl.st), inCity = inSt.filter(L => !Fl.city || L.city === Fl.city);
+    const sel = (id, k, label, opts, val, dis) => '<label class="f inline">' + label + '<select id="' + id + '" class="in" data-change="ord-loc" data-k="' + k + '"' + (dis ? ' disabled' : '') + '>' +
+      '<option value="">All</option>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[0]) + ' (' + o[1] + ')</option>').join('') + '</select></label>';
+    const on = Fl.st || Fl.city || Fl.area;
+    return '<div class="toolbar locbar">' + ic('pin', 18) +
+      sel('ord-st', 'st', 'State', count(Ls, 'state'), Fl.st) +
+      sel('ord-city', 'city', 'City', count(inSt, 'city'), Fl.city) +
+      sel('ord-area', 'area', 'Area / locality', count(inCity, 'area'), Fl.area, !Fl.city) +
+      (on ? '<button type="button" class="btn ghost sm" data-act="ord-loc-clear">Clear location</button>' : '') + '</div>';
+  }
+  const locMatch = o => { const L = AD.orderLoc(o), Fl = F.loc; return (!Fl.st || L.state === Fl.st) && (!Fl.city || L.city === Fl.city) && (!Fl.area || L.area === Fl.area); };
+  function vOrders() {
+    const all = AD.db.orders(), ords = all.filter(locMatch), counts = { all: ords.length };
+    STEPS.concat('Cancelled').forEach(s => { counts[s] = ords.filter(o => o.status === s).length; });
+    const list = F.ord === 'all' ? ords : ords.filter(o => o.status === F.ord);
+    $('#aview').innerHTML = '<div class="ftabs scroll">' + ['all'].concat(STEPS, 'Cancelled').map(s => '<button type="button" class="ftab ' + (F.ord === s ? 'on' : '') + '" data-act="ord-filter" data-v="' + s + '">' + (s === 'all' ? 'All orders' : s) + ' <i>' + counts[s] + '</i></button>').join('') + '</div>' +
+      locBar(all) +
+      '<p class="hint">' + ic('zap', 16) + ' New storefront orders show up here straight away, even from another browser tab. Stock is held back when the order is placed and returned if you cancel it.</p>' +
+      (list.length ? '<div class="ocards">' + list.map(orderCard).join('') + '</div>' : '<div class="empty">' + ic('truck', 36) + '<h3>No ' + (F.ord === 'all' ? '' : F.ord.toLowerCase() + ' ') + 'orders' + (F.loc.st ? ' for ' + esc(F.loc.area || F.loc.city || F.loc.st) : '') + '</h3><p>' + (F.loc.st ? 'Try another area, city or state, or clear the location filter.' : 'Orders placed on the storefront will appear here.') + '</p>' +
+        (F.loc.st ? '<button type="button" class="btn ghost" data-act="ord-loc-clear">Clear location</button>' : '<a class="btn ghost" href="index.html">Open storefront</a>') + '</div>');
+    if (!tkTimer && document.querySelector('[data-atk]')) tkTimer = setInterval(tkTick, 1000);
+  }
+  /* ---- edit an order's delivery address: pincode → state, city, area; re-prices delivery + GST if the zone changes ---- */
+  const canEdit = o => !o.invoiceNo && (o.status === 'Pending' || o.status === 'Packed');
+  function streetOf(o) {
+    const c = o.customer || {};
+    if (c.street) return c.street;
+    const L = AD.orderLoc(o);
+    let s = String(c.address || '');
+    const tail = [L.area, L.city, L.state, 'India'].filter(Boolean);
+    s = s.replace(/[,\s–-]*(PIN\s*)?\b[1-8]\d{5}\b\s*$/i, '');           // trailing pincode
+    for (let i = 0; i < 4; i++) tail.slice().reverse().forEach(t => { s = s.replace(new RegExp('[,\\s]*' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), ''); });
+    return s.trim();
+  }
+  function editOrder(no) {
+    const o = AD.db.getOrder(no); if (!o) return;
+    if (!canEdit(o)) { AD.ui.toast(o.invoiceNo ? 'This order is already billed (' + o.invoiceNo + '), so its address can’t change' : 'Only pending or packed orders can be edited', 'warn'); return; }
+    const c = o.customer, L = AD.orderLoc(o), s = cfg();
+    const m = AD.ui.modal({
+      title: 'Edit delivery address · ' + o.no,
+      body: '<form id="eo-f" class="eo" novalidate><div class="g2">' +
+        '<label class="f">Customer name<input id="eo-name" class="in" value="' + esc(c.name) + '"></label>' +
+        '<label class="f">Mobile<input id="eo-phone" class="in" inputmode="numeric" maxlength="10" value="' + esc(c.phone) + '"></label></div>' +
+        '<label class="f">Pincode<input id="eo-pin" class="in" inputmode="numeric" maxlength="6" value="' + esc(L.pin) + '"></label>' +
+        '<div class="g2"><label class="f">State / UT<select id="eo-st" class="in">' + AD.stateOptions(L.state) + '</select></label>' +
+        '<label class="f">City<select id="eo-city" class="in">' + AD.cityOptions(L.state, L.city) + '</select></label></div>' +
+        '<label class="f" id="eo-cow"' + (AD.isOtherCity(L.state, L.city) ? '' : ' hidden') + '>City / town<input id="eo-co" class="in" value="' + esc(AD.isOtherCity(L.state, L.city) ? L.city : '') + '"></label>' +
+        '<label class="f">Area / locality<select id="eo-area" class="in">' + AD.areaOptions(L.city, L.area) + '</select></label>' +
+        '<label class="f" id="eo-aow" hidden>Area / locality (type)<input id="eo-ao" class="in" placeholder="Type the area or locality"></label>' +
+        '<label class="f">House / flat, building, street, landmark<textarea id="eo-street" class="in" rows="2">' + esc(streetOf(o)) + '</textarea></label>' +
+        '<div id="eo-sum" class="eo-sum" aria-live="polite"></div><div class="err" id="eo-err" role="alert"></div></form>',
+      foot: '<button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn" id="eo-save">' + ic('check', 18) + ' Save address</button>'
+    });
+    const q = x => m.el.querySelector(x);
+    const areaUI = (city, area) => {
+      q('#eo-area').innerHTML = AD.areaOptions(city, area);
+      const typed = q('#eo-area').value === '__other';
+      q('#eo-aow').hidden = !typed; q('#eo-ao').value = typed && AD.isOtherArea(city, area) ? area : '';
+    };
+    areaUI(L.city, L.area);
+    const city = () => q('#eo-city').value === '__other' ? q('#eo-co').value.trim() : q('#eo-city').value;
+    const area = () => q('#eo-area').value === '__other' ? q('#eo-ao').value.trim() : q('#eo-area').value;
+    /* what the order becomes at this pincode: zone, delivery charge, GST type, total */
+    const preview = () => {
+      const pin = q('#eo-pin').value, z = AD.deliveryZone(pin, s), out = q('#eo-sum');
+      if (!z) { out.innerHTML = pin.length === 6 ? '<span class="zn bad">' + ic('alert', 14) + ' ' + esc(pin) + ' is not a valid Indian pincode</span>' : ''; return null; }
+      const sub = o.lines.reduce((a, l) => a + l.price * l.qty, 0), fee = sub >= z.freeAbove ? 0 : z.fee;
+      const t = AD.computeBill(o.lines, null, fee, z.inter);
+      const veg = !z.perishOk ? o.lines.filter(l => { const p = AD.db.getProduct(l.pid); return p && AD.PERISHABLE.includes(p.cat); }) : [];
+      const label = z.zone === 'local' ? 'Express · ' + s.city : z.label;
+      out.innerHTML = '<span class="zn ' + z.zone + '">' + ic(z.zone === 'local' ? 'zap' : 'truck', 14) + ' <span><b>' + esc(label) + ' · ' + esc(z.eta) + '</b><br>Delivery ' + (fee ? inr(fee) : 'free') +
+        ' · ' + (t.inter ? 'IGST' : 'CGST + SGST') + ' · Total ' + inr(t.total) + (t.total !== o.t.total ? ' <s>' + inr(o.t.total) + '</s>' : '') + '</span></span>' +
+        (veg.length ? '<span class="zn bad">' + ic('alert', 14) + ' ' + esc(veg.map(l => l.name).join(', ')) + ' can only be delivered within ' + esc(s.city) + '</span>' : '');
+      return { z, t, fee, veg, label };
+    };
+    preview();
+    q('#eo-pin').addEventListener('input', () => {
+      const el = q('#eo-pin'), v = el.value.replace(/\D/g, ''); if (v !== el.value) el.value = v;
+      const st = v.length === 6 ? AD.pinState(v) : '';
+      if (st) {
+        const cityG = AD.pinCity(v) || (AD.CITIES[st] || []).map(x => x.name).find(n => AD.pinArea(v, n)) || '';
+        q('#eo-st').value = st; q('#eo-city').innerHTML = AD.cityOptions(st, cityG); q('#eo-cow').hidden = true;
+        areaUI(cityG, AD.pinArea(v, cityG));
+      }
+      preview();
+    });
+    q('#eo-st').addEventListener('change', () => { q('#eo-city').innerHTML = AD.cityOptions(q('#eo-st').value, ''); q('#eo-cow').hidden = true; areaUI('', ''); preview(); });
+    q('#eo-city').addEventListener('change', () => {
+      const o2 = q('#eo-city').value === '__other'; q('#eo-cow').hidden = !o2;
+      areaUI(o2 ? '__typed' : q('#eo-city').value, o2 ? '' : AD.pinArea(q('#eo-pin').value, q('#eo-city').value));
+    });
+    q('#eo-area').addEventListener('change', () => { const o2 = q('#eo-area').value === '__other'; q('#eo-aow').hidden = !o2; if (o2) q('#eo-ao').focus(); });
+    q('#eo-save').addEventListener('click', () => {
+      const name = q('#eo-name').value.trim(), phone = q('#eo-phone').value.replace(/\D/g, ''), pin = q('#eo-pin').value, st = q('#eo-st').value;
+      const ci = city(), ar = area(), street = q('#eo-street').value.trim(), pv = preview(), errs = [];
+      if (name.length < 2) errs.push('the customer’s name');
+      if (!/^[6-9]\d{9}$/.test(phone)) errs.push('a 10-digit mobile number');
+      if (!pv) errs.push('a valid 6-digit pincode');
+      else if (st !== pv.z.state) errs.push('the right state (pincode ' + pin + ' is in ' + pv.z.state + ')');
+      if (!ci) errs.push('the city');
+      if (!ar) errs.push('the area / locality');
+      if (street.length < 4) errs.push('the house / street line');
+      if (pv && pv.veg.length) errs.push('a ' + s.city + ' pincode (this order has fresh vegetables)');
+      if (errs.length) { q('#eo-err').textContent = 'Please give ' + errs.join(', ') + '.'; return; }
+      const cust = Object.assign({}, c, { name, phone, pincode: pin, state: pv.z.state, city: ci, area: ar, street,
+        address: street + ', ' + ar + ', ' + ci + ', ' + pv.z.state + ', India – ' + pin });
+      const changed = pv.t.total !== o.t.total;
+      AD.db.updateOrder(o.no, { customer: cust, t: pv.t, delivery: { zone: pv.z.zone, label: pv.label, eta: pv.z.eta, etaLong: pv.z.etaLong }, edited: Date.now() });
+      m.close();
+      AD.ui.toast(o.no + ' address updated' + (changed ? ', new total ' + inr(pv.t.total) : ''));
+      vOrders();
+    });
+  }
+  function orderToBill(no) {
+    const o = AD.db.getOrder(no); if (!o) return;
+    if (o.invoiceNo) { const i = AD.db.getInvoice(o.invoiceNo); if (i) AD.invoice.open(i); return; }
+    const inv = {
+      id: AD.uid(), no: AD.db.nextNo('INV'), date: new Date().toISOString(), kind: 'invoice', source: 'Online', orderNo: o.no,
+      customer: Object.assign({}, o.customer), lines: o.lines, bd: { type: '%', val: 0 }, t: o.t,
+      payment: { mode: o.payment.mode, tendered: o.t.total, change: 0, ref: '' }, by: (AD.db.session() || {}).email || '', demo: !!o.demo
+    };
+    AD.db.addInvoice(inv);
+    AD.db.updateOrder(o.no, { invoiceNo: inv.no });
+    AD.ui.toast('GST bill ' + inv.no + ' created for ' + o.no);
+    vOrders();
+    AD.invoice.open(inv, { autoPrint: true });
+  }
+
+  /* ======================= INVOICE HISTORY ======================= */
+  function ihList() {
+    const q = F.ih.q.trim().toLowerCase();
+    return AD.db.invoices().filter(i => {
+      const k = AD.dayKey(i.date);
+      if (F.ih.from && k < F.ih.from) return false;
+      if (F.ih.to && k > F.ih.to) return false;
+      if (F.ih.src !== 'all' && i.source !== F.ih.src) return false;
+      return !q || (i.no + ' ' + i.customer.name + ' ' + i.customer.phone + ' ' + (i.orderNo || '')).toLowerCase().includes(q);
+    });
+  }
+  function vInvoices() {
+    $('#aview').innerHTML = '<div class="toolbar"><div class="search-in">' + ic('search', 18) + '<input id="ih-q" class="in" type="search" placeholder="Invoice no., customer or phone" value="' + esc(F.ih.q) + '" data-input="ih-q" aria-label="Search invoices"></div>' +
+      '<label class="f inline">From<input id="ih-from" class="in" type="date" value="' + esc(F.ih.from) + '" data-change="ih-date" data-k="from"></label>' +
+      '<label class="f inline">To<input id="ih-to" class="in" type="date" value="' + esc(F.ih.to) + '" data-change="ih-date" data-k="to"></label>' +
+      '<select id="ih-src" class="in" data-change="ih-src" aria-label="Channel">' + [['all', 'All channels'], ['POS', 'Counter (POS)'], ['Online', 'Online orders']].map(o => '<option value="' + o[0] + '"' + (F.ih.src === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+      '<button type="button" class="btn ghost" data-act="ih-today">Today</button><button type="button" class="btn ghost" data-act="ih-clear">Clear</button><span class="grow"></span>' +
+      '<button type="button" class="btn" data-act="ih-csv">' + ic('download', 18) + ' Export CSV</button></div>' +
+      '<div class="mini" id="ih-sum"></div>' +
+      '<div class="tbl-w"><table class="t stack"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Channel</th><th>Payment</th><th class="num">GST</th><th class="num">Total</th><th>Reprint</th></tr></thead><tbody id="ih-body"></tbody></table></div>';
+    ihRows();
+  }
+  function ihRows() {
+    const list = ihList(), el = $('#ih-body'); if (!el) return;
+    const total = list.reduce((a, i) => a + i.t.total, 0), tax = list.reduce((a, i) => a + i.t.tax, 0);
+    $('#ih-sum').innerHTML = '<div><b>' + list.length + '</b><span>Invoices</span></div><div><b>' + inr(total) + '</b><span>Sales</span></div><div><b>' + inr(tax, 2) + '</b><span>GST collected</span></div><div><b>' + inr(list.length ? total / list.length : 0) + '</b><span>Average bill</span></div>';
+    el.innerHTML = list.length ? list.map(i => '<tr><td><button type="button" class="link" data-act="iv-view" data-no="' + esc(i.no) + '">' + esc(i.no) + '</button>' + (i.demo ? ' <span class="pill demo">Demo</span>' : '') + '</td>' +
+      '<td>' + esc(AD.fmtDT(i.date)) + '</td><td>' + esc(i.customer.name || 'Walk-in Customer') + (i.customer.phone ? '<small class="mut d-b">' + esc(i.customer.phone) + '</small>' : '') + '</td>' +
+      '<td>' + (i.source === 'Online' ? 'Online · ' + esc(i.orderNo || '') : 'Counter') + '</td><td>' + esc(AD.invoice.modeName(i.payment.mode)) + '</td>' +
+      '<td class="num">' + inr(i.t.tax, 2) + '</td><td class="num"><b>' + inr(i.t.total) + '</b></td>' +
+      '<td class="acts"><button type="button" class="btn ghost sm" data-act="iv-print" data-no="' + esc(i.no) + '" data-f="thermal">' + ic('printer', 14) + ' 80 mm</button>' +
+      '<button type="button" class="btn ghost sm" data-act="iv-print" data-no="' + esc(i.no) + '" data-f="a4">A4</button></td></tr>').join('')
+      : '<tr><td colspan="8" class="mut pad">No invoices match these filters.</td></tr>';
+  }
+  function ihCsv() {
+    const list = ihList();
+    if (!list.length) { AD.ui.toast('Nothing to export for these filters', 'warn'); return; }
+    const rows = [['Invoice No', 'Date', 'Time', 'Channel', 'Online Order', 'Customer', 'Phone', 'Items', 'Gross', 'Discount', 'Taxable', 'CGST', 'SGST', 'IGST', 'Place of Supply', 'Delivery', 'Round Off', 'Total', 'Payment Mode']];
+    list.slice().reverse().forEach(i => rows.push([i.no, AD.fmtDate(i.date), AD.fmtTime(i.date), i.source, i.orderNo || '', i.customer.name, i.customer.phone, i.t.count, i.t.gross, r2(i.t.itemDisc + i.t.billDisc), i.t.taxable, i.t.cgst, i.t.sgst, i.t.igst || 0, i.customer.state || cfg().state, i.t.extra || 0, i.t.roundOff, i.t.total, AD.invoice.modeName(i.payment.mode)]));
+    AD.csv(rows, 'apnadukan-invoices-' + AD.dayKey() + '.csv');
+    AD.ui.toast(list.length + ' invoices exported');
+  }
+
+  /* ======================= SETTINGS ======================= */
+  function vSettings() {
+    const s = cfg();
+    const fld = (k, label, type, extra) => '<label class="f">' + label + '<input id="set-' + k + '" class="in" type="' + (type || 'text') + '" value="' + esc(s[k]) + '"' + (extra || '') + '></label>';
+    $('#aview').innerHTML = '<div class="cols set"><form class="panel" data-submit="settings" novalidate><h3>Shop details</h3><p class="mut sm">Printed on every invoice and shown on the storefront.</p><div class="g2">' +
+      fld('shopName', 'Shop name') + fld('tagline', 'Tagline') + fld('address', 'Address') + fld('city', 'City') + fld('state', 'State') + fld('pincode', 'Pincode', 'text', ' inputmode="numeric" maxlength="6"') +
+      fld('phone', 'Phone') + fld('gstin', 'GSTIN', 'text', ' maxlength="15"') + fld('hours', 'Opening hours') +
+      fld('lowStock', 'Low-stock alert below (units)', 'number', ' min="1" step="1"') +
+      '<label class="f">Default print format<select id="set-printFmt" class="in"><option value="thermal"' + (s.printFmt === 'thermal' ? ' selected' : '') + '>Thermal 80 mm</option><option value="a4"' + (s.printFmt === 'a4' ? ' selected' : '') + '>A4</option></select></label></div>' +
+      '<label class="f">Invoice footer note<input id="set-footerNote" class="in" value="' + esc(s.footerNote) + '"></label>' +
+      '<div class="err" id="set-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save settings</button></form>' +
+      '<div class="set-r"><form class="panel dlv" id="dlv" data-submit="settings" novalidate><h3>' + ic('truck', 20) + ' Delivery across India</h3>' +
+      '<label class="tgl"><input type="checkbox" id="set-perishLocal"' + (s.perishLocal ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
+      '<span><b>Deliver fresh vegetables only within ' + esc(s.city) + '</b><small>Untick to sell vegetables all over India too. Fruits, dairy and packed groceries always ship everywhere.</small></span></label>' +
+      '<p class="mut sm">The zone comes from the customer’s pincode. Orders to another state are billed with IGST automatically.</p>' +
+      '<div class="zgrid">' +
+      '<b>' + esc(s.city) + ' (same pincode area)</b>' + fld('etaMins', '<span class="sr">' + esc(s.city) + ' </span>Time (minutes)', 'number', ' min="5" step="1"') + fld('deliveryFee', '<span class="sr">' + esc(s.city) + ' </span>Charge', 'number', ' min="0" step="1"') + fld('freeAbove', '<span class="sr">' + esc(s.city) + ' </span>Free above', 'number', ' min="0" step="1"') +
+      '<b>Rest of ' + esc(s.state) + '</b>' + fld('stateEta', '<span class="sr">State </span>Time') + fld('stateFee', '<span class="sr">State </span>Charge', 'number', ' min="0" step="1"') + fld('stateFreeAbove', '<span class="sr">State </span>Free above', 'number', ' min="0" step="1"') +
+      '<b>Rest of India</b>' + fld('indiaEta', '<span class="sr">India </span>Time') + fld('indiaFee', '<span class="sr">India </span>Charge', 'number', ' min="0" step="1"') + fld('indiaFreeAbove', '<span class="sr">India </span>Free above', 'number', ' min="0" step="1"') + '</div>' +
+      '<div class="err" id="dlv-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save delivery settings</button></form>' +
+      '<section class="panel"><h3>Data & backup</h3><p class="mut sm">Everything is stored in this browser’s local storage on this computer. Take a backup regularly, and before clearing browser data.</p>' +
+      '<div class="dtools"><button type="button" class="btn ghost" data-act="backup">' + ic('download', 18) + ' Download backup (.json)</button>' +
+      '<label class="btn ghost file">' + ic('upload', 18) + ' Restore from backup<input type="file" accept="application/json,.json" data-change="restore"></label>' +
+      '<button type="button" class="btn ghost" data-act="inv-csv">' + ic('download', 18) + ' Export inventory CSV</button>' +
+      '<button type="button" class="btn ghost" data-act="clear-demo">' + ic('trash', 18) + ' Clear demo bills & orders</button>' +
+      '<button type="button" class="btn danger" data-act="reset-all">' + ic('refresh', 18) + ' Reset everything to the starting catalogue</button></div>' +
+      '</section>' +
+      (AD.cloud.on ? '<section class="panel"><h3>' + ic('lock', 20) + ' Admin login</h3><p class="mut sm">Live mode: admins sign in with their Supabase account. To add staff, create a user in Supabase → Authentication and add their email to the ad_admins table.</p></section>' :
+        '<form class="panel" data-submit="admin-cred" novalidate><h3>' + ic('lock', 20) + ' Admin login</h3>' +
+        (AD.db.get('adminCred', null) ? '<p class="mut sm">Only people with this email and password can open the back office (admin.html). Sessions last 12 hours.</p>'
+          : '<p class="hint">' + ic('alert', 16) + ' You are still using the demo login. Anyone who knows it can open the back office, so set your own now.</p>') +
+        '<label class="f">Current password<input id="ac-cur" class="in" type="password" autocomplete="current-password"></label>' +
+        '<label class="f">Admin email<input id="ac-email" class="in" type="email" autocomplete="username" value="' + esc((AD.db.session() || {}).email || '') + '"></label>' +
+        '<div class="g2"><label class="f">New password<input id="ac-new" class="in" type="password" autocomplete="new-password"></label>' +
+        '<label class="f">Repeat new password<input id="ac-new2" class="in" type="password" autocomplete="new-password"></label></div>' +
+        '<div class="err" id="ac-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Change admin login</button></form>') +
+      '</div></div>';
+  }
+  function saveSettings() {
+    const s = Object.assign({}, cfg());
+    ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
+    ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
+    s.perishLocal = $('#set-perishLocal').checked;
+    const probs = [];
+    if (!s.shopName) probs.push('a shop name');
+    if (!AD.pinState(s.pincode)) probs.push('a valid 6-digit Indian pincode');
+    if (!s.stateEta || !s.indiaEta) probs.push('delivery times for your state and the rest of India');
+    if (s.gstin && !/^[0-9A-Z]{15}$/i.test(s.gstin)) probs.push('a 15-character GSTIN');
+    if (!(s.lowStock >= 1)) probs.push('a low-stock level of at least 1');
+    if (probs.length) { $('#set-err').textContent = $('#dlv-err').textContent = 'Please give ' + probs.join(', ') + '.'; return; }
+    s.gstin = s.gstin.toUpperCase();
+    AD.db.saveSettings(s);
+    AD.ui.toast('Settings saved');
+    render('settings');
+  }
+
+  /* ======================= ACTIONS ======================= */
+  const findLine = key => P && P.lines.find(l => l.key === key);
+  Object.assign(AD.actions, {
+    'login': doLogin,
+    'admin-cred': () => { saveAdminCred(); },
+    'pw-toggle': el => { const i = $('#lg-pw'); i.type = i.type === 'password' ? 'text' : 'password'; el.setAttribute('aria-label', i.type === 'password' ? 'Show password' : 'Hide password'); },
+    'logout': async () => { if (await AD.ui.confirm('Log out of the ' + cfg().shopName + ' back office?', { ok: 'Log out' })) { AD.db.logout(); AD.ui.toast('You have been logged out'); location.hash = '#login'; } },
+    'restock': el => {
+      const p = AD.db.getProduct(el.dataset.id), n = parseFloat(($('#rs-' + el.dataset.id) || {}).value);
+      if (!p || !(n > 0)) { AD.ui.toast('Enter how many units to add', 'warn'); return; }
+      AD.db.updateProduct(p.id, { stock: r3(p.stock + n) });
+      AD.ui.toast(p.name + ' restocked: now ' + num(p.stock + n) + ' ' + p.unit);
+      vDashboard();
+    },
+    /* POS */
+    'pos-q': el => { P.q = el.value; savePos(); posTiles(); },
+    'pos-cat': el => { P.cat = el.dataset.v; savePos(); posCats(); posTiles(); },
+    'pos-add': el => posAdd(el.dataset.id),
+    'pos-rm': el => { P.lines = P.lines.filter(l => l.key !== el.dataset.key); savePos(); posLines(); posTotals(); },
+    'pos-step': el => {
+      const l = findLine(el.dataset.key); if (!l) return;
+      const d = +el.dataset.d, p = AD.db.getProduct(l.pid), m = AD.vOf(p, l.vi).m;
+      const nq = r3(l.qty + d);
+      if (nq <= 0) { P.lines = P.lines.filter(x => x !== l); }
+      else if (d > 0 && usedBy(l.pid, l.key) + nq * m > p.stock + 1e-9) { AD.ui.toast('Not enough stock: ' + p.name + ' has ' + num(p.stock) + ' ' + p.unit + ' left', 'warn'); return; }
+      else l.qty = nq;
+      savePos(); posLines(); posTotals();
+    },
+    'pos-qty': el => {
+      const l = findLine(el.dataset.key); if (!l) return;
+      const v = parseFloat(el.value); if (!(v > 0)) return;
+      const p = AD.db.getProduct(l.pid), m = AD.vOf(p, l.vi).m, max = (p.stock - usedBy(l.pid, l.key)) / m;
+      el.classList.toggle('bad', v > max + 1e-9);
+      if (v > max + 1e-9) return;
+      l.qty = r3(v); savePos(); posTotals();
+    },
+    'pos-qty-c': el => {
+      const l = findLine(el.dataset.key); if (!l) return;
+      const v = parseFloat(el.value), p = AD.db.getProduct(l.pid);
+      if (!(v > 0)) { el.value = l.qty; el.classList.remove('bad'); return; }
+      const max = (p.stock - usedBy(l.pid, l.key)) / AD.vOf(p, l.vi).m;
+      if (v > max + 1e-9) { AD.ui.toast('Only ' + num(p.stock) + ' ' + p.unit + ' of ' + p.name + ' in stock', 'warn'); el.value = l.qty; el.classList.remove('bad'); }
+    },
+    'pos-vi': el => {
+      const l = findLine(el.dataset.key); if (!l) return;
+      const vi = +el.value, p = AD.db.getProduct(l.pid);
+      if (usedBy(l.pid, l.key) + l.qty * AD.vOf(p, vi).m > p.stock + 1e-9) { AD.ui.toast('Not enough stock for that pack size', 'warn'); el.value = l.vi; return; }
+      const same = P.lines.find(x => x !== l && x.pid === l.pid && x.vi === vi);
+      if (same) { same.qty = r3(same.qty + l.qty); P.lines = P.lines.filter(x => x !== l); } else l.vi = vi;
+      savePos(); posLines(); posTotals();
+    },
+    'pos-ldisc': el => { const l = findLine(el.dataset.key); if (!l) return; l.disc.val = el.value; savePos(); posTotals(); },
+    'pos-ldt': el => { const l = findLine(el.dataset.key); if (!l) return; l.disc.type = el.dataset.v; savePos(); posLines(); posTotals(); },
+    'pos-bd': el => { P.bd.val = el.value; savePos(); posTotals(); },
+    'pos-bdt': el => { P.bd.type = el.dataset.v; savePos(); posSegs(); posTotals(); },
+    'pos-cust': el => { P.cust[el.dataset.k] = el.value; savePos(); },
+    'pos-state': el => {
+      P.cust.state = el.value; P.cust.city = ''; P.cust.area = '';
+      if (P.cust.pin && AD.pinState(P.cust.pin) !== el.value) { P.cust.pin = ''; $('#pos-cpin').value = ''; $('#pos-pinr').textContent = ''; }
+      $('#pos-ccity').innerHTML = AD.cityOptions(P.cust.state, ''); $('#pos-cother-w').hidden = true; $('#pos-cother').value = '';
+      posArea('', '');
+      savePos();
+    },
+    'pos-city': el => {
+      const o = el.value === '__other';
+      P.cust.city = o ? $('#pos-cother').value.trim() : el.value;
+      $('#pos-cother-w').hidden = !o; if (o) $('#pos-cother').focus();
+      posArea(o ? '__typed' : el.value, o ? '' : AD.pinArea(P.cust.pin, el.value));
+      savePos();
+    },
+    'pos-other': el => { P.cust.city = el.value; savePos(); },
+    'pos-area': el => {
+      const o = el.value === '__other';
+      P.cust.area = o ? $('#pos-aother').value.trim() : el.value;
+      $('#pos-aother-w').hidden = !o; if (o) $('#pos-aother').focus();
+      savePos();
+    },
+    'pos-aother': el => { P.cust.area = el.value; savePos(); },
+    'pos-pin': el => {
+      const v = el.value.replace(/\D/g, ''); if (v !== el.value) el.value = v;
+      P.cust.pin = v;
+      const out = $('#pos-pinr'), lk = v.length === 6 ? AD.pinLookup(v) : null;
+      if (lk) {
+        P.cust.state = lk.state; P.cust.city = lk.city;
+        $('#pos-cstate').value = lk.state; $('#pos-ccity').innerHTML = AD.cityOptions(lk.state, lk.city);
+        $('#pos-cother-w').hidden = true; $('#pos-cother').value = '';
+        posArea(lk.city, lk.area);
+        out.className = 'pos-pinr ok'; out.textContent = [lk.area, lk.city, lk.state].filter(Boolean).join(', ') + ', India';
+      } else { out.className = 'pos-pinr ' + (v.length === 6 ? 'bad' : 'mut sm'); out.textContent = v.length === 6 ? v + ' is not a valid Indian pincode' : ''; }
+      savePos();
+    },    'pos-mode': el => { P.pay.mode = el.dataset.v; P.pay.ref = ''; savePos(); posSegs(); posPaybox(); posTotals(); },
+    'pos-tend': el => { P.pay.tendered = el.value; savePos(); posCash(); },
+    'pos-ref': el => { P.pay.ref = el.value; savePos(); },
+    'pos-chip': el => { P.pay.tendered = el.dataset.v; $('#pos-tend').value = el.dataset.v; savePos(); posCash(); },
+    'pos-fmt': el => { P.fmt = el.dataset.v; savePos(); posSegs(); },
+    'pos-clear': async () => {
+      if (!P.lines.length && !P.cust.name && !P.cust.phone) return;
+      if (await AD.ui.confirm('Clear this bill? Items and customer details will be removed.', { ok: 'Clear bill', danger: true })) { const f = P.fmt; P = freshPos(); P.fmt = f; savePos(); vPos(); }
+    },
+    'pos-save': posSave,
+    'pos-jump': () => { const b = $('#pos-bill'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    /* inventory */
+    'inv-q': el => { F.inv.q = el.value; invRows(); },
+    'inv-cat': el => { F.inv.cat = el.value; invRows(); },
+    'inv-low': el => { F.inv.low = el.checked; invRows(); },
+    'inv-f': invField,
+    'inv-photo': async el => {
+      const f = el.files[0], p = AD.db.getProduct(el.dataset.id); if (!f || !p) return;
+      if (!/^image\/(png|jpe?g|webp)$/.test(f.type)) { AD.ui.toast('Choose a JPG, PNG or WebP photo', 'err'); return; }
+      try {
+        const data = await AD.resizeImage(f, 480);
+        AD.db.updateProduct(p.id, { img: data });
+        AD.ui.toast('Photo updated for ' + p.name + ', live on the storefront');
+        const row = document.getElementById('ir-' + p.id); if (row) row.outerHTML = invRow(AD.db.getProduct(p.id));
+      } catch (e) { AD.ui.toast('That file could not be read as an image', 'err'); }
+    },
+    'inv-new': () => productForm(null),
+    'inv-edit': el => { const p = AD.db.getProduct(el.dataset.id); if (p) productForm(p); },
+    'inv-del': async el => {
+      const p = AD.db.getProduct(el.dataset.id); if (!p) return;
+      if (await AD.ui.confirm('Delete ' + p.name + ' (' + p.sku + ')? It disappears from the storefront and POS. Past invoices are not affected.', { ok: 'Delete product', danger: true })) {
+        AD.db.deleteProduct(p.id); AD.ui.toast(p.name + ' deleted'); invRows(); invStats();
+      }
+    },
+    'inv-csv': () => {
+      const rows = [['SKU', 'Product', 'Category', 'Unit', 'MRP', 'Selling Price', 'GST %', 'Stock', 'Pack Sizes', 'Status']];
+      const lim = cfg().lowStock;
+      AD.db.products().forEach(p => rows.push([p.sku, p.name, (AD.catById(p.cat) || {}).name || p.cat, p.unit, p.mrp, p.price, p.gst, p.stock, AD.variants(p).map(v => v.l).join(' | '), p.stock <= 0 ? 'Out of stock' : p.stock < lim ? 'Low stock' : 'In stock']));
+      AD.csv(rows, 'apnadukan-inventory-' + AD.dayKey() + '.csv');
+    },
+    /* orders */
+    'ord-filter': el => { F.ord = el.dataset.v; vOrders(); },
+    'ord-loc': el => {
+      const k = el.dataset.k; F.loc[k] = el.value;
+      if (k === 'st') { F.loc.city = ''; F.loc.area = ''; }
+      if (k === 'city') F.loc.area = '';
+      vOrders(); const s = $('#ord-' + k); if (s) s.focus();
+    },
+    'ord-edit': el => editOrder(el.dataset.no),
+    'ord-loc-clear': () => { F.loc = { st: '', city: '', area: '' }; vOrders(); },
+    'ord-loc-pick': el => {
+      const k = el.dataset.k;
+      F.loc = { st: el.dataset.st, city: k === 'st' ? '' : el.dataset.city, area: k === 'area' ? el.dataset.area : '' };
+      vOrders(); window.scrollTo({ top: 0 });
+    },
+    'ord-status': el => {
+      const o = AD.db.getOrder(el.dataset.no); if (!o) return;
+      const s = el.dataset.s, history = (o.history || []).concat({ s, at: Date.now() });
+      /* Shipped / Out for delivery are tracking steps: the status stays "Packed" */
+      AD.db.updateOrder(o.no, s === 'Shipped' || s === 'Out for delivery' ? { history } : { status: s, history });
+      AD.ui.toast(o.no + (s === 'Out for delivery' ? ' is out for delivery' : ' marked ' + s.toLowerCase()));
+      render(tab);
+    },
+    'ord-pick': el => {
+      const o = AD.db.getOrder(el.dataset.no); if (!o) return;
+      const i = +el.dataset.i, set = new Set(o.picked || []);
+      el.checked ? set.add(i) : set.delete(i);
+      AD.db.updateOrder(o.no, { picked: [...set].sort((a, b) => a - b) });
+      vOrders();
+      if (set.size === o.t.rows.length) AD.ui.toast('All ' + set.size + ' items packed for ' + o.no + '. Click “Mark packed”.');
+    },
+    'ord-cancel': async el => {
+      const o = AD.db.getOrder(el.dataset.no); if (!o) return;
+      if (await AD.ui.confirm('Cancel order ' + o.no + ' for ' + o.customer.name + '? Its items go back into stock.', { ok: 'Cancel order', danger: true })) {
+        AD.db.adjustStock(o.lines, 1);
+        AD.db.updateOrder(o.no, { status: 'Cancelled', history: (o.history || []).concat({ s: 'Cancelled', at: Date.now() }) });
+        AD.ui.toast(o.no + ' cancelled, stock returned');
+        render('orders');
+      }
+    },
+    'ord-bill': el => orderToBill(el.dataset.no),
+    /* invoices */
+    'iv-view': el => { const i = AD.db.getInvoice(el.dataset.no); if (i) AD.invoice.open(i); },
+    'iv-print': el => { const i = AD.db.getInvoice(el.dataset.no); if (i) AD.invoice.print(i, el.dataset.f); },
+    'ih-q': el => { F.ih.q = el.value; ihRows(); },
+    'ih-date': el => { F.ih[el.dataset.k] = el.value; ihRows(); },
+    'ih-src': el => { F.ih.src = el.value; ihRows(); },
+    'ih-today': () => { F.ih.from = F.ih.to = AD.dayKey(); vInvoices(); },
+    'ih-clear': () => { F.ih = { q: '', from: '', to: '', src: 'all' }; vInvoices(); },
+    'ih-csv': ihCsv,
+    /* settings */
+    'settings': saveSettings,
+    'backup': () => { AD.downloadFile(JSON.stringify(AD.db.exportAll(), null, 1), 'apnadukan-backup-' + AD.dayKey() + '.json', 'application/json'); AD.ui.toast('Backup downloaded'); },
+    'restore': el => {
+      const f = el.files[0]; if (!f) return;
+      const fr = new FileReader();
+      fr.onload = async () => {
+        try {
+          const d = JSON.parse(fr.result);
+          if (!d || d.app !== 'ApnaDukan') throw new Error('This file is not an ApnaDukan backup.');
+          if (!(await AD.ui.confirm('Replace all products, orders, invoices and settings with the backup from ' + (d.exportedAt ? AD.fmtDT(d.exportedAt) : 'this file') + '?', { ok: 'Restore backup', danger: true }))) return;
+          AD.db.importAll(d); AD.ui.toast('Backup restored'); render('settings');
+        } catch (e) { AD.ui.toast(e.message || 'Could not read that backup file', 'err'); }
+        el.value = '';
+      };
+      fr.readAsText(f);
+    },
+    'clear-demo': async () => {
+      if (await AD.ui.confirm('Remove all sample bills and orders marked “Demo”? Your own bills and orders stay.', { ok: 'Clear demo records' })) { AD.db.clearDemo(); AD.ui.toast('Demo records cleared'); render('settings'); }
+    },
+    'reset-all': async () => {
+      if (await AD.ui.confirm('Reset everything? All products, prices, stock, orders, invoices and settings go back to the starting catalogue. Download a backup first if you need it.', { ok: 'Reset everything', danger: true })) {
+        AD.db.resetAll(); AD.ui.toast('Store reset to the starting catalogue'); render('settings');
+      }
+    }
+  });
+
+  const VIEWS = { dashboard: vDashboard, pos: vPos, inventory: vInventory, orders: vOrders, invoices: vInvoices, settings: vSettings };
+
+  /* called when another tab changes data */
+  function refresh(key) {
+    if (!AD.db.session()) { location.hash = '#login'; return; }
+    const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.closest('#aview');
+    if (tab === 'pos') { posTiles(); if (!typing) { loadPos(); posLines(); posTotals(); } return; }
+    if (!typing && !AD.ui.top()) render(tab);
+  }
+
+  AD.admin = { render, renderLogin, refresh, quickAdd, current: () => tab };
+})();

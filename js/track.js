@@ -1,0 +1,117 @@
+/* ApnaDukan — order tracking, shared by the shop (customer tracker) and the back office (Online orders).
+   Steps: Order placed → Packed → [Shipped, only for orders outside the city] → Out for delivery → Delivered.
+   The shop confirms each step in Admin → Online orders: "Packed" and "Delivered" change the order's status,
+   "Shipped" and "Out for delivery" are added to its history while the status stays "Packed".
+   A step the shop hasn't confirmed yet is shown as an estimate worked out from the order time and its delivery zone. */
+(function () {
+  'use strict';
+  const AD = window.AD;
+  const HOUR = 3600e3, DAY = 24 * HOUR;
+  const cfg = () => AD.db.settings();
+
+  const isLive = o => o.status !== 'Delivered' && o.status !== 'Cancelled';
+  const tOf = o => new Date(o.date).getTime();
+  const hist = (o, k) => { const h = (o.history || []).find(x => x.s === k); return h ? h.at : null; };
+  const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+  const fTime = ms => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const fDate = ms => new Date(ms).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const when = ms => sameDay(ms, Date.now()) ? fTime(ms) + ' today' : fDate(ms) + ', ' + fTime(ms);
+  function ago(ms) {
+    const m = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    const h = Math.floor(m / 60); if (h < 24) return h + ' hour' + (h > 1 ? 's' : '') + ' ago';
+    const d = Math.floor(h / 24); return d + ' day' + (d > 1 ? 's' : '') + ' ago';
+  }
+  /* a span of time in words: "8 min", "2 h 5 min", "1 day 3 h" */
+  function span(ms) {
+    const m = Math.max(0, Math.round(ms / 60000));
+    if (m < 60) return m + ' min';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+    const d = Math.floor(h / 24); return d + ' day' + (d > 1 ? 's' : '') + (h % 24 ? ' ' + (h % 24) + ' h' : '');
+  }
+  /* delivery window from the order's zone: "15 mins", "1–2 days", "3-6 days", "48 hours" */
+  function etaRange(o) {
+    const d = o.delivery || {}, s = cfg();
+    if ((d.zone || 'local') === 'local') { const m = (parseFloat(d.eta) || +s.etaMins || 15) * 60e3; return { local: true, min: m, max: m }; }
+    const txt = String(d.eta || (d.zone === 'state' ? s.stateEta : s.indiaEta) || '');
+    const n = (txt.match(/\d+(\.\d+)?/g) || []).map(Number), unit = /hour|hr/i.test(txt) ? HOUR : DAY;
+    const a = n[0] || 3, b = Math.max(a, n[1] || a);
+    return { local: false, min: a * unit, max: b * unit, days: unit === DAY, a, b };
+  }
+  /* riders go out in the morning: 9 am on the first expected delivery day */
+  const at9 = ms => { const d = new Date(ms); d.setHours(9, 0, 0, 0); return d.getTime(); };
+
+  function plan(o) {
+    const t0 = tOf(o), r = etaRange(o), now = Date.now(), st = o.status;
+    const packedAt = hist(o, 'Packed'), shipAt = hist(o, 'Shipped'), outAt = hist(o, 'Out for delivery'), delAt = hist(o, 'Delivered');
+    const steps = r.local
+      ? [['placed', 'Order placed', 'receipt', t0], ['packed', 'Packed', 'package', t0 + r.max * 0.3], ['out', 'Out for delivery', 'truck', t0 + r.max * 0.45], ['delivered', 'Delivered', 'home', t0 + r.max]]
+      : [['placed', 'Order placed', 'receipt', t0], ['packed', 'Packed', 'package', t0 + Math.min(3 * HOUR, r.min * 0.15)], ['shipped', 'Shipped', 'truck', t0 + r.min * 0.4],
+        ['out', 'Out for delivery', 'pin', r.days ? at9(t0 + r.min) : t0 + r.min], ['delivered', 'Delivered', 'home', t0 + r.max]];
+    const confirmed = { placed: t0, packed: packedAt, shipped: shipAt || (outAt ? -1 : null), out: outAt, delivered: delAt };
+    const list = steps.map(([k, label, icon, est]) => {
+      let state = 'todo', at = null;
+      if (st === 'Delivered') { state = 'done'; at = k === 'delivered' ? (delAt || est) : (confirmed[k] > 0 ? confirmed[k] : null); }
+      else if (st === 'Cancelled') state = k === 'placed' || confirmed[k] ? 'done' : 'todo';
+      else if (confirmed[k]) { state = 'done'; at = confirmed[k] > 0 ? confirmed[k] : null; }
+      else if (k === 'packed') state = 'now';
+      else if (k !== 'delivered' && st === 'Packed' && now >= est) state = 'est';
+      return { k, label, icon, est, state, at };
+    });
+    if (st === 'Packed') { const nx = list.find(x => x.state === 'todo' || x.state === 'est'); if (nx && nx.state === 'todo') nx.state = 'now'; }
+    const due = t0 + r.max, late = isLive(o) && now > due;
+    const frac = k => { const x = list.find(y => y.k === k); return x ? (x.est - t0) / r.max : 0; };
+    const f = (now - t0) / r.max;
+    let prog;
+    if (st === 'Delivered') prog = 1;
+    else if (st === 'Cancelled') prog = 0;
+    else if (st === 'Pending') prog = Math.min(f, frac('packed'));
+    else {
+      const floor = outAt ? frac('out') : shipAt ? frac('shipped') : frac('packed');
+      const cap = outAt ? 0.97 : shipAt ? Math.max(frac('out'), 0.85) : 0.92;
+      prog = Math.max(floor, Math.min(f, cap));
+    }
+    const cur = list.find(x => x.state === 'now');
+    let head;
+    if (st === 'Cancelled') head = 'This order was cancelled';
+    else if (st === 'Delivered') head = 'Delivered ' + (delAt ? when(delAt) : '') + (delAt && delAt <= due + 5 * 60e3 ? ' · on time' : '');
+    else if (st === 'Pending') head = r.local ? 'We’re packing your order' : 'We’re preparing your order';
+    else if (outAt) head = 'Out for delivery, almost there';
+    else if (shipAt) head = 'Shipped, on its way to ' + (AD.orderLoc(o).city || 'you');
+    else head = r.local ? 'Packed, handing it to the rider' : 'Packed and ready to ship';
+    return {
+      t0, r, now, st, list, due, late, lateBy: late ? now - due : 0, delAt,
+      prog: Math.max(0, Math.min(1, prog)), head,
+      key: st + '|' + (cur ? cur.k : '') + '|' + late + '|' + (o.history || []).length
+    };
+  }
+  /* the big number in the customer tracker: a live countdown for city orders, days for the rest */
+  function count(o, p) {
+    if (p.st === 'Delivered') return { lbl: 'Delivered', val: fDate(p.delAt || p.due), sm: true };
+    if (p.st === 'Cancelled') return { lbl: 'Status', val: 'Cancelled', sm: true };
+    const left = p.due - p.now;
+    if (p.r.local) {
+      if (left <= 0) return { lbl: 'Arriving', val: 'Any minute now', sm: true };
+      const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
+      return { lbl: 'Arriving in', val: String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') };
+    }
+    const from = p.t0 + p.r.min;
+    if (p.late) return { lbl: 'Expected', val: 'Any time now', sm: true };
+    if (p.now >= from) return { lbl: 'Arriving', val: sameDay(p.due, p.now) ? 'Today' : 'By ' + fDate(p.due), sm: true };
+    const d = Math.ceil((from - p.now) / DAY);
+    return { lbl: 'Arriving in', val: p.r.days ? d + (p.r.b > p.r.a ? '–' + Math.ceil((p.due - p.now) / DAY) : '') + ' day' + (d > 1 || p.r.b > p.r.a ? 's' : '') : Math.ceil((from - p.now) / HOUR) + ' hours' };
+  }
+  /* the next step the shop can confirm for an order (admin button) */
+  function nextStep(o) {
+    if (o.status === 'Pending') return { s: 'Packed', label: 'Mark packed', icon: 'package' };
+    if (o.status !== 'Packed') return null;
+    const r = etaRange(o);
+    if (!r.local && !hist(o, 'Shipped') && !hist(o, 'Out for delivery')) return { s: 'Shipped', label: 'Mark shipped', icon: 'truck', step: true };
+    if (!hist(o, 'Out for delivery')) return { s: 'Out for delivery', label: 'Out for delivery', icon: r.local ? 'truck' : 'pin', step: true };
+    return { s: 'Delivered', label: 'Mark delivered', icon: 'home' };
+  }
+
+  AD.track = { HOUR, DAY, isLive, tOf, sameDay, fTime, fDate, when, ago, span, etaRange, plan, count, nextStep, hist };
+})();

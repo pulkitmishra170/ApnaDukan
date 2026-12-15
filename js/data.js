@@ -1,0 +1,359 @@
+/* ApnaDukan — seed catalogue (December 2026 market rates, ₹ INR), settings and demo records */
+(function () {
+  'use strict';
+  const AD = window.AD;
+
+  AD.CATEGORIES = [
+    { id: 'veg', name: 'Fresh Vegetables', short: 'Vegetables', icon: 'carrot', color: '#15803D', tint: '#dcfce7' },
+    { id: 'fruits', name: 'Fresh Fruits', short: 'Fruits', icon: 'apple', color: '#dc2626', tint: '#fee2e2' },
+    { id: 'grains', name: 'Atta, Rice & Grains', short: 'Atta & Rice', icon: 'wheat', color: '#b45309', tint: '#fef3c7' },
+    { id: 'dals', name: 'Dals & Pulses', short: 'Dals', icon: 'bean', color: '#a16207', tint: '#fef9c3' },
+    { id: 'oils', name: 'Cooking Oils & Ghee', short: 'Oils & Ghee', icon: 'droplet', color: '#c2410c', tint: '#ffedd5' },
+    { id: 'dairy', name: 'Dairy & Bakery', short: 'Dairy & Bread', icon: 'milk', color: '#1d4ed8', tint: '#dbeafe' },
+    { id: 'spices', name: 'Spices, Sugar & Beverages', short: 'Spices & Tea', icon: 'coffee', color: '#9a3412', tint: '#fde8d7' },
+    { id: 'snacks', name: 'Snacks & Household Essentials', short: 'Snacks & Home', icon: 'cookie', color: '#6d28d9', tint: '#ede9fe' }
+  ];
+  AD.catById = id => AD.CATEGORIES.find(c => c.id === id);
+  AD.UNITS = ['kg', 'L', 'dozen', 'pack', 'jar', 'pc'];
+  AD.GST_SLABS = [0, 5, 12, 18];
+
+  /* Bundled photos in img/<SKU>.jpg: freely licensed from Wikimedia Commons (authors and licences in img/CREDITS.md).
+     Products not listed here show a generated drawing (js/art.js). The admin can upload a photo for any product. */
+  const PHOTOS = ['VEG001', 'VEG002', 'VEG003', 'VEG004', 'VEG005', 'VEG006', 'VEG007', 'VEG008', 'VEG009', 'VEG010',
+    'FRT001', 'FRT002', 'FRT003', 'FRT004', 'GRN001', 'GRN002', 'GRN003', 'GRN005', 'DAL004',
+    'OIL001', 'OIL002', 'OIL004', 'OIL005', 'DRY003', 'DRY004', 'DRY005',
+    'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SNK001', 'SNK005'];
+  const HERO_PHOTO = 'img/hero.jpg';
+  const V = {
+    kg: [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }],
+    small: [{ l: '100 g', m: 0.1 }, { l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }],
+    half: [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }],
+    flour: [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }],
+    bulk: [{ l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 3 }, { l: '10 kg', m: 10, d: 5 }],
+    oil: [{ l: '1 L', m: 1 }, { l: '5 L', m: 5, d: 4 }]
+  };
+
+  // [sku, name, search aliases, category, stock unit, price/unit, MRP/unit, GST %, stock, pack sizes, (unused), featured]
+  const RAW = [
+    ['VEG001', 'Onion', 'pyaz kanda pyaaz', 'veg', 'kg', 84, 99, 0, 120, V.kg, '', 1],
+    ['VEG002', 'Tomato', 'tamatar', 'veg', 'kg', 44, 55, 0, 90, V.kg, '1546094096-0df4bcaaa337', 1],
+    ['VEG003', 'Potato', 'aloo batata', 'veg', 'kg', 28, 35, 0, 200, V.kg, '1518977676601-b53f82aba655', 1],
+    ['VEG004', 'Cauliflower', 'gobi phool gobhi', 'veg', 'kg', 50, 60, 0, 40, V.half, '', 0],
+    ['VEG005', 'Brinjal (Baingan)', 'baingan vangi eggplant', 'veg', 'kg', 50, 62, 0, 35, V.half, '', 0],
+    ['VEG006', 'Cabbage', 'patta gobhi kobi', 'veg', 'kg', 34, 42, 0, 45, V.half, '', 0],
+    ['VEG007', 'Green Capsicum', 'shimla mirch bell pepper', 'veg', 'kg', 72, 88, 0, 30, V.kg, '1563565375-f3fdfdbefa83', 0],
+    ['VEG008', 'Garlic', 'lehsun lasun', 'veg', 'kg', 200, 240, 0, 25, V.small, '1540148426945-6cf22a6b2383', 0],
+    ['VEG009', 'Ginger', 'adrak ale', 'veg', 'kg', 190, 230, 0, 8, V.small, '', 0],
+    ['VEG010', 'Green Chilli', 'hari mirch mirchi', 'veg', 'kg', 85, 100, 0, 15, V.small, '', 0],
+
+    ['FRT001', 'Banana (Robusta)', 'kela keli', 'fruits', 'dozen', 48, 60, 0, 40, [{ l: '6 pcs', m: 0.5 }, { l: '12 pcs', m: 1 }, { l: '24 pcs', m: 2, d: 3 }], '1571771894821-ce9b6c11b08e', 1],
+    ['FRT002', 'Fresh Apples (Shimla)', 'seb apple', 'fruits', 'kg', 160, 199, 0, 50, V.half, '1560806887-1e4cd0b6cbd6', 1],
+    ['FRT003', 'Pomegranate', 'anar', 'fruits', 'kg', 150, 180, 0, 6, V.half, '1541344999736-83eca272f6fc', 0],
+    ['FRT004', 'Nagpur Oranges', 'santra santre', 'fruits', 'kg', 90, 110, 0, 60, V.half, '1547514701-42782101795e', 1],
+
+    ['GRN001', 'Chakki Fresh Atta', 'gehu wheat flour aata', 'grains', 'kg', 40, 48, 5, 150, [{ l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 2.5 }, { l: '10 kg', m: 10, d: 4 }], '1574323347407-f5e1ad6d020b', 1],
+    ['GRN002', 'Everyday Kolam / Sona Masoori Rice', 'chawal tandul rice', 'grains', 'kg', 48, 58, 5, 180, V.bulk, '1586201375761-83865001e31c', 0],
+    ['GRN003', 'Premium Basmati Rice', 'chawal basmati', 'grains', 'kg', 125, 160, 5, 70, [{ l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 4 }], '', 1],
+    ['GRN004', 'Besan (Gram Flour)', 'besan chana flour', 'grains', 'kg', 100, 120, 5, 45, V.flour, '', 0],
+    ['GRN005', 'Suji / Rava', 'sooji semolina rawa', 'grains', 'kg', 46, 55, 5, 50, V.flour, '', 0],
+    ['GRN006', 'Jowar Flour', 'jowar atta sorghum bhakri', 'grains', 'kg', 48, 60, 0, 9, V.flour, '', 0],
+
+    ['DAL001', 'Toor / Arhar Dal', 'tuvar arhar pigeon pea dal', 'dals', 'kg', 137, 165, 5, 80, V.half, '', 1],
+    ['DAL002', 'Urad Dal', 'udad black gram dal', 'dals', 'kg', 127, 150, 5, 55, V.half, '', 0],
+    ['DAL003', 'Moong Dal', 'mung green gram dal', 'dals', 'kg', 116, 140, 5, 60, V.half, '', 0],
+    ['DAL004', 'Chana Dal', 'gram dal harbhara', 'dals', 'kg', 96, 115, 5, 70, V.half, '', 0],
+    ['DAL005', 'Masoor Dal', 'red lentil dal', 'dals', 'kg', 91, 110, 5, 65, V.half, '', 0],
+
+    ['OIL001', 'Sunflower Oil', 'refined tel sunflower oil', 'oils', 'L', 191, 215, 5, 60, V.oil, '', 1],
+    ['OIL002', 'Kachi Ghani Mustard Oil', 'sarson tel mohri oil', 'oils', 'L', 225, 250, 5, 40, V.oil, '', 0],
+    ['OIL003', 'Groundnut Oil', 'moongphali shengdana tel peanut oil', 'oils', 'L', 213, 240, 5, 35, V.oil, '', 0],
+    ['OIL004', 'Soybean Oil', 'soya tel oil', 'oils', 'L', 170, 190, 5, 45, V.oil, '', 0],
+    ['OIL005', 'Pure Desi Ghee', 'ghee tup cow ghee', 'oils', 'jar', 365, 410, 5, 30, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 2 }], '', 1],
+
+    ['DRY001', 'Fresh Full-Cream Milk', 'doodh dudh milk', 'dairy', 'L', 62, 66, 0, 80, [{ l: '500 ml', m: 0.5 }, { l: '1 L', m: 1 }], '1563636619-e9143da7973b', 1],
+    ['DRY002', 'Fresh Paneer', 'paneer cottage cheese', 'dairy', 'pack', 90, 100, 0, 25, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 1],
+    ['DRY003', 'Curd / Dahi', 'dahi yogurt curd', 'dairy', 'pack', 45, 50, 5, 30, [{ l: '400 g', m: 1 }, { l: '800 g', m: 2, d: 3 }], '1488477181946-6428a0291777', 0],
+    ['DRY004', 'Salted Butter', 'makhan butter', 'dairy', 'pack', 60, 62, 5, 40, [{ l: '100 g', m: 1 }, { l: '500 g', m: 5, d: 5 }], '1589985270826-4b7bb135bc9d', 0],
+    ['DRY005', 'Whole Wheat Bread', 'pav bread', 'dairy', 'pc', 45, 50, 0, 7, [{ l: '400 g loaf', m: 1 }], '1509440159596-0249088772ff', 0],
+
+    ['SPC001', 'Refined Sugar', 'cheeni sakhar shakkar sugar', 'spices', 'kg', 61, 70, 5, 100, [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 3 }], '', 0],
+    ['SPC002', 'Iodised Salt', 'namak mith salt', 'spices', 'pack', 23, 28, 0, 90, [{ l: '1 kg', m: 1 }], '', 0],
+    ['SPC003', 'Organic Jaggery (Gur)', 'gur gul jaggery', 'spices', 'kg', 68, 85, 0, 40, V.flour, '', 0],
+    ['SPC004', 'Loose Assam Tea', 'chai patti tea', 'spices', 'pack', 140, 175, 5, 35, [{ l: '250 g', m: 0.5 }, { l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 1],
+    ['SPC005', 'Turmeric Powder', 'haldi halad turmeric', 'spices', 'pack', 65, 80, 5, 45, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
+    ['SPC006', 'Cumin Seeds (Jeera)', 'jeera jira cumin', 'spices', 'pack', 55, 70, 5, 4, [{ l: '100 g', m: 1 }, { l: '250 g', m: 2.5, d: 4 }], '1596040033229-a9821ebd058d', 0],
+
+    ['SNK001', 'Cream & Digestive Biscuits', 'biscuit cookies', 'snacks', 'pack', 35, 40, 5, 120, [{ l: '1 pack', m: 1 }, { l: 'Pack of 3', m: 3, d: 5 }], '1558961363-fa8fdf82db35', 0],
+    ['SNK002', 'Instant Noodles (Pack of 4)', 'noodles maggi', 'snacks', 'pack', 60, 64, 5, 70, [{ l: 'Pack of 4', m: 1 }, { l: 'Pack of 8', m: 2, d: 4 }], '', 1],
+    ['SNK003', 'Detergent Powder', 'washing powder surf detergent', 'snacks', 'pack', 115, 135, 18, 50, [{ l: '1 kg', m: 1 }, { l: '3 kg', m: 3, d: 6 }], '', 0],
+    ['SNK004', 'Dishwash Gel', 'bartan dishwash liquid gel', 'snacks', 'pack', 105, 125, 18, 38, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 5 }], '', 0],
+    ['SNK005', 'Bath Soap (Pack of 4)', 'sabun soap', 'snacks', 'pack', 145, 180, 5, 55, [{ l: 'Pack of 4', m: 1 }], '', 0]
+  ];
+
+  AD.SEED_PRODUCTS = RAW.map((r, i) => ({
+    id: 'p-' + r[0].toLowerCase(), sku: r[0], name: r[1], alt: r[2], cat: r[3], unit: r[4],
+    price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
+    img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg' : '', featured: !!r[11], order: i
+  }));
+  AD.CATALOG_VERSION = 3;
+
+  AD.HERO_IMG = HERO_PHOTO;
+
+  AD.DEFAULT_SETTINGS = {
+    shopName: 'ApnaDukan',
+    tagline: 'Taaza rashan, bharosemand daam',
+    address: 'Shop 4, Shivaji Market Road, Camp',
+    city: 'Pune',
+    state: 'Maharashtra',
+    pincode: '411001',
+    phone: '+91 98765 43210',
+    gstin: '27ABCDE1234F1Z5',
+    hours: '7:00 am – 10:00 pm, all days',
+    etaMins: 15,
+    freeAbove: 499,
+    deliveryFee: 30,
+    stateEta: '1–2 days',     // rest of the shop's state
+    stateFee: 49,
+    stateFreeAbove: 999,
+    indiaEta: '3–6 days',     // every other state and UT
+    indiaFee: 99,
+    indiaFreeAbove: 1999,
+    perishLocal: true,        // vegetables go only to the shop's own city
+    lowStock: 10,
+    printFmt: 'thermal',
+    footerNote: 'Thank you for shopping with us! Please check your items before leaving the counter.'
+  };
+
+  AD.ADMIN = { email: 'admin@shop.com', password: 'Admin@123' };
+
+  /* ---------- pan-India delivery ----------
+     India Post pincodes: the first two digits identify the postal circle (state),
+     a few three-digit prefixes are carved out for smaller states and UTs. */
+  AD.PERISHABLE = ['veg'];   // fruits and dairy ship all over India
+  const PIN2 = {};
+  const span = (a, b, st) => { for (let i = a; i <= b; i++) PIN2[i] = st; };
+  span(11, 11, 'Delhi'); span(12, 13, 'Haryana'); span(14, 16, 'Punjab'); span(17, 17, 'Himachal Pradesh'); span(18, 19, 'Jammu & Kashmir');
+  span(20, 28, 'Uttar Pradesh'); span(30, 34, 'Rajasthan'); span(36, 39, 'Gujarat'); span(40, 44, 'Maharashtra');
+  span(45, 48, 'Madhya Pradesh'); span(49, 49, 'Chhattisgarh'); span(50, 50, 'Telangana'); span(51, 53, 'Andhra Pradesh');
+  span(56, 59, 'Karnataka'); span(60, 64, 'Tamil Nadu'); span(67, 69, 'Kerala'); span(70, 74, 'West Bengal');
+  span(75, 77, 'Odisha'); span(78, 78, 'Assam'); span(80, 85, 'Bihar');
+  /* longer prefixes win: 3- to 6-digit carve-outs for the smaller states and union territories */
+  const PINX = {
+    16000: 'Chandigarh', 16001: 'Chandigarh', 16002: 'Chandigarh', 16003: 'Chandigarh', 194: 'Ladakh',
+    /* Uttarakhand shares the 24x/26x series with western UP: only these blocks are in Uttarakhand */
+    2460: 'Uttarakhand', 2461: 'Uttarakhand', 2462: 'Uttarakhand', 2463: 'Uttarakhand', 2464: 'Uttarakhand', 2476: 'Uttarakhand', 2447: 'Uttarakhand',
+    248: 'Uttarakhand', 249: 'Uttarakhand', 2625: 'Uttarakhand', 263: 'Uttarakhand',
+    39621: 'Dadra & Nagar Haveli and Daman & Diu', 39622: 'Dadra & Nagar Haveli and Daman & Diu', 39623: 'Dadra & Nagar Haveli and Daman & Diu',
+    39624: 'Dadra & Nagar Haveli and Daman & Diu', 362520: 'Dadra & Nagar Haveli and Daman & Diu',
+    403: 'Goa', 6050: 'Puducherry', 6096: 'Puducherry', 673310: 'Puducherry', 533464: 'Puducherry', 68255: 'Lakshadweep',
+    737: 'Sikkim', 744: 'Andaman & Nicobar Islands', 790: 'Arunachal Pradesh', 791: 'Arunachal Pradesh', 792: 'Arunachal Pradesh',
+    793: 'Meghalaya', 794: 'Meghalaya', 795: 'Manipur', 796: 'Mizoram', 797: 'Nagaland', 798: 'Nagaland', 799: 'Tripura'
+  };
+  [814, 815, 816, 822, 825, 826, 827, 828, 829, 831, 832, 833, 834, 835].forEach(p => { PINX[p] = 'Jharkhand'; });
+
+  AD.STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
+    'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab',
+    'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+  AD.UTS = ['Andaman & Nicobar Islands', 'Chandigarh', 'Dadra & Nagar Haveli and Daman & Diu', 'Delhi', 'Jammu & Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
+
+  AD.pinState = pin => {
+    pin = String(pin || '');
+    if (!/^[1-8]\d{5}$/.test(pin)) return '';
+    for (let n = 6; n >= 3; n--) { const st = PINX[pin.slice(0, n)]; if (st) return st; }
+    return PIN2[pin.slice(0, 2)] || '';
+  };
+  AD.isUT = st => AD.UTS.includes(st);
+
+  /* main cities of every state / UT with the first 3 digits of their pincodes (used to pre-select the city) */
+  const CITY_RAW = {
+    'Andhra Pradesh': 'Visakhapatnam 530|Vijayawada 520|Guntur 522|Nellore 524|Tirupati 517|Kurnool 518|Rajahmundry 533|Kakinada 533|Anantapur 515|Kadapa 516|Ongole 523|Eluru 534|Srikakulam 532|Vizianagaram 535|Chittoor 517|Machilipatnam 521|Tenali 522|Hindupur 515',
+    'Arunachal Pradesh': 'Itanagar 791|Naharlagun 791|Pasighat 791|Ziro 791|Tezu 792|Bomdila 790|Tawang 790',
+    'Assam': 'Guwahati 781|Dibrugarh 786|Silchar 788|Jorhat 785|Tezpur 784|Nagaon 782|Tinsukia 786|Bongaigaon 783|Dhubri 783|Goalpara 783|Karimganj 788|North Lakhimpur 787|Sivasagar 785|Golaghat 785|Diphu 782',
+    'Bihar': 'Patna 800|Gaya 823|Bhagalpur 812|Muzaffarpur 842|Darbhanga 846|Purnia 854|Arrah 802|Begusarai 851|Katihar 854|Munger 811|Chhapra 841|Sasaram 821|Hajipur 844|Bettiah 845|Motihari 845|Saharsa 852|Sitamarhi 843|Buxar 802|Nalanda 803',
+    'Chhattisgarh': 'Raipur 492|Bhilai 490|Bilaspur 495|Korba 495|Durg 491|Rajnandgaon 491|Jagdalpur 494|Ambikapur 497|Raigarh 496|Dhamtari 493|Mahasamund 493|Kanker 494',
+    'Goa': 'Panaji 403|Margao 403|Vasco da Gama 403|Mapusa 403|Ponda 403|Bicholim 403|Quepem 403|Canacona 403',
+    'Gujarat': 'Ahmedabad 380|Surat 395|Vadodara 390|Rajkot 360|Gandhinagar 382|Bhavnagar 364|Jamnagar 361|Junagadh 362|Anand 388|Valsad 396|Vapi 396|Navsari 396|Bharuch 392|Ankleshwar 393|Nadiad 387|Mehsana 384|Morbi 363|Surendranagar 363|Gandhidham 370|Bhuj 370|Porbandar 360|Palanpur 385|Godhra 389|Amreli 365',
+    'Haryana': 'Gurugram 122|Faridabad 121|Panipat 132|Karnal 132|Ambala 133|Hisar 125|Sirsa 125|Rohtak 124|Sonipat 131|Panchkula 134|Yamunanagar 135|Kurukshetra 136|Rewari 123|Bhiwani 127|Jind 126|Kaithal 136|Palwal 121|Bahadurgarh 124',
+    'Himachal Pradesh': 'Shimla 171|Solan 173|Baddi 173|Mandi 175|Manali 175|Kullu 175|Dharamshala 176|Chamba 176|Hamirpur 177|Una 174|Bilaspur 174|Nahan 173|Palampur 176',
+    'Jharkhand': 'Ranchi 834|Jamshedpur 831|Dhanbad 826|Bokaro 827|Deoghar 814|Dumka 814|Hazaribagh 825|Giridih 815|Ramgarh 829|Medininagar 822|Chaibasa 833|Phusro 829',
+    'Karnataka': 'Bengaluru 560|Mysuru 570|Mangaluru 575|Hubballi 580|Dharwad 580|Belagavi 590|Kalaburagi 585|Bidar 585|Davanagere 577|Shivamogga 577|Chitradurga 577|Ballari 583|Hosapete 583|Tumakuru 572|Udupi 576|Hassan 573|Vijayapura 586|Raichur 584|Mandya 571|Chikkamagaluru 577|Kolar 563|Karwar 581|Bagalkot 587|Madikeri 571',
+    'Kerala': 'Thiruvananthapuram 695|Kochi 682|Kozhikode 673|Thrissur 680|Kollam 691|Kannur 670|Kottayam 686|Palakkad 678|Alappuzha 688|Malappuram 676|Kasaragod 671|Pathanamthitta 689|Thodupuzha 685|Kalpetta 673|Guruvayur 680',
+    'Madhya Pradesh': 'Indore 452|Bhopal 462|Jabalpur 482|Gwalior 474|Ujjain 456|Sagar 470|Rewa 486|Satna 485|Ratlam 457|Dewas 455|Khandwa 450|Burhanpur 450|Chhindwara 480|Katni 483|Singrauli 486|Vidisha 464|Mandsaur 458|Neemuch 458|Shivpuri 473|Hoshangabad (Narmadapuram) 461|Morena 476|Chhatarpur 471',
+    'Maharashtra': 'Pune 411|Pimpri-Chinchwad 411|Mumbai 400|Thane 400|Navi Mumbai 400|Kalyan 421|Bhiwandi 421|Vasai-Virar 401|Panvel 410|Lonavala 410|Alibag 402|Nagpur 440|Wardha 442|Chandrapur 442|Nashik 422|Malegaon 423|Chhatrapati Sambhajinagar 431|Nanded 431|Jalna 431|Solapur 413|Latur 413|Baramati 413|Kolhapur 416|Sangli 416|Satara 415|Ratnagiri 415|Amravati 444|Akola 444|Ahilyanagar 414|Jalgaon 425|Dhule 424|Yavatmal 445|Gondia 441|Parbhani 431',
+    'Manipur': 'Imphal 795|Thoubal 795|Churachandpur 795|Bishnupur 795|Ukhrul 795',
+    'Meghalaya': 'Shillong 793|Jowai 793|Nongstoin 793|Tura 794|Williamnagar 794',
+    'Mizoram': 'Aizawl 796|Lunglei 796|Champhai 796|Kolasib 796|Serchhip 796',
+    'Nagaland': 'Kohima 797|Dimapur 797|Wokha 797|Mokokchung 798|Tuensang 798|Mon 798',
+    'Odisha': 'Bhubaneswar 751|Cuttack 753|Puri 752|Rourkela 769|Sambalpur 768|Jharsuguda 768|Berhampur 760|Balasore 756|Bhadrak 756|Baripada 757|Angul 759|Jeypore 764|Koraput 764|Kendrapara 754|Bargarh 768',
+    'Punjab': 'Ludhiana 141|Amritsar 143|Jalandhar 144|Kapurthala 144|Phagwara 144|Patiala 147|Bathinda 151|Mohali 160|Pathankot 145|Hoshiarpur 146|Moga 142|Firozpur 152|Rupnagar 140|Sangrur 148|Barnala 148|Fazilka 152|Muktsar 152',
+    'Rajasthan': 'Jaipur 302|Jodhpur 342|Udaipur 313|Kota 324|Ajmer 305|Bikaner 334|Alwar 301|Bhilwara 311|Sikar 332|Sri Ganganagar 335|Bharatpur 321|Pali 306|Chittorgarh 312|Jaisalmer 345|Barmer 344|Mount Abu 307|Tonk 304|Jhunjhunu 333|Churu 331|Banswara 327',
+    'Sikkim': 'Gangtok 737|Namchi 737|Gyalshing 737|Mangan 737|Rangpo 737|Singtam 737',
+    'Tamil Nadu': 'Chennai 600|Coimbatore 641|Tiruppur 641|Madurai 625|Tiruchirappalli 620|Salem 636|Tirunelveli 627|Vellore 632|Erode 638|Thoothukudi 628|Kanchipuram 631|Thanjavur 613|Dindigul 624|Nagercoil 629|Karur 639|Hosur 635|Ooty 643|Cuddalore 607|Kumbakonam 612|Namakkal 637|Sivakasi 626|Pollachi 642',
+    'Telangana': 'Hyderabad 500|Secunderabad 500|Warangal 506|Nizamabad 503|Karimnagar 505|Ramagundam 505|Khammam 507|Mahbubnagar 509|Nalgonda 508|Adilabad 504|Siddipet 502|Sangareddy 502|Suryapet 508|Mancherial 504',
+    'Tripura': 'Agartala 799|Udaipur 799|Dharmanagar 799|Kailashahar 799|Belonia 799',
+    'Uttar Pradesh': 'Lucknow 226|Kanpur 208|Ghaziabad 201|Noida 201|Greater Noida 201|Agra 282|Firozabad 283|Varanasi 221|Prayagraj 211|Meerut 250|Bareilly 243|Aligarh 202|Gorakhpur 273|Moradabad 244|Rampur 244|Mathura 281|Jhansi 284|Ayodhya 224|Saharanpur 247|Muzaffarnagar 251|Shahjahanpur 242|Bijnor 246|Pilibhit 262|Etawah 206|Mirzapur 231|Sultanpur 228',
+    'Uttarakhand': 'Dehradun 248|Mussoorie 248|Haridwar 249|Rishikesh 249|Roorkee 2476|Haldwani 263|Nainital 263|Rudrapur 263|Almora 263|Kashipur 2447|Pauri 2460|Kotdwar 2461|Pithoragarh 2625',
+    'West Bengal': 'Kolkata 700|Howrah 711|Durgapur 713|Asansol 713|Bardhaman 713|Siliguri 734|Darjeeling 734|Kharagpur 721|Haldia 721|Malda 732|Krishnanagar 741|Jalpaiguri 735|Cooch Behar 736|Bankura 722|Barasat 700|Purulia 723',
+    'Andaman & Nicobar Islands': 'Port Blair 744|Havelock (Swaraj Dweep) 744|Car Nicobar 744',
+    'Chandigarh': 'Chandigarh 160',
+    'Dadra & Nagar Haveli and Daman & Diu': 'Silvassa 396|Daman 396|Diu 362',
+    'Delhi': 'New Delhi 110|Delhi 110',
+    'Jammu & Kashmir': 'Srinagar 190|Jammu 180|Anantnag 192|Pulwama 192|Baramulla 193|Sopore 193|Udhampur 182|Kathua 184|Rajouri 185|Poonch 185',
+    'Ladakh': 'Leh 194|Kargil 194',
+    'Lakshadweep': 'Kavaratti 682|Agatti 682|Minicoy 682',
+    'Puducherry': 'Puducherry 605|Karaikal 609|Mahe 673|Yanam 533'
+  };
+  AD.CITIES = {};
+  Object.keys(CITY_RAW).forEach(st => { AD.CITIES[st] = CITY_RAW[st].split('|').map(x => { const i = x.lastIndexOf(' '); return { name: x.slice(0, i), pre: x.slice(i + 1) }; }); });
+  /* shared <option> builders for the state + city dropdowns (storefront checkout and POS) */
+  const escO = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  AD.isOtherCity = (st, city) => !!(st && city && !(AD.CITIES[st] || []).some(c => c.name === city));
+  AD.stateOptions = sel => {
+    const o = n => '<option' + (n === sel ? ' selected' : '') + '>' + escO(n) + '</option>';
+    return '<option value="">Select state</option><optgroup label="States">' + AD.STATES.map(o).join('') + '</optgroup>' +
+      '<optgroup label="Union territories">' + AD.UTS.map(o).join('') + '</optgroup>';
+  };
+  AD.cityOptions = (st, sel) => {
+    if (!st) return '<option value="">Select a state first</option>';
+    return '<option value="">Select city</option>' + (AD.CITIES[st] || []).slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => '<option' + (c.name === sel ? ' selected' : '') + '>' + escO(c.name) + '</option>').join('') +
+      '<option value="__other"' + (AD.isOtherCity(st, sel) ? ' selected' : '') + '>Other city / town…</option>';
+  };
+  /* best-guess city for a pincode: longest matching prefix wins; among equals, the first (largest) city listed */
+  AD.pinCity = pin => {
+    const st = AD.pinState(pin); if (!st) return '';
+    let best = null;
+    (AD.CITIES[st] || []).forEach(x => { if (String(pin).startsWith(x.pre) && (!best || x.pre.length > best.pre.length)) best = x; });
+    return best ? best.name : '';
+  };
+  /* ---------- areas / localities of the larger cities, each with its own pincode ----------
+     Cities without a list here get a free-text "area / locality" box instead. */
+  const DELHI_AREAS = 'Connaught Place 110001|Chandni Chowk 110006|Karol Bagh 110005|Paharganj 110055|Model Town 110009|Rajouri Garden 110027|Janakpuri 110058|Dwarka 110075|Rohini 110085|Pitampura 110034|Shahdara 110032|Lajpat Nagar 110024|Defence Colony 110024|Hauz Khas 110016|Saket 110017|Greater Kailash 110048|Vasant Kunj 110070|Mayur Vihar 110091|Preet Vihar 110092|Laxmi Nagar 110092';
+  const AREA_RAW = {
+    'Pune': 'Camp 411001|Koregaon Park 411001|Shivajinagar 411005|Deccan Gymkhana 411004|Erandwane 411004|Kothrud 411038|Karve Nagar 411052|Warje 411058|Aundh 411007|Baner 411045|Balewadi 411045|Pashan 411021|Bavdhan 411021|Model Colony 411016|Kasba Peth 411011|Sadashiv Peth 411030|Swargate 411042|Bibwewadi 411037|Dhankawadi 411043|Katraj 411046|Sinhagad Road 411041|Kondhwa 411048|NIBM Road 411048|Undri 411060|Wanowrie 411040|Hadapsar 411028|Magarpatta 411013|Viman Nagar 411014|Kharadi 411014|Kalyani Nagar 411006|Yerawada 411006|Vishrantwadi 411015|Dhanori 411015|Lohegaon 411047|Wagholi 412207',
+    'Pimpri-Chinchwad': 'Pimpri 411018|Chinchwad 411019|Akurdi 411035|Nigdi 411044|Bhosari 411039|Pimple Saudagar 411027|Wakad 411057|Hinjewadi 411057|Ravet 412101|Moshi 412105',
+    'Mumbai': 'Fort 400001|Marine Lines 400002|Colaba 400005|Grant Road 400007|Lower Parel 400013|Dadar 400014|Worli 400018|Matunga 400019|Churchgate 400020|Sion 400022|Prabhadevi 400025|Byculla 400027|Bandra 400050|Khar 400052|Santacruz 400054|Vile Parle 400057|Andheri West 400058|Andheri East 400069|Jogeshwari 400060|Goregaon 400063|Malad 400064|Kandivali 400067|Dahisar 400068|Borivali 400092|Kurla 400070|Chembur 400071|Powai 400076|Ghatkopar 400077|Bhandup 400078|Mulund 400080|Vikhroli 400083',
+    'Thane': 'Thane West 400601|Thane East 400603|Kalwa 400605|Kolshet 400607|Ghodbunder Road 400615',
+    'Navi Mumbai': 'Ghansoli 400701|Vashi 400703|Sanpada 400705|Nerul 400706|Airoli 400708|Koparkhairane 400709|CBD Belapur 400614|Kharghar 410210',
+    'Nagpur': 'Civil Lines 440001|Sadar 440001|Wardhaman Nagar 440008|Dharampeth 440010|Sitabuldi 440012|Manish Nagar 440015|Hingna 440016|Pratap Nagar 440022',
+    'New Delhi': DELHI_AREAS, 'Delhi': DELHI_AREAS,
+    'Gurugram': 'Sector 14 122001|South City 122001|DLF Phase 1 122002|MG Road 122002|Golf Course Road 122002|Sushant Lok 122009|Udyog Vihar 122016|Palam Vihar 122017|Sohna Road 122018',
+    'Noida': 'Sector 18 201301|Sector 15 201301|Sector 50 201301|Sector 137 201305|Sector 62 201309',
+    'Bengaluru': 'MG Road 560001|Malleshwaram 560003|Basavanagudi 560004|Rajajinagar 560010|Yeshwanthpur 560022|Hebbal 560024|RT Nagar 560032|Koramangala 560034|Sarjapur Road 560035|Marathahalli 560037|Indiranagar 560038|Vijayanagar 560040|Jayanagar 560041|Hennur 560043|Banashankari 560050|Kengeri 560060|Yelahanka 560064|Whitefield 560066|BTM Layout 560076|JP Nagar 560078|Electronic City 560100|HSR Layout 560102|Bellandur 560103',
+    'Chennai': 'George Town 600001|Mylapore 600004|Egmore 600008|Royapettah 600014|T Nagar 600017|Adyar 600020|Kodambakkam 600024|Vadapalani 600026|Guindy 600032|Nungambakkam 600034|Anna Nagar 600040|Thiruvanmiyur 600041|Velachery 600042|Chromepet 600044|Tambaram 600045|Ambattur 600053|KK Nagar 600078|Ashok Nagar 600083|Besant Nagar 600090|Perungudi 600096|Porur 600116|Sholinganallur 600119',
+    'Hyderabad': 'Abids 500001|Charminar 500002|Tolichowki 500008|Begumpet 500016|Ameerpet 500016|Mehdipatnam 500028|Himayatnagar 500029|Gachibowli 500032|Jubilee Hills 500033|Banjara Hills 500034|Uppal 500039|Miyapur 500049|Dilsukhnagar 500060|Kukatpally 500072|LB Nagar 500074|Madhapur 500081|Hitech City 500081|Somajiguda 500082|Kondapur 500084|Manikonda 500089',
+    'Secunderabad': 'Secunderabad 500003|Alwal 500010|Bowenpally 500011|Trimulgherry 500015|Tarnaka 500017|Marredpally 500026',
+    'Kolkata': 'Shyambazar 700004|Park Street 700016|Ballygunge 700019|Gariahat 700019|Bhowanipore 700025|Alipore 700027|Dum Dum 700028|Jadavpur 700032|Tollygunge 700033|Behala 700034|Esplanade 700069|Garia 700084|Lake Town 700089|Salt Lake 700091|Rajarhat 700135|New Town 700156',
+    'Ahmedabad': 'Ellis Bridge 380006|Paldi 380007|Maninagar 380008|Navrangpura 380009|Naranpura 380013|Satellite 380015|Vastrapur 380015|Prahlad Nagar 380015|Vejalpur 380051|Bodakdev 380054|Bopal 380058|Thaltej 380059|Ghatlodia 380061|Chandkheda 382424|Gota 382481',
+    'Jaipur': 'C-Scheme 302001|Raja Park 302004|Civil Lines 302006|Sodala 302006|Jhotwara 302012|Bani Park 302016|Malviya Nagar 302017|Jagatpura 302017|Tonk Road 302018|Mansarovar 302020|Vaishali Nagar 302021|Pratap Nagar 302033',
+    'Lucknow': 'Hazratganj 226001|Alambagh 226005|Mahanagar 226006|Gomti Nagar 226010|Indira Nagar 226016|Rajajipuram 226017|Aminabad 226018|Jankipuram 226021|Vikas Nagar 226022|Aliganj 226024|Chinhat 226028',
+    'Kochi': 'Fort Kochi 682001|Ernakulam 682011|Kaloor 682017|Vyttila 682019|Kadavanthra 682020|Edappally 682024|Palarivattom 682025|Kakkanad 682030',
+    'Chandigarh': 'Sector 8 160009|Sector 17 160017|Sector 22 160022|Sector 35 160022'
+  };
+  AD.AREAS = {};
+  Object.keys(AREA_RAW).forEach(c => { AD.AREAS[c] = AREA_RAW[c].split('|').map(x => { const i = x.lastIndexOf(' '); return { name: x.slice(0, i), pin: x.slice(i + 1) }; }); });
+  AD.isOtherArea = (city, area) => !!(area && !(AD.AREAS[city] || []).some(a => a.name === area));
+  AD.areaOptions = (city, sel) => {
+    if (!city) return '<option value="">Select a city first</option>';
+    const list = (AD.AREAS[city] || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+    const oth = AD.isOtherArea(city, sel) || !list.length;
+    return (list.length ? '<option value="">Select area / locality</option>' : '') +
+      list.map(a => '<option' + (a.name === sel ? ' selected' : '') + '>' + escO(a.name) + '</option>').join('') +
+      '<option value="__other"' + (oth ? ' selected' : '') + '>' + (list.length ? 'Other area / locality…' : 'Type your area / locality…') + '</option>';
+  };
+  /* area for a pincode inside a city (first listed when several share a pincode) */
+  AD.pinArea = (pin, city) => { const a = (AD.AREAS[city] || []).find(x => x.pin === String(pin)); return a ? a.name : ''; };
+  /* city + area for a pincode: the customer's saved city first, otherwise any listed city in that state with this exact pincode */
+  AD.pinLookup = pin => {
+    pin = String(pin || ''); const state = AD.pinState(pin); if (!state) return null;
+    const saved = AD.db && AD.db.get('custCity', null), chosen = saved && saved.pin === pin;
+    let city = AD.custCityFor(pin), area = chosen && saved.area && saved.city === city ? saved.area : (city ? AD.pinArea(pin, city) : '');
+    if (!area && !chosen) {
+      const hit = (AD.CITIES[state] || []).find(c => AD.pinArea(pin, c.name));
+      if (hit) { city = hit.name; area = AD.pinArea(pin, hit.name); }
+    }
+    return { state, city, area };
+  };
+  /* where an order goes: saved fields on newer orders, worked out from the pincode for older ones */
+  AD.orderLoc = o => {
+    const c = (o && o.customer) || {};
+    const pin = c.pincode || ((String(c.address || '').match(/\b[1-8]\d{5}\b/) || [])[0]) || '';
+    const state = c.state || AD.pinState(pin), city = c.city || AD.pinCity(pin);
+    return { pin, state: state || '', city: city || '', area: c.area || (city ? AD.pinArea(pin, city) : '') || '' };
+  };
+  /* city for a pincode: the customer's own choice if they picked one for it, otherwise the best guess */
+  AD.custCityFor = pin => { const c = AD.db && AD.db.get('custCity', null); return (c && c.pin === String(pin) && c.city) || AD.pinCity(pin); };
+  /* zone for a delivery pincode: local (same city), state, or india; null if not a real pincode */
+  AD.deliveryZone = (pin, s) => {
+    pin = String(pin || ''); s = s || AD.DEFAULT_SETTINGS;
+    const state = AD.pinState(pin); if (!state) return null;
+    const shopPin = String(s.pincode), shopState = AD.pinState(shopPin) || s.state;
+    const zone = pin.slice(0, 3) === shopPin.slice(0, 3) ? 'local' : state === shopState ? 'state' : 'india';
+    const city = AD.custCityFor(pin) || (zone === 'local' ? s.city : '');
+    const z = zone === 'local' ? { eta: s.etaMins + ' mins', etaLong: 'in about ' + s.etaMins + ' minutes', fee: +s.deliveryFee, freeAbove: +s.freeAbove, label: s.city }
+      : zone === 'state' ? { eta: s.stateEta, etaLong: 'in ' + s.stateEta, fee: +s.stateFee, freeAbove: +s.stateFreeAbove, label: 'Across ' + state }
+      : { eta: s.indiaEta, etaLong: 'in ' + s.indiaEta, fee: +s.indiaFee, freeAbove: +s.indiaFreeAbove, label: 'All India' };
+    return Object.assign(z, { pin, zone, state, city, place: (city ? city + ', ' : '') + state + ', India', inter: state !== shopState, perishOk: zone === 'local' || !s.perishLocal });
+  };
+
+  /* A few sample bills and online orders so the dashboard opens mid-use.
+     They are tagged demo:true and can be cleared from Shop Settings. */
+  AD.buildDemo = function () {
+    const P = AD.SEED_PRODUCTS;
+    const bySku = s => P.find(p => p.sku === s);
+    const line = (sku, vi, qty) => {
+      const p = bySku(sku), v = AD.vOf(p, vi);
+      return { pid: p.id, vi, sku: p.sku, name: p.name, label: v.l, m: v.m, unit: p.unit, qty, price: AD.vPrice(p, vi), mrp: AD.vMrp(p, vi), gst: p.gst, disc: { type: '%', val: 0 } };
+    };
+    const now = new Date();
+    const at = (daysAgo, h, mi) => {
+      const d = new Date(); d.setDate(d.getDate() - daysAgo); d.setHours(h, mi, 0, 0);
+      return d > now ? new Date(now.getTime() - 40 * 60000) : d;
+    };
+    const counters = {};
+    const no = (prefix, d) => {
+      const y = d.getFullYear(); counters[prefix + y] = (counters[prefix + y] || 0) + 1;
+      return prefix + '-' + y + '-' + String(counters[prefix + y]).padStart(4, '0');
+    };
+    const bills = [
+      [6, 10, 15, 'Walk-in Customer', '', [['GRN001', 1, 1], ['DAL001', 1, 2], ['OIL001', 0, 1], ['SPC001', 1, 1]], 'Cash', null],
+      [5, 18, 40, 'Sunita Joshi', '9000011223', [['DRY001', 1, 2], ['DRY002', 0, 1], ['DRY005', 0, 1], ['VEG002', 2, 1], ['VEG001', 2, 2]], 'UPI', null],
+      [4, 11, 5, 'Walk-in Customer', '', [['GRN002', 1, 1], ['DAL004', 1, 1], ['SPC004', 1, 1], ['SNK001', 1, 1]], 'Cash', { type: '₹', val: 10 }],
+      [2, 19, 20, 'Rahul Deshmukh', '9000044556', [['OIL005', 0, 1], ['GRN003', 1, 1], ['DAL002', 1, 1], ['SNK003', 0, 1], ['SNK005', 0, 1]], 'Card', { type: '%', val: 2 }],
+      [1, 9, 45, 'Walk-in Customer', '', [['VEG003', 2, 2], ['VEG006', 1, 1], ['FRT001', 1, 1], ['FRT004', 1, 1]], 'UPI', null],
+      [0, 9, 30, 'Meera Kulkarni', '9000077889', [['GRN001', 1, 1], ['DAL003', 0, 1], ['SPC002', 0, 1], ['SPC003', 0, 1], ['DRY003', 0, 2]], 'Cash', null]
+    ];
+    const invoices = bills.map(b => {
+      const d = at(b[0], b[1], b[2]);
+      const lines = b[5].map(x => line(x[0], x[1], x[2]));
+      const bd = b[7] || { type: '%', val: 0 };
+      const t = AD.computeBill(lines, bd, 0);
+      const tendered = b[6] === 'Cash' ? Math.ceil(t.total / 100) * 100 : t.total;
+      return {
+        id: AD.uid(), no: no('INV', d), date: d.toISOString(), kind: 'invoice', source: 'POS',
+        customer: { name: b[3], phone: b[4], address: '' }, lines, bd, t,
+        payment: { mode: b[6], tendered, change: AD.r2(tendered - t.total), ref: '' }, by: AD.ADMIN.email, demo: true
+      };
+    }).reverse();
+
+    const ords = [
+      [55, 'Vikram Shinde', '9000066778', '12 Lakshmi Nagar, near Ganesh Temple, Kasba Peth, Pune, Maharashtra, India – 411011', [['GRN001', 1, 1], ['DAL001', 0, 1], ['OIL002', 0, 1], ['SPC006', 0, 1]], 'COD', 'Packed',
+        { pincode: '411011', area: 'Kasba Peth', city: 'Pune', state: 'Maharashtra' }],
+      [18, 'Anjali Pawar', '9000033445', 'Flat 302, Sai Residency, Karve Road, Erandwane, Pune, Maharashtra, India – 411004', [['VEG001', 2, 1], ['VEG002', 2, 1], ['DRY001', 1, 2], ['DRY002', 0, 1], ['FRT002', 1, 1]], 'UPI', 'Pending',
+        { pincode: '411004', area: 'Erandwane', city: 'Pune', state: 'Maharashtra' }]
+    ];
+    const orders = ords.map(o => {
+      const d = new Date(now.getTime() - o[0] * 60000);
+      const lines = o[4].map(x => line(x[0], x[1], x[2]));
+      const sub = lines.reduce((s, l) => s + l.price * l.qty, 0);
+      const fee = sub >= AD.DEFAULT_SETTINGS.freeAbove ? 0 : AD.DEFAULT_SETTINGS.deliveryFee;
+      const hist = [{ s: 'Pending', at: d.getTime() }];
+      if (o[6] === 'Packed') hist.push({ s: 'Packed', at: d.getTime() + 12 * 60000 });
+      return {
+        id: AD.uid(), no: no('ORD', d), date: d.toISOString(), kind: 'order', source: 'Online',
+        customer: Object.assign({ name: o[1], phone: o[2], address: o[3] }, o[7] || {}), lines, t: AD.computeBill(lines, null, fee),
+        payment: { mode: o[5] }, status: o[6], history: hist, invoiceNo: null, demo: true
+      };
+    }).reverse();
+    return { invoices, orders, counters };
+  };
+})();

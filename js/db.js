@@ -1,0 +1,169 @@
+/* ApnaDukan — data layer.
+   Every read and write goes through AD.db, so this one file can later be swapped for
+   Supabase / Firebase calls without touching the storefront or admin screens.
+   Storage keys:  apnadukan.v1.<collection>   (products, orders, invoices, settings, counters, cart, session …) */
+(function () {
+  'use strict';
+  const AD = window.AD;
+  const NS = 'apnadukan.v1.';
+  const cache = {};
+  let ok = true;
+  try { localStorage.setItem(NS + '_t', '1'); localStorage.removeItem(NS + '_t'); } catch (e) { ok = false; }
+
+  const clone = o => JSON.parse(JSON.stringify(o));
+  /* cloud hook (js/cloud.js): shared collections live in the online database, not in this browser */
+  let hook = null;
+  function get(k, def) {
+    if (k in cache) return cache[k];
+    if (hook && hook.shared(k)) return def;
+    let v = def;
+    if (ok) { try { const s = localStorage.getItem(NS + k); if (s != null) v = JSON.parse(s); } catch (e) { /* corrupt value: use default */ } }
+    cache[k] = v;
+    return v;
+  }
+  function set(k, v) {
+    cache[k] = v;
+    if (hook && hook.shared(k)) { hook.push(k, v); return true; }
+    if (!ok) return false;
+    try { localStorage.setItem(NS + k, JSON.stringify(v)); return true; }
+    catch (e) {
+      if (AD.ui) AD.ui.toast('Browser storage is full. Remove some uploaded product photos, or export a backup and clear old invoices.', 'err');
+      return false;
+    }
+  }
+  function del(k) { delete cache[k]; try { localStorage.removeItem(NS + k); } catch (e) { /* ignore */ } }
+  const fmtNo = (prefix, y, n) => prefix + '-' + y + '-' + String(n).padStart(4, '0');
+
+  const db = {
+    NS, ok, get, set, del,
+    useCloud(h) { hook = h; },
+    put(k, v) { cache[k] = v; },           // cloud data arriving: update memory only, no write-back
+    has(k) { return k in cache; },
+    invalidate(fullKey) {
+      if (fullKey && fullKey.startsWith(NS)) delete cache[fullKey.slice(NS.length)];
+      else Object.keys(cache).forEach(k => delete cache[k]);
+    },
+    init() {
+      if (hook) { hook.init(); return; }
+      if (!get('products')) {
+        set('products', clone(AD.SEED_PRODUCTS));
+        const demo = AD.buildDemo();
+        set('invoices', demo.invoices);
+        set('orders', demo.orders);
+        set('counters', demo.counters);
+      }
+      set('settings', Object.assign({}, AD.DEFAULT_SETTINGS, get('settings', {})));
+      /* catalogue upgrade: move seeded products onto the bundled local photos,
+         keeping the shop's own prices, stock and any photo uploaded by the admin */
+      if (get('catalogVersion', 1) < AD.CATALOG_VERSION) {
+        const list = this.products();
+        list.forEach(p => {
+          const seed = AD.SEED_PRODUCTS.find(s => s.id === p.id);
+          if (seed && (!p.img || /^https:\/\/images\.unsplash\.com\/|^img\//.test(p.img))) p.img = seed.img;
+        });
+        set('products', list);
+        set('catalogVersion', AD.CATALOG_VERSION);
+      }
+      if (!ok) setTimeout(() => AD.ui.toast('This browser is blocking storage, so changes will last only until the tab is closed.', 'warn'), 600);
+    },
+
+    /* settings */
+    settings() { return get('settings', AD.DEFAULT_SETTINGS); },
+    saveSettings(s) { set('settings', s); },
+
+    /* products */
+    products() { return get('products', []); },
+    getProduct(id) { return this.products().find(p => p.id === id); },
+    saveProducts(list) { set('products', list); },
+    addProduct(p) { const l = this.products(); l.push(p); set('products', l); },
+    updateProduct(id, patch) {
+      const l = this.products(), p = l.find(x => x.id === id);
+      if (!p) return null;
+      Object.assign(p, patch, { updatedAt: Date.now() });
+      set('products', l);
+      return p;
+    },
+    deleteProduct(id) { set('products', this.products().filter(p => p.id !== id)); },
+    /* lines: [{pid, qty, m}] — m converts a pack into base stock units */
+    adjustStock(lines, sign) {
+      const l = this.products();
+      lines.forEach(x => {
+        const p = l.find(y => y.id === x.pid);
+        if (p) p.stock = Math.max(0, AD.r3(p.stock + sign * x.qty * (x.m || 1)));
+      });
+      set('products', l);
+    },
+    stockShortfall(lines) {
+      const need = {};
+      lines.forEach(x => { need[x.pid] = (need[x.pid] || 0) + x.qty * (x.m || 1); });
+      return Object.keys(need).map(pid => {
+        const p = this.getProduct(pid);
+        if (!p) return { name: 'A removed product', have: 0, unit: '' };
+        return need[pid] > p.stock + 1e-9 ? { name: p.name, have: p.stock, unit: p.unit } : null;
+      }).filter(Boolean);
+    },
+
+    /* online orders (newest first) */
+    orders() { return get('orders', []); },
+    getOrder(no) { return this.orders().find(o => o.no === no); },
+    addOrder(o) { const l = this.orders(); l.unshift(o); set('orders', l); },
+    updateOrder(no, patch) {
+      const l = this.orders(), o = l.find(x => x.no === no);
+      if (o) { Object.assign(o, patch); set('orders', l); }
+      return o;
+    },
+
+    /* GST invoices (newest first) */
+    invoices() { return get('invoices', []); },
+    getInvoice(no) { return this.invoices().find(i => i.no === no); },
+    addInvoice(i) { const l = this.invoices(); l.unshift(i); set('invoices', l); },
+
+    /* running numbers per prefix per year: INV-2026-0001, ORD-2026-0001 */
+    peekNo(prefix) { const y = new Date().getFullYear(); return fmtNo(prefix, y, (get('counters', {})[prefix + y] || 0) + 1); },
+    nextNo(prefix) {
+      const y = new Date().getFullYear(), c = Object.assign({}, get('counters', {}));
+      c[prefix + y] = (c[prefix + y] || 0) + 1;
+      set('counters', c);
+      return fmtNo(prefix, y, c[prefix + y]);
+    },
+    recount() {
+      const c = {};
+      this.invoices().concat(this.orders()).forEach(d => {
+        const m = /^([A-Z]+)-(\d{4})-(\d+)$/.exec(d.no || '');
+        if (m) c[m[1] + m[2]] = Math.max(c[m[1] + m[2]] || 0, +m[3]);
+      });
+      set('counters', c);
+    },
+
+    /* admin session (12 hours) */
+    session() { const s = get('session', null); return s && s.exp > Date.now() ? s : null; },
+    login(email) { set('session', { email, at: Date.now(), exp: Date.now() + 12 * 3600 * 1000 }); },
+    logout() { del('session'); },
+
+    /* maintenance */
+    clearDemo() {
+      set('invoices', this.invoices().filter(i => !i.demo));
+      set('orders', this.orders().filter(o => !o.demo));
+      this.recount();
+    },
+    resetAll() {
+      /* logins survive a catalogue reset: the admin session + password and the customers' accounts */
+      const keep = ['session', 'adminCred', 'customers', 'custSession'];
+      try { Object.keys(localStorage).filter(k => k.startsWith(NS) && !keep.includes(k.slice(NS.length))).forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
+      Object.keys(cache).filter(k => !keep.includes(k)).forEach(k => delete cache[k]);
+      this.init();
+    },
+    exportAll() {
+      return { app: 'ApnaDukan', version: 1, exportedAt: new Date().toISOString(), products: this.products(), orders: this.orders(), invoices: this.invoices(), settings: this.settings(), counters: get('counters', {}) };
+    },
+    importAll(d) {
+      if (!d || d.app !== 'ApnaDukan' || !Array.isArray(d.products)) throw new Error('This file is not an ApnaDukan backup.');
+      set('products', d.products);
+      set('orders', Array.isArray(d.orders) ? d.orders : []);
+      set('invoices', Array.isArray(d.invoices) ? d.invoices : []);
+      set('settings', Object.assign({}, AD.DEFAULT_SETTINGS, d.settings || {}));
+      if (d.counters) set('counters', d.counters); else this.recount();
+    }
+  };
+  AD.db = db;
+})();
