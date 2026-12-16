@@ -1,4 +1,4 @@
-/* ApnaDukan — admin: login, dashboard, POS billing desk, inventory & live prices, online orders, invoice history, settings */
+/* ApnaDukan — admin: login, dashboard, POS billing desk, inventory & live prices, online orders, customer complaints, invoice history, settings */
 (function () {
   'use strict';
   const AD = window.AD;
@@ -8,12 +8,12 @@
 
   const NAV = [
     ['dashboard', 'Dashboard', 'chart'], ['pos', 'POS Billing', 'receipt'], ['inventory', 'Inventory & Prices', 'package'],
-    ['orders', 'Online Orders', 'truck'], ['invoices', 'Invoice History', 'file'], ['settings', 'Shop Settings', 'settings']
+    ['orders', 'Online Orders', 'truck'], ['complaints', 'Complaints', 'chat'], ['invoices', 'Invoice History', 'file'], ['settings', 'Shop Settings', 'settings']
   ];
-  const TITLES = { dashboard: 'Dashboard', pos: 'POS billing desk', inventory: 'Inventory & live prices', orders: 'Online orders', invoices: 'Invoice history', settings: 'Shop settings' };
+  const TITLES = { dashboard: 'Dashboard', pos: 'POS billing desk', inventory: 'Inventory & live prices', orders: 'Online orders', complaints: 'Customer complaints', invoices: 'Invoice history', settings: 'Shop settings' };
   const hashFor = t => t === 'dashboard' ? '#admin' : '#admin-' + t;
   let tab = 'dashboard';
-  const F = { inv: { q: '', cat: 'all', low: false }, ord: 'all', loc: { st: '', city: '', area: '' }, ih: { q: '', from: '', to: '', src: 'all' } };
+  const F = { inv: { q: '', cat: 'all', low: false }, ord: 'all', cmp: 'open', loc: { st: '', city: '', area: '' }, ih: { q: '', from: '', to: '', src: 'all' } };
 
   /* ======================= LOGIN ======================= */
   function renderLogin() {
@@ -82,9 +82,9 @@
     tab = t;
     document.body.className = 'admin';
     const s = cfg();
-    const pend = AD.db.orders().filter(o => o.status === 'Pending').length;
+    const pend = AD.db.orders().filter(o => o.status === 'Pending').length, openC = AD.db.complaints().filter(c => c.status !== 'Resolved').length;
     const nav = NAV.map(n => '<a class="nav-i ' + (n[0] === t ? 'on' : '') + '" href="' + hashFor(n[0]) + '"' + (n[0] === t ? ' aria-current="page"' : '') + '>' + ic(n[2], 18) + '<span>' + n[1] + '</span>' +
-      (n[0] === 'orders' && pend ? '<i class="bd">' + pend + '</i>' : '') + '</a>').join('');
+      (n[0] === 'orders' && pend ? '<i class="bd">' + pend + '</i>' : n[0] === 'complaints' && openC ? '<i class="bd hot">' + openC + '</i>' : '') + '</a>').join('');
     const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     $('#app').innerHTML = '<div class="adm"><aside class="side">' +
       '<a class="logo light" href="index.html"><span class="logo-mark">' + ic('store', 22) + '</span><span class="logo-t"><b>' + AD.brand(s.shopName) + '</b><small>Back office</small></span></a>' +
@@ -141,6 +141,13 @@
       (pend.concat(packed).length ? pend.concat(packed).slice(0, 5).map(o => '<div class="lrow"><div><b>' + esc(o.no) + ' · ' + esc(o.customer.name) + '</b><small>' + esc(AD.fmtTime(o.date)) + ' · ' + inr(o.t.total) + ' · ' + esc(AD.invoice.modeName(o.payment.mode)) + '</small></div>' +
         '<button type="button" class="btn sm ' + (o.status === 'Pending' ? '' : 'ghost') + '" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + (o.status === 'Pending' ? 'Packed' : 'Delivered') + '">Mark ' + (o.status === 'Pending' ? 'packed' : 'delivered') + '</button></div>').join('')
         : '<p class="ok-msg">' + ic('checkCircle', 18) + ' No orders waiting.</p>') + '</section>' +
+      (function () {
+        const open = AD.db.complaints().filter(c => c.status !== 'Resolved');
+        return '<section class="panel"><h3>Customer complaints <a class="link" href="#admin-complaints">All complaints ' + ic('arrowRight', 14) + '</a></h3>' +
+          (open.length ? open.slice(0, 5).map(c => '<div class="lrow"><div><b>' + esc(c.no) + ' · ' + esc((c.customer || {}).name || '') + '</b><small>' + esc(c.type) + ' · ' + esc(c.orderNo) + ' · ' + esc(AD.fmtDT(c.date)) + '</small></div>' +
+            '<a class="btn sm ' + (c.status === 'Open' ? '' : 'ghost') + '" href="#admin-complaints">' + (c.status === 'Open' ? 'New' : 'In progress') + '</a></div>').join('')
+            : '<p class="ok-msg">' + ic('checkCircle', 18) + ' No open complaints.</p>') + '</section>';
+      })() +
       '<section class="panel"><h3>Top sellers, last 30 days</h3>' + (topList.length ? '<div class="bars">' + topList.map(x => '<div class="brow wide"><span>' + esc(x[0]) + '</span><span class="bar"><i style="width:' + (x[1] / maxTop * 100) + '%"></i></span><b>' + inr(x[1]) + '</b></div>').join('') + '</div>' : '<p class="mut">No sales yet.</p>') + '</section>' +
       '<section class="panel"><h3>Today by payment mode</h3>' + (Object.keys(modes).length ? '<div class="bars">' + Object.entries(modes).map(x => '<div class="brow wide"><span>' + esc(x[0]) + '</span><span class="bar amb"><i style="width:' + (x[1] / Math.max(1, sales) * 100) + '%"></i></span><b>' + inr(x[1]) + '</b></div>').join('') + '</div>' : '<p class="mut">No bills yet today. <a href="#admin-pos">Start billing</a></p>') + '</section>' +
       '<section class="panel"><h3>Recent bills <a class="link" href="#admin-invoices">History ' + ic('arrowRight', 14) + '</a></h3>' +
@@ -815,10 +822,179 @@
     render('settings');
   }
 
+  /* ======================= CUSTOMER COMPLAINTS ======================= */
+  const CST = ['Open', 'In progress', 'Resolved'];
+  const cKey = s => s.replace(/\s+/g, '');
+  function complaintCard(c) {
+    const st = c.status || 'Open', cu = c.customer || {}, o = AD.db.getOrder(c.orderNo), items = c.items || [];
+    const tel = String(cu.phone || '').replace(/[^\d+]/g, '');
+    const hist = (c.history || []).map(h => esc(h.s) + ' ' + esc(AD.fmtDT(h.at))).join(' → ');
+    return '<article class="ocard cmp st-' + cKey(st) + '" id="cmp-' + esc(c.no) + '"><div class="oc-h"><div><b>' + esc(c.no) + '</b>' +
+      '<span class="oc-pills"><span class="pill cp-type">' + ic('alert', 12) + ' ' + esc(c.type) + '</span>' + (c.want ? '<span class="pill zone">Wants: ' + esc(c.want) + '</span>' : '') + '</span>' +
+      '<small>' + esc(AD.fmtDT(c.date)) + '</small></div><span class="oc-st"><span class="pill cp-' + cKey(st) + '">' + esc(st) + '</span></span></div>' +
+      '<div class="oc-c">' + ic('user', 16) + '<div><b>' + esc(cu.name || '') + '</b> · ' + (tel ? '<a href="tel:' + esc(tel) + '">' + esc(cu.phone) + '</a>' : '') +
+      '<div class="mut">Order <b>' + esc(c.orderNo) + '</b>' + (o ? ' · ' + inr(o.t.total) + ' · ' + esc(o.status) + ' · ' + esc(AD.fmtDT(o.date)) : ' · order not found') + '</div></div></div>' +
+      (items.length ? '<ul class="oc-items">' + items.map(i => '<li><span>' + esc(i.name) + ' <small>' + esc(i.label || '') + (i.qty ? ' × ' + i.qty : '') + '</small></span></li>').join('') + '</ul>' : '') +
+      '<p class="cp-msg">' + esc(c.msg) + '</p>' +
+      (/^data:image\//.test(c.photo || '') ? '<button type="button" class="cp-thumb" data-act="cmp-photo" data-no="' + esc(c.no) + '" aria-label="Open the customer’s photo"><img src="' + esc(c.photo) + '" alt="Photo from the customer"></button>' : '') +
+      pickupPanel(c) +
+      '<label class="f">Reply to the customer <small>(they see it in Help & complaints)</small><textarea class="in" id="cr-' + esc(c.no) + '" rows="2" maxlength="1000" placeholder="e.g. Sorry about this! We’ll send a fresh pack with your next order and refund ₹40 by UPI.">' + esc(c.reply || '') + '</textarea></label>' +
+      '<div class="oc-a">' +
+      (st === 'Open' ? '<button type="button" class="btn sm" data-act="cmp-status" data-no="' + esc(c.no) + '" data-s="In progress">' + ic('clock', 16) + ' Start working on it</button>' : '') +
+      (st !== 'Resolved' ? '<button type="button" class="btn sm ' + (st === 'Open' ? 'ghost' : '') + '" data-act="cmp-status" data-no="' + esc(c.no) + '" data-s="Resolved">' + ic('checkCircle', 16) + ' Mark resolved</button>'
+        : '<button type="button" class="btn ghost sm" data-act="cmp-status" data-no="' + esc(c.no) + '" data-s="Open">' + ic('refresh', 16) + ' Reopen</button>') +
+      '<button type="button" class="btn ghost sm" data-act="cmp-reply" data-no="' + esc(c.no) + '">' + ic('chat', 16) + ' Save reply</button>' +
+      (tel ? '<a class="btn ghost sm" href="tel:' + esc(tel) + '">' + ic('phone', 16) + ' Call</a>' : '') + '</div>' +
+      (hist ? '<small class="mut cp-hist">' + hist + '</small>' : '') + '</article>';
+  }
+  /* ---- replacement pickup: a delivery boy brings fresh items (or a corrected bill) and collects the bad ones ----
+     Only for these types (same list in store.js). Quantities come from the order itself, never more than was bought. */
+  const PICKUP_TYPES = ['Damaged item', 'Expired or near expiry', 'Wrong item sent', 'Poor quality / not fresh', 'Billing problem'];
+  const PK_ST = { Assigned: 'Delivery boy assigned', Out: 'Out for pickup', Done: 'Picked up & replaced', Cancelled: 'Pickup cancelled' };
+  function pickupLines(c) {
+    const o = AD.db.getOrder(c.orderNo); if (!o) return [];
+    return (c.items || []).map(i => {
+      const l = o.lines.find(x => x.pid === i.pid && (x.label === i.label || x.vi === i.vi)) || o.lines.find(x => x.pid === i.pid);
+      return l ? { pid: l.pid, name: l.name, label: l.label || '', qty: Math.max(1, Math.min(+i.qty || l.qty, l.qty)), max: l.qty, m: l.m || 1 } : null;
+    }).filter(Boolean);
+  }
+  function knownBoys() {
+    const seen = {};
+    AD.db.complaints().forEach(c => { const b = c.pickup && c.pickup.boy; if (b && b.name && !seen[b.name.toLowerCase()]) seen[b.name.toLowerCase()] = b; });
+    return Object.values(seen).slice(0, 20);
+  }
+  function pickupPanel(c) {
+    if (!PICKUP_TYPES.includes(c.type)) return '';
+    const p = c.pickup, n = esc(c.no);
+    if (!p || p.status === 'Cancelled') {
+      if (c.status === 'Resolved') return '';
+      const lines = pickupLines(c), bill = c.type === 'Billing problem' && !lines.length;
+      if (!lines.length && !bill) return '<div class="pk-box"><b>' + ic('truck', 16) + ' Replacement pickup</b><p class="mut sm">The items in this complaint are not in order ' + esc(c.orderNo) + ', so a pickup can’t be set up.</p></div>';
+      return '<details class="pk-box"><summary>' + ic('truck', 16) + ' <b>Send a delivery boy</b> <small class="mut">' + (bill ? 'to give a corrected bill and collect the old one' : 'to bring a replacement and collect the ' + (c.type === 'Wrong item sent' ? 'wrong' : 'bad') + ' items') + '</small></summary>' +
+        (p ? '<p class="mut sm">The last pickup was cancelled. You can assign a new one.</p>' : '') +
+        (bill ? '' : '<div class="pk-its">' + lines.map((l, i) => {
+          const pr = AD.db.getProduct(l.pid), have = pr ? Math.floor(pr.stock / l.m + 1e-9) : 0;
+          return '<label class="pk-it"><span><b>' + esc(l.name) + '</b> <small>' + esc(l.label) + ' · bought ' + l.max + ' · ' + (have > 0 ? have + ' in stock' : '<em class="red">out of stock</em>') + '</small></span>' +
+            '<span class="pk-q">Replace <input class="in" type="number" min="0" max="' + l.max + '" step="1" value="' + l.qty + '" id="pkq-' + n + '-' + i + '" aria-label="How many ' + esc(l.name) + ' to replace"></span></label>';
+        }).join('') + '</div>') +
+        '<div class="row2"><label class="f">Delivery boy’s name<input class="in" id="pkb-' + n + '" data-change="pk-boy" data-no="' + n + '" list="pk-boys" maxlength="60" autocomplete="off" placeholder="e.g. Ramesh"></label>' +
+        '<label class="f">His mobile<input class="in" id="pkp-' + n + '" inputmode="numeric" maxlength="10" placeholder="10-digit mobile"></label></div>' +
+        '<div class="row2"><label class="f">When<select class="in" id="pkw-' + n + '">' + ['Today, within 2 hours', 'Today evening (4–8 pm)', 'Tomorrow morning (9–12)', 'Tomorrow evening (4–8 pm)'].map(w => '<option>' + w + '</option>').join('') + '</select></label>' +
+        '<label class="f">Note for the customer <small>(optional)</small><input class="in" id="pkn-' + n + '" maxlength="140" placeholder="' + (bill ? 'e.g. He will return ₹40 in cash' : 'e.g. Keep the packet with the expiry date') + '"></label></div>' +
+        '<div class="err" id="pke-' + n + '" role="alert"></div>' +
+        '<button type="button" class="btn sm" data-act="pk-assign" data-no="' + n + '">' + ic('truck', 16) + ' Assign delivery boy</button>' +
+        (bill ? '' : '<small class="mut">Fresh stock is set aside when you assign. Collected items don’t go back into stock.</small>') + '</details>';
+    }
+    const boy = p.boy || {}, tel = String(boy.phone || '').replace(/[^\d+]/g, ''), items = p.items || [], ticks = p.ticks || [];
+    const rows = items.length ? items.map((l, i) => ({ t: 'Collect ' + (c.type === 'Wrong item sent' ? 'the wrong item sent for ' : 'old ') + l.name + ' × ' + l.qty + ', give fresh ' + l.name + ' ' + l.label + ' × ' + l.qty, i }))
+      : [{ t: 'Collect the old bill, give the corrected bill' + (p.note ? ' (' + p.note + ')' : ''), i: 0 }];
+    const all = rows.every(r => ticks.includes(r.i));
+    return '<div class="pk-box on pk-' + esc(p.status) + '"><div class="pk-h"><b>' + ic(p.status === 'Done' ? 'checkCircle' : 'truck', 16) + ' ' + esc(PK_ST[p.status] || p.status) + '</b>' +
+      '<small class="mut">' + esc(boy.name || '') + (tel ? ' · <a href="tel:' + esc(tel) + '">' + esc(boy.phone) + '</a>' : '') + ' · ' + esc(p.status === 'Done' ? AD.fmtDT(p.doneAt) : p.when || '') + '</small></div>' +
+      '<ul class="pk-list">' + rows.map(r => '<li>' + (p.status === 'Out' ? '<label><input type="checkbox" data-change="pk-tick" data-no="' + n + '" data-i="' + r.i + '"' + (ticks.includes(r.i) ? ' checked' : '') + '> ' + esc(r.t) + '</label>'
+        : (p.status === 'Done' ? ic('check', 12) + ' ' : '') + esc(r.t)) + '</li>').join('') + '</ul>' +
+      (p.note && items.length ? '<small class="mut">Note: ' + esc(p.note) + '</small>' : '') +
+      (p.status === 'Done' ? '' : '<div class="oc-a">' +
+        (p.status === 'Assigned' ? '<button type="button" class="btn sm" data-act="pk-step" data-no="' + n + '" data-s="Out">' + ic('truck', 16) + ' He has left for pickup</button>'
+          : '<button type="button" class="btn sm" data-act="pk-step" data-no="' + n + '" data-s="Done"' + (all ? '' : ' aria-disabled="true"') + '>' + ic('checkCircle', 16) + ' Picked up & replaced</button>') +
+        '<button type="button" class="btn ghost sm" data-act="pk-step" data-no="' + n + '" data-s="Cancelled">' + ic('x', 16) + ' Cancel pickup</button>' +
+        (tel ? '<a class="btn ghost sm" href="tel:' + esc(tel) + '">' + ic('phone', 16) + ' Call him</a>' : '') + '</div>') + '</div>';
+  }
+  function assignPickup(no) {
+    const c = AD.db.getComplaint(no); if (!c || !PICKUP_TYPES.includes(c.type)) return;
+    const err = document.getElementById('pke-' + no), v = id => (document.getElementById(id + no) || {}).value || '';
+    const name = v('pkb-').trim(), phone = v('pkp-').replace(/\D/g, ''), when = v('pkw-'), note = v('pkn-').trim();
+    const items = pickupLines(c).map((l, i) => Object.assign(l, { qty: Math.floor(+(document.getElementById('pkq-' + no + '-' + i) || {}).value || 0) })).filter(l => l.qty > 0);
+    const probs = [];
+    if (name.length < 2) probs.push('the delivery boy’s name');
+    if (!/^[6-9]\d{9}$/.test(phone)) probs.push('his 10-digit mobile number');
+    if (c.type !== 'Billing problem' && !items.length) probs.push('at least one item to replace');
+    if (items.some(l => l.qty > l.max)) probs.push('no more items than the customer bought');
+    if (probs.length) { err.textContent = 'Please give ' + probs.join(', ') + '.'; return; }
+    const short = AD.db.stockShortfall(items);
+    if (short.length) { err.textContent = 'Not enough stock for: ' + short.map(s => s.name + ' (' + num(s.have) + ' ' + s.unit + ' left)').join(', ') + '. Restock it first in Inventory.'; return; }
+    items.forEach(l => { delete l.max; });
+    AD.db.adjustStock(items, -1);
+    const patch = { pickup: { status: 'Assigned', boy: { name, phone }, when, note, items, ticks: [], at: Date.now() } };
+    const hist = (c.history || []).concat({ s: 'Delivery boy ' + name + ' assigned', at: Date.now() });
+    if (c.status === 'Open') { patch.status = 'In progress'; hist.push({ s: 'In progress', at: Date.now() }); }
+    patch.history = hist;
+    AD.db.updateComplaint(no, patch);
+    AD.ui.toast(name + ' assigned to ' + no + '. The customer can see it in their account.');
+    render('complaints');
+  }
+  async function pickupStep(no, s) {
+    const c = AD.db.getComplaint(no), p = c && c.pickup; if (!p) return;
+    const rows = (p.items || []).length || 1;
+    if (s === 'Done' && (p.ticks || []).length < rows && !(await AD.ui.confirm('Not every item is ticked off. Mark the pickup for ' + no + ' done anyway?', { ok: 'Mark done' }))) return;
+    if (s === 'Cancelled' && !(await AD.ui.confirm('Cancel the pickup for ' + no + '? The fresh stock set aside goes back into stock.', { ok: 'Cancel pickup' }))) return;
+    const now = Date.now(), np = Object.assign({}, p, { status: s }), patch = { pickup: np };
+    const boy = (p.boy || {}).name || 'Delivery boy';
+    const hist = (c.history || []).concat({ s: s === 'Out' ? boy + ' left for pickup' : s === 'Done' ? 'Picked up & replaced' : 'Pickup cancelled', at: now });
+    if (s === 'Cancelled') AD.db.adjustStock(p.items || [], 1);
+    if (s === 'Done') {
+      np.doneAt = now;
+      if (c.status !== 'Resolved') { patch.status = 'Resolved'; hist.push({ s: 'Resolved', at: now }); }
+      const ta = document.getElementById('cr-' + no), typed = ta ? ta.value.trim() : '';
+      patch.reply = typed || c.reply || ('Sorry for the trouble! ' + boy + ' ' + ((p.items || []).length ? 'brought you fresh ' + p.items.map(i => i.name).join(', ') + ' and collected the old ones.' : 'gave you a corrected bill.'));
+    }
+    patch.history = hist;
+    AD.db.updateComplaint(no, patch);
+    AD.ui.toast(s === 'Out' ? boy + ' is on the way' : s === 'Done' ? no + ' replaced and resolved' : 'Pickup cancelled, stock returned');
+    render('complaints');
+  }
+  function vComplaints() {
+    const all = AD.db.complaints(), counts = { open: 0, all: all.length };
+    CST.forEach(s => { counts[s] = all.filter(c => (c.status || 'Open') === s).length; });
+    counts.open = counts.Open + counts['In progress'];
+    const list = F.cmp === 'all' ? all : F.cmp === 'open' ? all.filter(c => c.status !== 'Resolved') : all.filter(c => (c.status || 'Open') === F.cmp);
+    const tabs = [['open', 'Needs attention'], ['Open', 'New'], ['In progress', 'In progress'], ['Resolved', 'Resolved'], ['all', 'All']];
+    $('#aview').innerHTML = '<div class="ftabs scroll">' + tabs.map(x => '<button type="button" class="ftab ' + (F.cmp === x[0] ? 'on' : '') + '" data-act="cmp-filter" data-v="' + esc(x[0]) + '">' + esc(x[1]) + ' <i>' + counts[x[0]] + '</i></button>').join('') + '</div>' +
+      '<p class="hint">' + ic('chat', 16) + ' Customers raise complaints from the shop page (Help & complaints) about their own orders. Your reply and the status show up in their account.</p>' +
+      '<datalist id="pk-boys">' + knownBoys().map(b => '<option value="' + esc(b.name) + '" label="' + esc(b.phone || '') + '">').join('') + '</datalist>' +
+      (list.length ? '<div class="ocards">' + list.map(complaintCard).join('') + '</div>'
+        : '<div class="empty">' + ic('checkCircle', 36) + '<h3>' + (F.cmp === 'open' ? 'No complaints need attention' : 'No complaints here') + '</h3><p>New complaints from customers will appear here.</p></div>');
+  }
+  function setComplaint(no, status) {
+    const c = AD.db.getComplaint(no); if (!c) return;
+    const ta = document.getElementById('cr-' + no), reply = ta ? ta.value.trim() : (c.reply || '');
+    const patch = { reply };
+    if (status && status !== c.status) { patch.status = status; patch.history = (c.history || []).concat({ s: status, at: Date.now() }); }
+    AD.db.updateComplaint(no, patch);
+    AD.ui.toast(status === 'Resolved' ? no + ' marked resolved' : status === 'In progress' ? no + ' is now in progress' : status === 'Open' ? no + ' reopened' : 'Reply saved. The customer will see it in their account.');
+    render('complaints');
+  }
+
   /* ======================= ACTIONS ======================= */
   const findLine = key => P && P.lines.find(l => l.key === key);
   Object.assign(AD.actions, {
     'login': doLogin,
+    /* customer complaints */
+    'cmp-filter': el => { F.cmp = el.dataset.v; vComplaints(); },
+    'cmp-status': async el => {
+      const no = el.dataset.no, s = el.dataset.s, c = AD.db.getComplaint(no); if (!c) return;
+      const ta = document.getElementById('cr-' + no);
+      if (s === 'Resolved' && ta && !ta.value.trim() && !(await AD.ui.confirm('Mark ' + no + ' resolved without a reply? The customer will only see “Resolved”.', { ok: 'Mark resolved' }))) return;
+      setComplaint(no, s);
+    },
+    'cmp-reply': el => { setComplaint(el.dataset.no, null); },
+    'pk-assign': el => { assignPickup(el.dataset.no); },
+    'pk-step': el => { pickupStep(el.dataset.no, el.dataset.s); },
+    'pk-boy': el => {
+      const b = knownBoys().find(x => x.name.toLowerCase() === el.value.trim().toLowerCase()), ph = document.getElementById('pkp-' + el.dataset.no);
+      if (b && ph && !ph.value) ph.value = b.phone || '';
+    },
+    'pk-tick': el => {
+      const c = AD.db.getComplaint(el.dataset.no); if (!c || !c.pickup) return;
+      const set = new Set(c.pickup.ticks || []), i = +el.dataset.i;
+      el.checked ? set.add(i) : set.delete(i);
+      AD.db.updateComplaint(c.no, { pickup: Object.assign({}, c.pickup, { ticks: [...set].sort((a, b) => a - b) }) });
+      vComplaints();
+    },
+    'cmp-photo': el => {
+      const c = AD.db.getComplaint(el.dataset.no); if (!c || !/^data:image\//.test(c.photo || '')) return;
+      AD.ui.modal({ title: 'Photo for ' + c.no, wide: true, body: '<img class="cp-big" src="' + esc(c.photo) + '" alt="Photo from ' + esc((c.customer || {}).name || 'the customer') + '">' });
+    },
     'admin-cred': () => { saveAdminCred(); },
     'pw-toggle': el => { const i = $('#lg-pw'); i.type = i.type === 'password' ? 'text' : 'password'; el.setAttribute('aria-label', i.type === 'password' ? 'Show password' : 'Hide password'); },
     'logout': async () => { if (await AD.ui.confirm('Log out of the ' + cfg().shopName + ' back office?', { ok: 'Log out' })) { AD.db.logout(); AD.ui.toast('You have been logged out'); location.hash = '#login'; } },
@@ -1022,7 +1198,7 @@
     }
   });
 
-  const VIEWS = { dashboard: vDashboard, pos: vPos, inventory: vInventory, orders: vOrders, invoices: vInvoices, settings: vSettings };
+  const VIEWS = { dashboard: vDashboard, pos: vPos, inventory: vInventory, orders: vOrders, complaints: vComplaints, invoices: vInvoices, settings: vSettings };
 
   /* called when another tab changes data */
   function refresh(key) {

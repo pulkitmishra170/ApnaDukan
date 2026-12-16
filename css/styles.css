@@ -791,3 +791,44 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 @keyframes atk-bob{50%{transform:translateY(-1.5px)}}
 @keyframes atk-pulse{50%{opacity:.65}}
 @media (prefers-reduced-motion:reduce){.atk *,.pill.late{animation:none!important;transition:none!important}}
+
+/* ---------- customer complaints (shared by the shop page and Admin → Complaints) ---------- */
+.nav-i .bd.hot{background:var(--red);color:#fff}
+.pill.cp-Open{background:#fee2e2;color:#991b1b}
+.pill.cp-Inprogress{background:#fef3c7;color:#92400e}
+.pill.cp-Resolved{background:var(--g100);color:var(--g2)}
+.pill.cp-type{background:#fff7ed;color:#9a3412}
+.cp-msg{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--ink2);background:var(--bg);border-radius:10px;padding:10px 12px}
+.ocard.cmp.st-Open{border-color:#fca5a5}
+.ocard.cmp.st-Resolved{opacity:.85}
+.cp-thumb{border:1px solid var(--line);border-radius:12px;padding:0;background:#fff;overflow:hidden;width:120px;height:120px;cursor:zoom-in}
+.cp-thumb img{width:100%;height:100%;object-fit:cover}
+.cp-big{max-width:100%;max-height:70vh;margin:0 auto;border-radius:12px}
+.cp-hist{font-size:12px}
+
+/* complaints: replacement pickup by a delivery boy */
+.pk-box{margin:10px 0;padding:10px 12px;border:1px dashed var(--line,#d6dde3);border-radius:12px;background:#f8fafc;display:grid;gap:8px}
+.pk-box>summary{cursor:pointer;display:flex;gap:6px;align-items:center;flex-wrap:wrap;list-style:none}
+.pk-box>summary::-webkit-details-marker{display:none}
+.pk-box[open]>summary{margin-bottom:4px}
+.pk-box .f{margin:0}
+.pk-box.on{border-style:solid;border-color:#93c5fd;background:#eff6ff}
+.pk-box.pk-Done{border-color:var(--g200,#bbf7d0);background:var(--g50,#f0fdf4)}
+.pk-h{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap}
+.pk-h b{display:flex;gap:6px;align-items:center}
+.pk-its{display:grid;gap:6px}
+.pk-it{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 8px;background:#fff;border-radius:10px;border:1px solid var(--line,#e5e7eb)}
+.pk-q{display:flex;gap:6px;align-items:center;font-size:13px}
+.pk-q .in{width:70px;padding:6px 8px}
+.pk-list{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.pk-list label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.pk-list input{margin-top:3px}
+.pk-box [aria-disabled="true"]{opacity:.6}
+.pk-box>small,.pk-box>.err{display:block;margin-top:6px}
+.pk-box>.btn{margin-top:6px}
+
+/* search: shortcuts to shop features (help, track, account…) */
+.ac-go .ac-gi{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:var(--g50);color:var(--g);flex:none}
+.ac-go>.ic:last-child{color:var(--mut);flex:none}
+.ac-sep{padding:8px 8px 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);border-top:1px solid var(--line,#e5e7eb);margin-top:4px}
+.ac-quick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 12px}

@@ -72,13 +72,35 @@
     if (i < 0) return esc(name);
     return esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + tok.length)) + '</mark>' + esc(name.slice(i + tok.length));
   }
+  /* the search bar also finds the shop's own features: "help", "damaged", "track", "password", "pincode"…
+     [action, icon, title, subtitle, keywords (English, Hindi, Marathi)] */
+  const QUICK = [
+    ['help-new', 'alert', 'Raise a complaint', 'Damaged, expired, wrong, missing or poor-quality items', 'complaint complain problem issue damaged broken leaking expired expiry wrong missing quality rotten stale spoiled refund replace replacement return exchange bill billing overcharged shikayat kharab galat kharaab'],
+    ['help', 'help', 'Help & complaints', 'See your complaints and the shop’s replies', 'help support complaint complaints contact problem query madad sahayata shikayat customer care'],
+    ['open-track', 'truck', 'Track my order', 'See where your delivery is', 'track tracking order orders delivery status where kahan parcel shipment'],
+    ['acct', 'user', 'My account', 'Profile, saved address, orders and password', 'account profile login log sign signin signup register password address logout my me khata'],
+    ['open-cart', 'cart', 'My cart', 'Review items and check out', 'cart basket bag checkout pay payment jhola thaila'],
+    ['loc', 'pin', 'Change delivery pincode', 'Check delivery time and charges for your area', 'pincode pin location area deliver delivery charge charges zone city pata'],
+    ['call-shop', 'phone', 'Call the shop', 'Talk to us directly', 'call phone contact number mobile whatsapp talk baat']
+  ];
+  function quickHits(term) {
+    const toks = norm(term).split(/\s+/).filter(t => t.length >= 3);
+    if (!toks.length) return [];
+    return QUICK.filter(x => {
+      const kws = (x[2] + ' ' + x[4]).toLowerCase().split(/\s+/);
+      return toks.some(t => kws.some(k => k === t || (t.length >= 4 && k.startsWith(t)) || (t.length >= 5 && t.startsWith(k) && k.length >= 4)));
+    }).slice(0, 3);
+  }
   function renderAC(keepIdx) {
     const ac = $('#ac'), q = $('#q'); if (!ac || !q) return;
     const term = q.value.trim();
     if (!term) { closeAC(); return; }
-    const hits = AD.db.products().filter(p => match(p, term)).slice(0, 7);
+    const quick = quickHits(term), nq = quick.length;
+    const hits = AD.db.products().filter(p => match(p, term)).slice(0, nq ? 5 : 7);
     if (!keepIdx) S.acIdx = -1;
-    ac.innerHTML = hits.length ? hits.map((p, i) => {
+    const qHtml = quick.map((x, i) => '<div class="ac-item ac-go ' + (i === S.acIdx ? 'on' : '') + '" role="option" id="aco-' + i + '" data-act="ac-go" data-go="' + x[0] + '">' +
+      '<span class="ac-gi">' + ic(x[1], 20) + '</span><div class="ac-t"><b>' + esc(x[2]) + '</b><small>' + esc(x[3]) + '</small></div>' + ic('arrowRight', 16) + '</div>').join('');
+    ac.innerHTML = qHtml + (hits.length ? (nq ? '<div class="ac-sep">Products</div>' : '') + hits.map((p, j) => { const i = j + nq;
       const vi = selVi(p), qn = cartQty(p.id, vi);
       return '<div class="ac-item ' + (i === S.acIdx ? 'on' : '') + '" role="option" id="aco-' + i + '" data-act="ac-pick" data-id="' + p.id + '">' + AD.img(p) +
         '<div class="ac-t"><b>' + highlight(p.name, term) + '</b><small>' + esc(AD.vOf(p, vi).l) + ' · ' + esc((AD.catById(p.cat) || {}).short || '') + '</small></div>' +
@@ -86,7 +108,7 @@
         (p.stock <= 0 ? '<small class="stock out">Sold out</small>' :
           '<button type="button" class="add sm" data-act="ac-add" data-id="' + p.id + '" data-vi="' + vi + '">' + (qn ? qn + ' in cart' : 'ADD') + '</button>') +
         '</div></div>';
-    }).join('') : '<div class="ac-empty">No products found for “' + esc(term) + '”. Try “dal”, “atta” or “pyaz”.</div>';
+    }).join('') : nq ? '' : '<div class="ac-empty">No products found for “' + esc(term) + '”. Try “dal”, “atta” or “pyaz”, or “help”, “track” or “account”.</div>');
     ac.hidden = false;
     q.setAttribute('aria-expanded', 'true');
   }
@@ -101,9 +123,17 @@
       if (S.acIdx >= 0) { items[S.acIdx].scrollIntoView({ block: 'nearest' }); $('#q').setAttribute('aria-activedescendant', 'aco-' + S.acIdx); }
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (S.acIdx >= 0 && items[S.acIdx]) reveal(items[S.acIdx].dataset.id);
+      if (S.acIdx >= 0 && items[S.acIdx]) { const it = items[S.acIdx]; if (it.dataset.go) quickGo(it.dataset.go); else reveal(it.dataset.id); }
       else { closeAC(); renderGrid(); scrollToShop(); }
     } else if (e.key === 'Escape') { closeAC(); }
+  }
+  function quickGo(act) {
+    closeAC();
+    const q = $('#q'); if (q) { q.value = ''; q.blur(); }
+    if (S.q) { S.q = ''; renderGrid(); }
+    if (act === 'open-track' && AD.acct.me()) act = 'open-track-list';
+    if (act === 'call-shop') { location.href = 'tel:' + telOf(); return; }
+    const f = AD.actions[act]; if (f) f({ dataset: {} });
   }
   function reveal(pid) {
     closeAC();
@@ -194,7 +224,7 @@
       '<span class="logo-t"><b>' + AD.brand(s.shopName) + '</b><small>' + esc(s.tagline) + '</small></span></a>' +
       '<button type="button" class="loc" data-act="loc" aria-label="Delivery location: change pincode">' + locInner() + '</button>' +
       '<div class="search" role="search">' + ic('search', 18) +
-      '<input id="q" class="in" type="search" placeholder="Search “atta”, “toor dal”, “paneer”…" autocomplete="off" aria-label="Search products" aria-autocomplete="list" aria-controls="ac" aria-expanded="false" value="' + esc(S.q) + '" data-input="q-input">' +
+      '<input id="q" class="in" type="search" placeholder="Search “atta”, “paneer”, or “help”, “track order”…" autocomplete="off" aria-label="Search products, help, orders and account" aria-autocomplete="list" aria-controls="ac" aria-expanded="false" value="' + esc(S.q) + '" data-input="q-input">' +
       '<div class="ac" id="ac" role="listbox" hidden></div></div>' +
       '<button type="button" class="btn ghost hide-m trk-btn" data-act="open-track" aria-label="Track order">' + ic('truck', 18) + '<span class="bt">Track order</span><i class="trk-n" id="trk-n" hidden></i></button>' +
       '<span class="acct-w" id="acct-w">' + acctBtns() + '</span>' +
@@ -272,6 +302,16 @@
         '<span class="o-ic">' + ic(c.icon, 56) + '</span></button>';
     }).join('') + '</section>';
   }
+  /* home page: where customers raise a complaint about an order */
+  function helpSec(s) {
+    return '<section class="wrap hp-sec" id="help"><div class="hp-card" data-rv="help">' +
+      '<div class="hp-t"><span class="eyebrow">Help & complaints</span><h2>Something wrong with your order?</h2>' +
+      '<p>Damaged pack, expired food, a wrong or missing item? Tell us what happened, add a photo if you can, and ' + esc(s.shopName) + ' will get back to you.</p>' +
+      '<ul class="hp-chips">' + ['Damaged item', 'Expired food', 'Wrong item', 'Missing item', 'Not fresh'].map(x => '<li>' + ic('alert', 14) + ' ' + esc(x) + '</li>').join('') + '</ul></div>' +
+      '<div class="hp-a"><button type="button" class="btn amber big" data-act="help-new">' + ic('chat', 18) + ' Raise a complaint</button>' +
+      '<button type="button" class="btn line big" data-act="help">My complaints</button>' +
+      '<a class="hp-call" href="tel:' + esc(telOf()) + '">' + ic('phone', 16) + ' Or call ' + esc(s.phone) + ' · ' + esc(s.hours) + '</a></div></div></section>';
+  }
   function why(s) {
     const items = [['zap', 'Delivery in ' + s.etaMins + ' minutes', 'Across ' + s.city + '. Rest of ' + s.state + ' in ' + s.stateEta + ', anywhere in India in ' + s.indiaEta + '.'],
       ['leaf', 'Fresh every morning', 'Vegetables and fruits bought at the mandi each day.'],
@@ -290,6 +330,7 @@
       '<p>Pay by UPI, cash or card at your doorstep. All prices include GST.</p></div>' +
       '<div><h4>Your account</h4><button type="button" class="flink" data-act="acct">' + (AD.acct.me() ? 'My account' : 'Log in / Create account') + '</button>' +
       '<button type="button" class="flink" data-act="open-track-list">My orders</button><button type="button" class="flink" data-act="open-track-list">Track an order</button>' +
+      '<button type="button" class="flink" data-act="help">Help & complaints</button>' +
       '<a class="flink" href="img/CREDITS.md" target="_blank" rel="noopener">Photo credits (Wikimedia Commons)</a></div>' +
       '</div><div class="wrap foot-b">© ' + new Date().getFullYear() + ' ' + esc(s.shopName) + ', ' + esc(s.city) + '. GSTIN ' + esc(s.gstin) + '.</div></footer>';
   }
@@ -308,7 +349,7 @@
     $('#app').innerHTML = ticker(s) + header(s) + '<main id="main">' + hero(s) + stats(s) + offers() + catTiles() +
       '<section class="wrap shop" id="shop"><div class="sec-t"><span class="eyebrow">Today’s market</span><h2>Fresh picks at live prices</h2></div>' +
       '<div class="cats scroll" id="cats" role="tablist" aria-label="Categories"></div><div id="tools"></div><div id="grid" aria-live="polite"></div></section>' +
-      steps(s) + why(s) + '</main>' + footer(s) + bnav() + '<button type="button" class="fcart" id="fcart" data-act="open-cart" hidden></button>' +
+      steps(s) + why(s) + helpSec(s) + '</main>' + footer(s) + bnav() + '<button type="button" class="fcart" id="fcart" data-act="open-cart" hidden></button>' +
       '<button type="button" class="totop" id="totop" data-act="to-top" aria-label="Back to top"><svg class="ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" pathLength="1"/></svg>' + ic('arrowRight', 20) + '</button>';
     renderPills(); renderTools(); renderGrid(); updateCartUI();
   }
@@ -337,7 +378,9 @@
     const catName = S.cat === 'all' ? 'All products' : AD.catById(S.cat).name;
     if (res) res.innerHTML = '<b>' + esc(catName) + '</b><span>' + list.length + ' item' + (list.length === 1 ? '' : 's') + (S.q.trim() ? ' for “' + esc(S.q.trim()) + '”' : '') + '</span>';
     if (!list.length) {
-      el.innerHTML = '<div class="empty">' + ic('search', 36) + '<h3>No products match</h3><p>Try another word. Hindi and Marathi names like “pyaz”, “chawal” or “tup” work too.</p><button type="button" class="btn" data-act="reset-filters">Clear search & filters</button></div>';
+      const qk = quickHits(S.q);
+      el.innerHTML = '<div class="empty">' + ic('search', 36) + (qk.length ? '<h3>Looking for one of these?</h3><p>No products match “' + esc(S.q.trim()) + '”, but these might help.</p>' : '<h3>No products match</h3><p>Try another word. Hindi and Marathi names like “pyaz”, “chawal” or “tup” work too.</p>') +
+        (qk.length ? '<div class="ac-quick">' + qk.map(x => '<button type="button" class="btn ghost" data-act="ac-go" data-go="' + x[0] + '">' + ic(x[1], 18) + ' ' + esc(x[2]) + '</button>').join('') + '</div>' : '') + '<button type="button" class="btn" data-act="reset-filters">Clear search & filters</button></div>';
       return;
     }
     if (S.sort === 'featured') {
@@ -376,7 +419,7 @@
     S.drawer = kind;
     if (kind === 'cart' && S.step === 'done') S.step = 'cart';
     const root = $('#drawer-root');
-    root.innerHTML = '<div class="ovl" data-act="close-drawer"></div><aside class="drawer ' + (kind === 'cats' ? 'left' : '') + '" id="drawer" role="dialog" aria-modal="true" aria-label="' + (kind === 'cart' ? 'Your cart' : kind === 'track' ? 'Track your order' : kind === 'account' ? 'My account' : 'Categories') + '"></aside>';
+    root.innerHTML = '<div class="ovl" data-act="close-drawer"></div><aside class="drawer ' + (kind === 'cats' ? 'left' : '') + '" id="drawer" role="dialog" aria-modal="true" aria-label="' + (kind === 'cart' ? 'Your cart' : kind === 'track' ? 'Track your order' : kind === 'account' ? 'My account' : kind === 'help' ? 'Help and complaints' : 'Categories') + '"></aside>';
     renderDrawer();
     /* slide the drawer's contents in once, on open (not on every redraw) */
     $('#drawer').classList.add('intro');
@@ -475,6 +518,7 @@
         const pr = AD.db.getProduct(l.pid) || { name: l.name, cat: '', sku: l.sku, img: '' };
         return '<div class="tk-it">' + AD.img(pr) + '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + l.qty + '</small></span><b>' + inr(l.price * l.qty) + '</b></div>';
       }).join('') + '</div><div class="r grand"><span>Total</span><span>' + inr(o.t.total) + '</span></div></div>' +
+      (o.status === 'Cancelled' ? '' : '<button type="button" class="ac-row" data-act="help-new" data-no="' + esc(o.no) + '"><span class="ac-ri amb">' + ic('alert', 20) + '</span><span><b>Problem with this order?</b><small>Report damaged, expired, wrong or missing items</small></span>' + ic('arrowRight', 18) + '</button>') +
       '<div class="box tk-addr">' + ic('pin', 18) + '<div><b>Delivering to ' + esc(o.customer.name) + '</b><small>' + esc(o.customer.address) + '</small><small>' + esc(o.customer.phone) + ' · ' + esc(AD.invoice.modeName(o.payment.mode)) + ' on delivery</small></div></div>' +
       '</div><div class="dr-f row2"><button type="button" class="btn ghost" data-act="print-order" data-no="' + esc(o.no) + '">' + ic('printer', 18) + ' Receipt</button>' +
       '<a class="btn" href="tel:' + esc(String(cfg().phone).replace(/[^\d+]/g, '')) + '">' + ic('phone', 18) + ' Call shop</a></div>';
@@ -599,6 +643,7 @@
     const next = S.afterAuth; S.afterAuth = null;
     if (next === 'checkout') { S.step = 'checkout'; openDrawer('cart'); setTimeout(() => { const f = $('#co-pin'); if (f && !f.value) f.focus(); }, 60); }
     else if (next === 'orders') { S.trackNo = null; openDrawer('track'); }
+    else if (next === 'help' || next === 'help-new') openHelp(next === 'help-new' ? 'new' : 'list');
     else if (S.drawer) renderDrawer();
   }
   function needLogin(next, why) { S.afterAuth = next; authModal('login', why); }
@@ -614,6 +659,7 @@
       '<small class="ac-since">Member since ' + esc(new Date(me.created).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })) + '</small></div></div>' +
       '<div class="ac-stats"><div><b>' + mine.length + '</b><small>Orders</small></div><div><b>' + live + '</b><small>On the way</small></div><div><b>' + inr(spent) + '</b><small>Spent</small></div></div>' +
       '<button type="button" class="ac-row" data-act="open-track-list"><span class="ac-ri">' + ic('package', 20) + '</span><span><b>My orders</b><small>Track deliveries and see receipts</small></span>' + ic('arrowRight', 18) + '</button>' +
+      '<button type="button" class="ac-row" data-act="help"><span class="ac-ri">' + ic('help', 20) + '</span><span><b>Help & complaints</b><small>Damaged, expired, wrong or missing items</small></span>' + ic('arrowRight', 18) + '</button>' +
       '<div class="box"><h3>' + ic('pin', 18) + ' Saved delivery address</h3>' + (a && a.address ? '<p class="ac-addr">' + esc([a.address, a.area, a.city, a.state].filter(Boolean).join(', ')) + ' – ' + esc(a.pin || '') + '</p><small class="mut">Filled in for you at checkout. It updates each time you order.</small>'
         : '<p class="mut sm">Your address is saved automatically when you place your first order.</p>') + '</div>' +
       '<form class="box form" data-submit="acct-save" novalidate><h3>Profile</h3>' +
@@ -626,6 +672,144 @@
       '<div class="err" id="pp-err" role="alert"></div><button type="submit" class="btn ghost">' + ic('lock', 18) + ' Change password</button></form>' +
       '</div><div class="dr-f"><button type="button" class="btn ghost block danger-t" data-act="cust-logout">' + ic('logout', 18) + ' Log out</button></div>';
   }
+  /* ---------------- help & complaints (customer side) ----------------
+     A complaint is always about one of the customer's own orders. Admin → Complaints shows it to the shop. */
+  const CMP_TYPES = [            /* [label, hint, needs the affected items] */
+    ['Damaged item', 'Broken, leaking or crushed pack', true],
+    ['Expired or near expiry', 'Past its date, or about to expire', true],
+    ['Wrong item sent', 'Not what I ordered', true],
+    ['Item missing', 'Paid for but not in the bag', true],
+    ['Poor quality / not fresh', 'Stale, rotten or spoiled', true],
+    ['Late delivery', 'Came much later than promised', false],
+    ['Billing problem', 'Charged wrongly or too much', false],
+    ['Something else', 'Any other problem', false]
+  ];
+  const CMP_WANT = [['Refund', 'wallet'], ['Replacement', 'refresh'], ['Just letting you know', 'chat']];
+  const CMP_ST = { Open: 'Received', 'In progress': 'Being looked into', Resolved: 'Resolved' };
+  /* complaint types where the shop can send a delivery boy to replace and collect (same list in admin.js) */
+  const PICKUP_TYPES = ['Damaged item', 'Expired or near expiry', 'Wrong item sent', 'Poor quality / not fresh', 'Billing problem'];
+  function pickupBox(c) {
+    const p = c.pickup; if (!p || p.status === 'Cancelled') return '';
+    const bill = !(p.items || []).length, boy = p.boy || {}, tel = String(boy.phone || '').replace(/[^\d+]/g, '');
+    const what = bill ? 'a corrected bill' : 'fresh ' + (p.items || []).map(i => i.name + ' × ' + i.qty).join(', ');
+    const take = bill ? 'the old bill' : 'the ' + (c.type === 'Wrong item sent' ? 'wrong' : c.type === 'Billing problem' ? 'old' : 'bad') + ' item' + (p.items.length > 1 ? 's' : '');
+    const head = p.status === 'Done' ? 'Replaced and picked up' : p.status === 'Out' ? 'Delivery boy is on the way' : 'Delivery boy assigned';
+    const txt = p.status === 'Done' ? esc(boy.name || 'Our delivery boy') + ' brought ' + esc(what) + ' and collected ' + esc(take) + ' on ' + esc(AD.fmtDT(p.doneAt)) + '.'
+      : '<b>' + esc(boy.name || '') + '</b> will ' + (p.status === 'Out' ? 'reach you soon' : 'come ' + esc(p.when || 'soon')) + ' with ' + esc(what) + ' and collect ' + esc(take) + '. Please keep ' + (bill ? 'the bill' : 'the item' + (p.items.length > 1 ? 's' : '')) + ' ready.';
+    return '<div class="cp-pk pk-' + esc(p.status) + '">' + ic(p.status === 'Done' ? 'checkCircle' : 'truck', 18) + '<div><b>' + head + '</b><p>' + txt + '</p>' +
+      (p.note && p.status !== 'Done' ? '<small class="mut">' + esc(p.note) + '</small>' : '') +
+      (tel && p.status !== 'Done' ? '<a class="btn ghost sm" href="tel:' + esc(tel) + '">' + ic('phone', 14) + ' Call ' + esc(boy.name || 'delivery boy') + '</a>' : '') + '</div></div>';
+  }
+  function telOf() { return String(cfg().phone || '').replace(/[^\d+]/g, ''); }
+  function waOf() { let d = String(cfg().phone || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d.length >= 11 && d.length <= 13 ? 'https://wa.me/' + d : ''; }
+  function myComplaints() {
+    const me = AD.acct.me(); if (!me) return [];
+    return AD.db.complaints().filter(c => c.customer && (c.customer.account === me.mobile || phone10(c.customer.phone) === me.mobile));
+  }
+  const cmpOrders = () => myOrders().filter(o => o.status !== 'Cancelled');
+  function contactBox(s) {
+    const wa = waOf();
+    return '<div class="box hp-contact"><h3>' + ic('phone', 18) + ' Talk to the shop</h3><p class="mut sm"><b>' + esc(s.phone) + '</b> · open ' + esc(s.hours) + '. For something urgent, calling is quickest.</p>' +
+      '<div class="' + (wa ? 'row2' : '') + '"><a class="btn ghost block" href="tel:' + esc(telOf()) + '">' + ic('phone', 18) + ' Call shop</a>' +
+      (wa ? '<a class="btn ghost block" href="' + esc(wa) + '" target="_blank" rel="noopener">' + ic('chat', 18) + ' WhatsApp</a>' : '') + '</div></div>';
+  }
+  function cmpCard(c) {
+    const st = c.status || 'Open', items = c.items || [];
+    return '<article class="cp-card st-' + esc(st.replace(/\s+/g, '')) + '"><div class="cp-h"><b>' + esc(c.no) + '</b><span class="pill cp-' + esc(st.replace(/\s+/g, '')) + '">' + esc(CMP_ST[st] || st) + '</span></div>' +
+      '<small class="mut">' + esc(c.type) + ' · order ' + esc(c.orderNo) + ' · ' + esc(AD.fmtDT(c.date)) + '</small>' +
+      (items.length ? '<small class="cp-its">' + ic('package', 12) + ' ' + esc(items.map(i => i.name).join(', ')) + '</small>' : '') +
+      '<p class="cp-msg">' + esc(c.msg) + '</p>' +
+      (c.want ? '<small class="mut">You asked for: <b>' + esc(c.want) + '</b></small>' : '') +
+      pickupBox(c) +
+      (c.reply ? '<div class="cp-reply">' + ic('store', 16) + '<div><b>Reply from ' + esc(cfg().shopName) + '</b><p>' + esc(c.reply) + '</p></div></div>'
+        : st === 'Resolved' ? '' : '<small class="mut cp-wait">' + ic('clock', 12) + ' The shop will reply here, or call you on ' + esc((c.customer || {}).phone || '') + '.</small>') +
+      '</article>';
+  }
+  function helpList(d) {
+    const me = AD.acct.me(), s = cfg(), mine = myComplaints(), ords = cmpOrders();
+    d.innerHTML = '<div class="dr-h"><h2>Help & complaints</h2>' + closeBtn + '</div><div class="dr-b">' +
+      (S.helpDone ? '<div class="box cp-done" role="status">' + ic('checkCircle', 26) + '<div><b>Complaint ' + esc(S.helpDone) + ' sent</b><small>Thank you for telling us. The shop will look into it and reply here.</small></div></div>' : '') +
+      (!me ? '<div class="box empty-c">' + ic('user', 44) + '<h3>Log in to raise a complaint</h3><p>Complaints are linked to your orders, so the shop can see exactly what you received.</p><button type="button" class="btn" data-act="help-login">' + ic('lock', 18) + ' Log in / Create account</button></div>'
+        : '<div class="box hp-new"><h3>' + ic('alert', 18) + ' Problem with an order?</h3><p class="mut sm">Damaged or expired items, or something wrong or missing: tell us what happened.</p>' +
+          (ords.length ? '<button type="button" class="btn block big" data-act="help-new">' + ic('plus', 18) + ' Raise a complaint</button>'
+            : '<p class="sm">You haven’t placed an order from this account yet. A complaint is raised about an order, so call the shop for anything else.</p>') + '</div>' +
+          (mine.length ? '<h3 class="cp-lt">My complaints</h3>' + mine.map(cmpCard).join('') : '')) +
+      contactBox(s) + '</div>';
+  }
+  function cmpItems(o) {
+    return o.lines.map((l, i) => {
+      const pr = AD.db.getProduct(l.pid) || { name: l.name, cat: '', sku: l.sku, img: '' };
+      return '<label class="cp-it"><input type="checkbox" name="cp-it" value="' + i + '"' + (o.lines.length === 1 ? ' checked' : '') + '>' + AD.img(pr) +
+        '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + l.qty + '</small></span></label>';
+    }).join('');
+  }
+  function helpForm(d) {
+    const ords = cmpOrders();
+    if (!AD.acct.me() || !ords.length) { S.help = 'list'; helpList(d); return; }
+    const o = ords.find(x => x.no === S.helpOrder) || ords[0]; S.helpOrder = o.no;
+    S.cpPhoto = '';
+    d.innerHTML = '<div class="dr-h"><button type="button" class="icon-btn" data-act="help" aria-label="Back to help">' + ic('arrowLeft') + '</button><h2>Raise a complaint</h2>' + closeBtn + '</div>' +
+      '<form class="dr-b form" id="cp-form" data-submit="help-send" novalidate>' +
+      '<label class="f">Which order?<select class="in" id="cp-order" data-change="cp-order">' + ords.map(x =>
+        '<option value="' + esc(x.no) + '"' + (x.no === o.no ? ' selected' : '') + '>' + esc(x.no + ' · ' + AD.fmtDate(x.date) + ' · ' + inr(x.t.total) + ' · ' + x.status) + '</option>').join('') + '</select></label>' +
+      '<fieldset class="box cp-fs" id="cp-type-fs"><legend>What went wrong?</legend><div class="cp-types">' + CMP_TYPES.map((t, i) =>
+        '<label class="cp-type"><input type="radio" name="cp-type" value="' + i + '" data-change="cp-type"><span><b>' + esc(t[0]) + '</b><small>' + esc(t[1]) + '</small></span></label>').join('') + '</div></fieldset>' +
+      '<p class="cp-pk-note" id="cp-pk-note" hidden>' + ic('truck', 16) + '<span>Please keep the item and the bill. The shop can send a delivery boy to bring a replacement and collect it.</span></p>' +
+      '<fieldset class="box cp-fs" id="cp-items-fs"><legend>Which items? <small id="cp-items-h">Tick every item with the problem</small></legend><div class="cp-items" id="cp-items">' + cmpItems(o) + '</div></fieldset>' +
+      '<fieldset class="box cp-fs"><legend>What would you like? <small>(optional)</small></legend><div class="cp-want">' + CMP_WANT.map(w =>
+        '<label><input type="radio" name="cp-want" value="' + esc(w[0]) + '">' + ic(w[1], 16) + ' ' + esc(w[0]) + '</label>').join('') + '</div></fieldset>' +
+      '<label class="f">Tell us what happened<textarea class="in" id="cp-msg" maxlength="2000" rows="4" placeholder="e.g. The milk packet was leaking, and the paneer had expired on 10 Dec."></textarea></label>' +
+      '<div class="cp-photo"><img id="cp-prev" alt="Your photo" hidden><div class="cp-ph-a"><label class="btn ghost file">' + ic('image', 18) + ' <span id="cp-ph-t">Add a photo</span>' +
+      '<input type="file" accept="image/*" data-change="cp-photo" aria-label="Add a photo of the problem"></label>' +
+      '<button type="button" class="link danger-t" id="cp-ph-x" data-act="cp-photo-x" hidden>Remove photo</button></div>' +
+      '<small class="mut">Optional. A photo of the damage or the expiry date helps the shop sort it out faster.</small></div>' +
+      '<div class="err" id="cp-err" role="alert"></div></form>' +
+      '<div class="dr-f"><button type="submit" form="cp-form" class="btn block big" id="cp-go">' + ic('chat', 18) + ' Send complaint</button></div>';
+  }
+  function openHelp(step, no) {
+    S.help = step || 'list'; S.helpDone = null;
+    if (no) S.helpOrder = no;
+    if (S.help === 'new' && !AD.acct.me()) { needLogin('help-new', 'Log in to raise a complaint about your order.'); return; }
+    if (S.drawer === 'help') renderDrawer(); else openDrawer('help');
+  }
+  let cpBusy = false;
+  async function sendComplaint() {
+    if (cpBusy) return;
+    const me = AD.acct.me();
+    if (!me) { needLogin('help-new', 'Please log in again to send your complaint.'); return; }
+    const err = $('#cp-err'), o = AD.db.getOrder($('#cp-order').value);
+    const ti = $('input[name="cp-type"]:checked'), wi = $('input[name="cp-want"]:checked'), t = ti ? CMP_TYPES[+ti.value] : null;
+    const items = $$('input[name="cp-it"]:checked').map(x => o && o.lines[+x.value]).filter(Boolean).map(l => ({ pid: l.pid, name: l.name, label: l.label, qty: l.qty, vi: l.vi }));
+    const msg = $('#cp-msg').value.trim();
+    const errs = [];
+    if (!o) errs.push('choose the order');
+    if (!t) errs.push('choose what went wrong');
+    if (t && t[2] && !items.length) errs.push('tick the items that had the problem');
+    if (msg.length < 10) errs.push('tell us what happened in a few words');
+    $('#cp-msg').setAttribute('aria-invalid', msg.length < 10 ? 'true' : 'false');
+    if (errs.length) { err.textContent = 'Please ' + errs.join(', ') + '.'; (!t ? $('#cp-type-fs') : t[2] && !items.length ? $('#cp-items-fs') : $('#cp-msg')).scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); return; }
+    const c = { orderNo: o.no, type: t[0], want: wi ? wi.value : '', items, msg, photo: S.cpPhoto || '' };
+    const go = $('#cp-go'), was = go.innerHTML;
+    cpBusy = true; go.disabled = true; go.textContent = 'Sending…'; err.textContent = '';
+    try {
+      let saved;
+      if (AD.cloud.on) saved = await AD.cloud.raiseComplaint(c, o);
+      else {
+        saved = Object.assign(c, {
+          no: AD.db.nextNo('CMP'), id: AD.uid(), date: new Date().toISOString(),
+          customer: { name: o.customer.name, phone: o.customer.phone, account: me.mobile },
+          status: 'Open', reply: '', history: [{ s: 'Open', at: Date.now() }]
+        });
+        AD.db.addComplaint(saved);
+      }
+      S.cpPhoto = ''; S.help = 'list'; S.helpDone = saved.no;
+      renderDrawer();
+      AD.ui.toast('Complaint ' + saved.no + ' sent to the shop');
+    } catch (e) {
+      go.disabled = false; go.innerHTML = was; err.textContent = e.message || 'Could not send the complaint. Please try again.';
+    } finally { cpBusy = false; }
+  }
+
   function billBox(tt, s) {
     const t = tt.t;
     const r = (a, b, cls) => '<div class="r ' + (cls || '') + '"><span>' + a + '</span><span>' + b + '</span></div>';
@@ -645,6 +829,7 @@
     const s = cfg();
     if (S.drawer === 'track') { renderTrack(d); return; }
     if (S.drawer === 'account') { accountDrawer(d); return; }
+    if (S.drawer === 'help') { if (S.help === 'new') helpForm(d); else helpList(d); return; }
     if (S.step === 'checkout' && !AD.acct.me()) S.step = 'cart';      /* logged out (e.g. in another tab): back to the cart */
     if (S.drawer === 'cats') {
       const ps = AD.db.products();
@@ -968,7 +1153,8 @@
   function refresh() {
     if (!$('#grid')) return;
     renderGrid(); refreshLive(); refreshAcctUI();
-    if (S.drawer && S.step !== 'checkout') renderDrawer();
+    /* don't redraw a form the customer is filling in (checkout, or a complaint) */
+    if (S.drawer && S.step !== 'checkout' && !(S.drawer === 'help' && S.help === 'new')) renderDrawer();
   }
 
   /* ---------------- actions ---------------- */
@@ -986,6 +1172,7 @@
     'inc': el => changeQty(el.dataset.id, +el.dataset.vi, 1),
     'dec': el => changeQty(el.dataset.id, +el.dataset.vi, -1),
     'ac-pick': el => reveal(el.dataset.id),
+    'ac-go': el => quickGo(el.dataset.go),
     'ac-add': el => { changeQty(el.dataset.id, +el.dataset.vi, 1); },
     'reset-filters': () => { S.q = ''; S.cat = 'all'; S.inStock = false; S.maxPrice = 0; S.sort = 'featured'; const q = $('#q'); if (q) q.value = ''; renderPills(); renderTools(); renderGrid(); },
     'to-checkout': () => {
@@ -1019,6 +1206,37 @@
       try { await AD.acct.changePassword($('#pp-cur').value, $('#pp-new').value); AD.ui.toast('Password changed'); renderDrawer(); }
       catch (e) { err.textContent = e.message; }
     },
+    /* help & complaints */
+    'help': () => openHelp('list'),
+    'help-new': el => openHelp('new', el && el.dataset.no),
+    'help-login': () => needLogin('help', 'Log in to raise a complaint or see the shop’s replies.'),
+    'help-send': () => { sendComplaint(); },
+    'cp-order': el => {
+      const o = AD.db.getOrder(el.value); if (!o) return;
+      S.helpOrder = o.no; $('#cp-items').innerHTML = cmpItems(o);
+    },
+    'cp-type': el => {
+      const t = CMP_TYPES[+el.value]; if (!t) return;
+      $('#cp-items-h').textContent = t[2] ? 'Tick every item with the problem' : 'Optional';
+      const nt = $('#cp-pk-note');
+      if (nt) {
+        nt.hidden = !PICKUP_TYPES.includes(t[0]);
+        nt.querySelector('span').textContent = t[0] === 'Billing problem' ? 'Please keep your bill. The shop can send a delivery boy with a corrected bill and collect the old one.'
+          : 'Please keep the item' + (t[0] === 'Wrong item sent' ? ' you received' : '') + ' and the bill. The shop can send a delivery boy to bring a replacement and collect it.';
+      }
+      $$('.cp-type').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+    },
+    'cp-photo': el => {
+      const f = el.files[0]; if (!f) return;
+      if (!/^image\//.test(f.type)) { AD.ui.toast('Please choose a photo (JPG or PNG)', 'warn'); el.value = ''; return; }
+      AD.resizeImage(f, 720).then(data => {
+        S.cpPhoto = data;
+        const im = $('#cp-prev'); if (!im) return;
+        im.src = data; im.hidden = false; $('#cp-ph-x').hidden = false; $('#cp-ph-t').textContent = 'Change photo';
+      }, () => AD.ui.toast('Could not read that photo. Try another one.', 'err'));
+      el.value = '';
+    },
+    'cp-photo-x': () => { S.cpPhoto = ''; const im = $('#cp-prev'); im.hidden = true; im.removeAttribute('src'); $('#cp-ph-x').hidden = true; $('#cp-ph-t').textContent = 'Add a photo'; },
     'trk-open': el => openTrack(el.dataset.no),
     'trk-list': () => { S.trackNo = null; renderDrawer(); },
     'trk-find': findOrder,

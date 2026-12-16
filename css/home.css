@@ -490,3 +490,68 @@ button.ro:hover{background:var(--g50)}
   .float.f2{display:none}
   .store .grid{gap:10px}
 }
+
+/* ---------- help & complaints ---------- */
+.hp-sec{margin-block:40px 8px}
+.hp-card{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center;padding:32px;border-radius:28px;color:#fff;
+  background:radial-gradient(120% 140% at 100% 0%,#22a04f 0%,rgba(34,160,79,0) 55%),linear-gradient(135deg,#052e16,#15803d);box-shadow:0 24px 48px -28px rgba(21,128,61,.9)}
+.hp-card .eyebrow{color:#bbf7d0}
+.hp-card h2{font-size:clamp(22px,2.8vw,32px);letter-spacing:-.03em;margin-top:6px}
+.hp-t p{margin:10px 0 0;color:#dcfce7;max-width:56ch}
+.hp-chips{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.hp-chips li{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px;font-weight:600}
+.hp-chips .ic{color:var(--amb)}
+.hp-a{display:grid;gap:10px}
+.hp-a .btn{width:100%}
+.hp-call{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#dcfce7;font-size:14px;font-weight:600;text-decoration:none;text-align:center}
+.hp-call:hover{color:#fff;text-decoration:underline}
+@media (max-width:760px){.hp-card{grid-template-columns:1fr;padding:24px;gap:20px}}
+.ac-ri.amb{background:var(--amb50);color:var(--amb7)}
+.cp-done{grid-template-columns:auto 1fr;align-items:center;background:var(--g50);border-color:var(--g200);color:var(--g)}
+.cp-done b{display:block;color:var(--ink)}
+.cp-done small{color:var(--ink2)}
+.cp-lt{font-size:16px;margin-top:4px}
+.cp-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:6px}
+.cp-card.st-Open{border-color:#fecaca}
+.cp-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cp-its{display:flex;gap:6px;align-items:flex-start;color:var(--ink2)}
+.cp-its .ic{margin-top:3px;flex:none}
+.cp-wait{display:flex;gap:6px;align-items:center}
+.cp-reply{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--g50);border:1px solid var(--g200);color:var(--g)}
+.cp-reply b{color:var(--ink);font-size:14px}
+.cp-reply p{margin:2px 0 0;color:var(--ink2);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hp-contact .row2 .btn{padding:0 10px}
+.cp-fs{border:1px solid var(--line)}
+.cp-fs legend small{font-weight:500;color:var(--mut);font-size:13px}
+.cp-types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cp-type{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;transition:border-color .15s,background .15s}
+.cp-type input,.cp-it input,.cp-want input{accent-color:var(--g);width:18px;height:18px;margin:2px 0 0;flex:none}
+.cp-type span{display:grid;line-height:1.25}
+.cp-type b{font-size:14px}
+.cp-type small{color:var(--mut);font-size:12px;margin-top:2px}
+.cp-type:has(input:checked),.cp-type.on{border-color:var(--g);background:var(--g50)}
+.cp-items{display:grid;gap:6px;max-height:260px;overflow:auto}
+.cp-it{display:grid;grid-template-columns:auto 40px 1fr;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;cursor:pointer;font-size:14px}
+.cp-it:has(input:checked){background:var(--g50)}
+.cp-it img{width:40px;height:40px;border-radius:8px;object-fit:cover;border:1px solid var(--line)}
+.cp-it small{display:block;color:var(--mut);font-size:12px}
+.cp-want{display:flex;flex-wrap:wrap;gap:8px}
+.cp-want label{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600;font-size:14px}
+.cp-want input{margin:0}
+.cp-want label:has(input:checked){border-color:var(--g);background:var(--g50);color:var(--g2)}
+.cp-photo{display:grid;gap:8px}
+.cp-photo img{width:120px;height:120px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.cp-ph-a{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+@media (max-width:420px){.cp-types{grid-template-columns:1fr}}
+/* phones: show only the round avatar, not the desktop "Hello, name" button as well */
+@media (max-width:900px){.sh .acct-btn.me.hide-m{display:none}}
+
+/* complaints: delivery boy replacement / pickup (customer view) */
+.cp-pk{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8}
+.cp-pk.pk-Done{background:var(--g50);border-color:var(--g200);color:var(--g)}
+.cp-pk b{color:var(--ink);font-size:14px}
+.cp-pk p{margin:2px 0 6px;color:var(--ink2);font-size:14px;overflow-wrap:anywhere}
+.cp-pk .btn{margin-top:4px}
+.cp-pk-note{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:12px;background:#eff6ff;color:#1d4ed8;font-size:14px}
+.cp-pk-note[hidden]{display:none}
+.cp-pk-note .ic{flex:none;margin-top:2px}

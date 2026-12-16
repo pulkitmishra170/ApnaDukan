@@ -4,9 +4,9 @@
 -- BEFORE RUNNING: in the SQL Editor, change owner@example.com on the last line to your own admin e-mail.
 -- (Change it there, not in this file: this file is uploaded with the website.)
 
--- 1. One table holds products, orders, invoices, settings and bill counters
+-- 1. One table holds products, orders, invoices, complaints, settings and bill counters
 create table if not exists public.ad_docs (
-  coll       text        not null,             -- products | orders | invoices | settings | counters
+  coll       text        not null,             -- products | orders | invoices | complaints | settings | counters
   id         text        not null,             -- product id, order / invoice number, 'settings', 'INV2026' …
   data       jsonb       not null,
   updated_at timestamptz not null default now(),
@@ -98,6 +98,62 @@ begin
   end loop;
 end $$;
 
+-- 7. Complaints: a shopper can complain only about an order placed from their own phone (checked with the
+--    order's private key). Name and mobile are copied from the order, so nobody can complain as someone else.
+create or replace function public.raise_complaint(c jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  y  text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY');
+  n  int;
+  no text;
+  o  jsonb;
+begin
+  if coalesce(length(c ->> 'key'), 0) < 20 then raise exception 'BAD_COMPLAINT: missing key'; end if;
+  if coalesce(length(trim(c ->> 'msg')), 0) < 10 then raise exception 'BAD_COMPLAINT: please describe the problem in a few words'; end if;
+  if length(c ->> 'msg') > 2000 then raise exception 'BAD_COMPLAINT: please keep the description under 2000 characters'; end if;
+  if coalesce(length(c ->> 'type'), 0) = 0 or length(c ->> 'type') > 60 then raise exception 'BAD_COMPLAINT: choose what went wrong'; end if;
+  if coalesce(length(c ->> 'photo'), 0) > 600000 then raise exception 'BAD_COMPLAINT: the photo is too large'; end if;
+  if coalesce(c ->> 'photo', '') <> '' and left(c ->> 'photo', 11) <> 'data:image/' then raise exception 'BAD_COMPLAINT: photo'; end if;
+  if jsonb_typeof(coalesce(c -> 'items', '[]')) is distinct from 'array' or jsonb_array_length(coalesce(c -> 'items', '[]')) > 100 then
+    raise exception 'BAD_COMPLAINT: items';
+  end if;
+
+  select data into o from ad_docs where coll = 'orders' and id = c ->> 'orderNo';
+  if o is null or coalesce(o ->> 'key', '') = '' or o ->> 'key' <> coalesce(c ->> 'orderKey', '') then
+    raise exception 'BAD_COMPLAINT: we could not find that order';
+  end if;
+  if (select count(*) from ad_docs where coll = 'complaints' and data ->> 'orderNo' = c ->> 'orderNo') >= 5 then
+    raise exception 'BAD_COMPLAINT: this order already has 5 complaints. Please call the shop';
+  end if;
+
+  insert into ad_docs (coll, id, data) values ('counters', 'CMP' || y, '0') on conflict do nothing;
+  update ad_docs set data = to_jsonb((data #>> '{}')::int + 1), updated_at = now()
+    where coll = 'counters' and id = 'CMP' || y
+    returning (data #>> '{}')::int into n;
+  no := 'CMP-' || y || '-' || lpad(n::text, 4, '0');
+
+  c := jsonb_build_object(
+    'no', no, 'key', c ->> 'key', 'orderNo', c ->> 'orderNo', 'type', c ->> 'type', 'want', coalesce(c ->> 'want', ''),
+    'items', coalesce(c -> 'items', '[]'), 'msg', trim(c ->> 'msg'), 'photo', coalesce(c ->> 'photo', ''),
+    'customer', jsonb_build_object('name', o #>> '{customer,name}', 'phone', o #>> '{customer,phone}', 'account', o #>> '{customer,account}'),
+    'status', 'Open', 'reply', '',
+    'date', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'history', jsonb_build_array(jsonb_build_object('s', 'Open', 'at', (extract(epoch from now()) * 1000)::bigint)));
+  insert into ad_docs (coll, id, data) values ('complaints', no, c);
+  return c;
+end $$;
+
+-- 8. A shopper reads back only their own complaints (and the shop's reply), using the key saved on their phone
+create or replace function public.my_complaints(keys text[]) returns setof jsonb
+language sql stable security definer set search_path = public as $$
+  select data from ad_docs where coll = 'complaints' and data ->> 'key' = any (keys[1:20]) order by id desc;
+$$;
+
+revoke all on function public.raise_complaint(jsonb)   from public;
+revoke all on function public.my_complaints(text[])    from public;
+grant execute on function public.raise_complaint(jsonb)   to anon, authenticated;
+grant execute on function public.my_complaints(text[])    to anon, authenticated;
+
 revoke all on function public.place_order(jsonb)       from public;
 revoke all on function public.my_orders(text[])        from public;
 revoke all on function public.adjust_stock(jsonb, int) from public;
@@ -107,10 +163,10 @@ grant execute on function public.my_orders(text[])        to anon, authenticated
 grant execute on function public.adjust_stock(jsonb, int) to authenticated;
 grant execute on function public.is_admin()               to anon, authenticated;
 
--- 7. Live updates: every open screen hears about new orders, stock and price changes
+-- 9. Live updates: every open screen hears about new orders, stock and price changes
 do $$ begin
   alter publication supabase_realtime add table public.ad_docs;
 exception when duplicate_object then null; end $$;
 
--- 8. YOUR ADMIN E-MAIL: change it, and use the same e-mail when you create the user in Authentication → Users
+-- 10. YOUR ADMIN E-MAIL: change it, and use the same e-mail when you create the user in Authentication → Users
 insert into public.ad_admins (email) values ('owner@example.com') on conflict do nothing;

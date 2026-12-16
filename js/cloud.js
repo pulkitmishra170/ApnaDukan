@@ -11,7 +11,7 @@
   if (!on) return;
 
   const db = AD.db, T = 'ad_docs';
-  const SHARED = { products: 1, orders: 1, invoices: 1, settings: 1, counters: 1 };
+  const SHARED = { products: 1, orders: 1, invoices: 1, complaints: 1, settings: 1, counters: 1 };
   let sb = null, admin = null, chan = null, snap = {}, ready = false, tmr = 0;
 
   /* key order differs between JS and Postgres jsonb, so compare with sorted keys */
@@ -78,6 +78,12 @@
     const r = await sb.rpc('my_orders', { keys });
     return r.error ? (db.get('orders', []) || []) : byDate(r.data || []);
   }
+  async function loadMyComplaints() {
+    const keys = db.get('myComplaintKeys', []);
+    if (!keys.length) return [];
+    const r = await sb.rpc('my_complaints', { keys });
+    return r.error ? (db.get('complaints', []) || []) : byDate(r.data || []);
+  }
   async function fetchAll() {
     const rows = [];
     for (let from = 0; ; from += 1000) {
@@ -87,10 +93,10 @@
       if (r.data.length < 1000) break;
     }
     snap = {};
-    ['products', 'orders', 'invoices'].forEach(k => db.put(k, []));
+    ['products', 'orders', 'invoices', 'complaints'].forEach(k => db.put(k, []));
     db.put('counters', {}); db.put('settings', Object.assign({}, AD.DEFAULT_SETTINGS));
     rows.forEach(r => { if (SHARED[r.coll]) apply(r.coll, r.id, r.data, false); });
-    if (!admin) db.put('orders', await loadMine());   // a customer sees only their own orders
+    if (!admin) { db.put('orders', await loadMine()); db.put('complaints', await loadMyComplaints()); }   // a customer sees only their own orders and complaints
   }
 
   function later() {
@@ -114,15 +120,24 @@
       if (del ? !(key in snap) : snap[key] === canon(data)) return;   // our own save coming back
       const fresh = !del && !(key in snap);
       apply(row.coll, row.id, data, del);
+      if (admin && fresh && row.coll === 'complaints') AD.ui.toast('New complaint ' + row.id + ' from ' + ((data.customer || {}).name || 'a customer') + ': ' + (data.type || 'order problem'), 'warn');
       if (admin && fresh && row.coll === 'orders') AD.ui.toast('New order ' + row.id + ' from ' + ((data.customer || {}).name || 'a customer') + ' · ' + AD.inr((data.t || {}).total || 0));
       later();
     }).subscribe();
   }
-  /* customers: refresh the status of their own orders now and then */
+  /* customers: refresh the status of their own orders and complaints now and then */
   async function poll() {
-    if (admin || document.hidden || !db.get('myOrderKeys', []).length) return;
-    const l = await loadMine();
-    if (canon(l) !== canon(db.get('orders', []))) { db.put('orders', l); later(); }
+    if (admin || document.hidden) return;
+    let changed = false;
+    if (db.get('myOrderKeys', []).length) {
+      const l = await loadMine();
+      if (canon(l) !== canon(db.get('orders', []))) { db.put('orders', l); changed = true; }
+    }
+    if (db.get('myComplaintKeys', []).length) {
+      const c = await loadMyComplaints();
+      if (canon(c) !== canon(db.get('complaints', []))) { db.put('complaints', c); changed = true; }
+    }
+    if (changed) later();
   }
 
   async function isAdmin() { const r = await sb.rpc('is_admin'); return !r.error && r.data === true; }
@@ -153,7 +168,7 @@
       if (admin) sb.rpc('adjust_stock', { lines, sign }).then(r => fail(r, 'update stock'));   // done in the database, so two counters never clash
     };
     db.resetAll = function () {
-      db.set('products', clone(AD.SEED_PRODUCTS)); db.set('orders', []); db.set('invoices', []); db.set('counters', {});
+      db.set('products', clone(AD.SEED_PRODUCTS)); db.set('orders', []); db.set('invoices', []); db.set('complaints', []); db.set('counters', {});
       db.set('settings', Object.assign({}, AD.DEFAULT_SETTINGS));
     };
   }
@@ -201,6 +216,23 @@
       const l = db.products();
       saved.lines.forEach(x => { const p = l.find(y => y.id === x.pid); if (p) { p.stock = Math.max(0, AD.r3(p.stock - x.qty * (x.m || 1))); snap[keyOf('products', p.id)] = canon(p); } });
       db.put('products', l);
+      return saved;
+    },
+    /* storefront complaint: the database checks the order's private key, so only the person who
+       placed an order can complain about it, and gives the complaint the next CMP number */
+    async raiseComplaint(c, order) {
+      const a = new Uint8Array(16); crypto.getRandomValues(a);
+      c.key = Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+      c.orderKey = order.key || '';
+      const r = await sb.rpc('raise_complaint', { c });
+      if (r.error) {
+        const m = /BAD_COMPLAINT: (.*)/.exec(r.error.message || '');
+        throw new Error(m ? 'Could not send the complaint: ' + m[1].trim() + '.' : 'Could not send the complaint (' + r.error.message + '). Check your internet and try again.');
+      }
+      const saved = r.data;
+      db.set('myComplaintKeys', [saved.key].concat(db.get('myComplaintKeys', [])).slice(0, 20));
+      db.put('complaints', byDate([saved].concat((db.get('complaints', []) || []).filter(x => x.no !== saved.no))));
+      if (admin) snap[keyOf('complaints', saved.no)] = canon(saved);
       return saved;
     }
   });

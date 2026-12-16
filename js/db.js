@@ -113,6 +113,16 @@
       return o;
     },
 
+    /* customer complaints about an order (newest first): CMP-2026-0001 */
+    complaints() { return get('complaints', []); },
+    getComplaint(no) { return this.complaints().find(c => c.no === no); },
+    addComplaint(c) { const l = this.complaints(); l.unshift(c); set('complaints', l); },
+    updateComplaint(no, patch) {
+      const l = this.complaints(), c = l.find(x => x.no === no);
+      if (c) { Object.assign(c, patch, { updatedAt: Date.now() }); set('complaints', l); }
+      return c;
+    },
+
     /* GST invoices (newest first) */
     invoices() { return get('invoices', []); },
     getInvoice(no) { return this.invoices().find(i => i.no === no); },
@@ -128,7 +138,7 @@
     },
     recount() {
       const c = {};
-      this.invoices().concat(this.orders()).forEach(d => {
+      this.invoices().concat(this.orders(), this.complaints()).forEach(d => {
         const m = /^([A-Z]+)-(\d{4})-(\d+)$/.exec(d.no || '');
         if (m) c[m[1] + m[2]] = Math.max(c[m[1] + m[2]] || 0, +m[3]);
       });
@@ -154,13 +164,14 @@
       this.init();
     },
     exportAll() {
-      return { app: 'ApnaDukan', version: 1, exportedAt: new Date().toISOString(), products: this.products(), orders: this.orders(), invoices: this.invoices(), settings: this.settings(), counters: get('counters', {}) };
+      return { app: 'ApnaDukan', version: 1, exportedAt: new Date().toISOString(), products: this.products(), orders: this.orders(), invoices: this.invoices(), complaints: this.complaints(), settings: this.settings(), counters: get('counters', {}) };
     },
     importAll(d) {
       if (!d || d.app !== 'ApnaDukan' || !Array.isArray(d.products)) throw new Error('This file is not an ApnaDukan backup.');
       set('products', d.products);
       set('orders', Array.isArray(d.orders) ? d.orders : []);
       set('invoices', Array.isArray(d.invoices) ? d.invoices : []);
+      set('complaints', Array.isArray(d.complaints) ? d.complaints : []);
       set('settings', Object.assign({}, AD.DEFAULT_SETTINGS, d.settings || {}));
       if (d.counters) set('counters', d.counters); else this.recount();
     }

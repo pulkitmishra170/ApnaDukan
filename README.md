@@ -24,6 +24,16 @@ Every online order shows a live tracker in **Admin → Online orders**. It has t
   - Orders outside the city: Mark packed → Mark shipped → Out for delivery → Mark delivered.
 - **Customer view:** the customer's tracker in the shop uses the same data (`js/track.js`), so it shows exactly what the shop confirmed. Steps the shop hasn't confirmed yet are estimated from the order time and the delivery zone.
 
+### Help & complaints
+Customers can report a problem with an order: a damaged or expired item, a wrong or missing item, poor quality, late delivery or a billing problem.
+- **Where customers find it:** the "Something wrong with your order?" section on the home page, the **Help** button in the header, **Help & complaints** in the footer and in My account, and **Problem with this order?** on every order's tracking page.
+- **What they fill in:** the order, what went wrong, which items, whether they want a refund or a replacement, a description and an optional photo. Each complaint gets a number such as `CMP-2026-0001`.
+- **Customers must be logged in**, and can only complain about their own orders. The customer's name and mobile number come from the order, not from the form.
+- **Admin → Complaints** lists them, with a red badge for open ones and a panel on the Dashboard. Staff can see the photo, call the customer, write a reply, and mark the complaint *In progress*, *Resolved* or *Reopen* it.
+- **The customer sees the shop's reply and the status** under Help & complaints.
+- **Replacement by a delivery boy:** available for *damaged*, *expired*, *wrong item*, *poor quality* and *billing problem* complaints. In the complaint, click **Send a delivery boy**, choose how many of each item to replace (never more than the customer bought), and enter his name, mobile and a time. The fresh stock is set aside right away and returned if you cancel the pickup. Then click **He has left for pickup**, tick each item as he swaps it, and click **Picked up & replaced**: the complaint is resolved and the customer gets an automatic reply. The collected items don't go back into stock. For a billing problem he brings a corrected bill and collects the old one. The customer sees his name, a **Call** button and the time in their complaint.
+- Complaints are included in **Download backup**.
+
 ### Accounts and passwords
 - Customer and admin passwords are never saved as typed. Only a salted PBKDF2-SHA-256 hash is kept.
 - Customers log in with their mobile number or email. If a customer forgets their password, they call the shop (the login window says so).
