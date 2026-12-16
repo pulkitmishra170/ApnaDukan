@@ -17,12 +17,13 @@
   AD.UNITS = ['kg', 'L', 'dozen', 'pack', 'jar', 'pc'];
   AD.GST_SLABS = [0, 5, 12, 18];
 
-  /* Bundled photos in img/<SKU>.jpg: freely licensed from Wikimedia Commons (authors and licences in img/CREDITS.md).
+  /* Bundled photos in img/<SKU>.jpg: the shop's own photos, or freely licensed from Wikimedia Commons (authors and licences in img/CREDITS.md).
      Products not listed here show a generated drawing (js/art.js). The admin can upload a photo for any product. */
   const PHOTOS = ['VEG001', 'VEG002', 'VEG003', 'VEG004', 'VEG005', 'VEG006', 'VEG007', 'VEG008', 'VEG009', 'VEG010',
-    'FRT001', 'FRT002', 'FRT003', 'FRT004', 'GRN001', 'GRN002', 'GRN003', 'GRN005', 'DAL004',
-    'OIL001', 'OIL002', 'OIL004', 'OIL005', 'DRY003', 'DRY004', 'DRY005',
-    'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SNK001', 'SNK005'];
+    'FRT001', 'FRT002', 'FRT003', 'FRT004', 'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
+    'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'OIL001', 'OIL002', 'OIL004', 'OIL005',
+    'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005', 'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006',
+    'SNK001', 'SNK002', 'SNK003', 'SNK005'];
   const HERO_PHOTO = 'img/hero.jpg';
   const V = {
     kg: [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }],
@@ -93,9 +94,9 @@
   AD.SEED_PRODUCTS = RAW.map((r, i) => ({
     id: 'p-' + r[0].toLowerCase(), sku: r[0], name: r[1], alt: r[2], cat: r[3], unit: r[4],
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
-    img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg' : '', featured: !!r[11], order: i
+    img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 3;
+  AD.CATALOG_VERSION = 4;   // 4: the shop's own photos
 
   AD.HERO_IMG = HERO_PHOTO;
 
