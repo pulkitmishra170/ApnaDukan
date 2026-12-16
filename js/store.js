@@ -876,6 +876,7 @@
         '<div class="box form"><h3>Delivery details</h3>' +
         '<label class="f">Full name<input class="in" id="co-name" autocomplete="name" value="' + esc(cu.name || '') + '" required></label>' +
         '<label class="f">Mobile number<span class="ph"><span>+91</span><input class="in" id="co-phone" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile" value="' + esc(cu.phone || '') + '" data-input="digits" required></span></label>' +
+        '<label class="f">Email <small>(optional: we email your bill here)</small><input class="in" id="co-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc((AD.acct.me() || {}).email || '') + '"></label>' +
         '<label class="f">Pincode<input class="in" id="co-pin" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="6-digit pincode, anywhere in India" value="' + esc(pin0) + '" data-input="co-pin" required></label>' +
         '<div class="pin-res" id="co-zone" role="status">' + zoneNote(tt) + '</div>' +
         '<div class="co-sc"><label class="f">State / UT<select class="in" id="co-state" autocomplete="address-level1" data-change="co-state" required>' + stateOpts(st0) + '</select></label>' +
@@ -994,6 +995,7 @@
     if (!AD.acct.me()) { needLogin('checkout', 'Please log in again to place your order.'); return; }
     const name =$('#co-name').value.trim(), phone = $('#co-phone').value.replace(/\D/g, ''), address = $('#co-addr').value.trim();
     const pin = $('#co-pin').value.replace(/\D/g, '');
+    const email = ($('#co-email') ? $('#co-email').value : '').trim().toLowerCase(), emailBad = !!email && !AD.invoice.EMAIL_RE.test(email);
     const pinOk = /^\d{6}$/.test(pin), z = pinOk ? AD.deliveryZone(pin, cfg()) : null;
     const state = $('#co-state').value, city = coCity(), area = coArea();
     const errs = [];
@@ -1002,6 +1004,8 @@
     flag('#co-state', !state || (z && state !== z.state)); flag('#co-city', !city); flag('#co-city-o', $('#co-city').value === '__other' && !city); flag('#co-addr', address.length < 8);
     if (name.length < 2) errs.push('enter your full name');
     if (!/^[6-9]\d{9}$/.test(phone)) errs.push('enter a valid 10-digit mobile number');
+    if (emailBad) errs.push('check your email address, or leave it empty');
+    if ($('#co-email')) flag('#co-email', emailBad);
     if (!pinOk) errs.push('enter your 6-digit pincode');
     else if (!z) errs.push('check your pincode: ' + pin + ' is not a valid Indian pincode');
     if (!state) errs.push('select your state');
@@ -1019,7 +1023,7 @@
     if (short.length) { err.textContent = 'Stock just changed: ' + short.map(x => x.name + ' (' + num(x.have) + ' ' + x.unit + ' left)').join(', ') + '. Please update your cart.'; return; }
     const order = {
       id: AD.uid(), no: AD.cloud.on ? null : AD.db.nextNo('ORD'), date: new Date().toISOString(), kind: 'order', source: 'Online',
-      customer: { name, phone, address: address + ', ' + area + ', ' + city + ', ' + z.state + ', India – ' + pin, pincode: pin, area, city, state: z.state, street: address, account: AD.acct.me().mobile }, lines: tt.plain, t: tt.t, payment: { mode: S.pay },
+      customer: { name, phone, email, address: address + ', ' + area + ', ' + city + ', ' + z.state + ', India – ' + pin, pincode: pin, area, city, state: z.state, street: address, account: AD.acct.me().mobile }, lines: tt.plain, t: tt.t, payment: { mode: S.pay },
       delivery: { zone: z.zone, label: z.zone === 'local' ? 'Express · ' + cfg().city : z.label, eta: z.eta, etaLong: z.etaLong },
       status: 'Pending', history: [{ s: 'Pending', at: Date.now() }], invoiceNo: null
     };
@@ -1045,6 +1049,8 @@
     S.step = 'done'; S.lastOrder = order.no;
     renderDrawer(); updateCartUI(); renderGrid(); refreshLive();
     AD.ui.toast('Order ' + order.no + ' placed successfully');
+    /* live mode: the bill goes to the customer's email and mobile by itself (netlify/functions/send-bill.mjs) */
+    if (AD.cloud.on) AD.invoice.autoSend('orders', order).then(r => { const s = AD.invoice.sendSummary(r, true); if (s && !s.warn) AD.ui.toast(s.msg); });
   }
 
   function locModal() {

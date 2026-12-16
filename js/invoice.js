@@ -78,7 +78,7 @@
       '<tr><td>Channel</td><td>' + esc(doc.source === 'Online' ? 'Online store' : 'Counter (POS)') + '</td></tr>' +
       '<tr><td>Payment</td><td>' + esc(modeName(doc.payment && doc.payment.mode)) + '</td></tr></table></div></div>' +
       '<div class="a4-bill"><div><div class="lbl">Bill to</div><b>' + esc(c.name || 'Walk-in Customer') + '</b>' +
-      (c.phone ? '<div>Phone: ' + esc(c.phone) + '</div>' : '') + (c.address ? '<div>' + esc(c.address) + '</div>' : '') + '</div>' +
+      (c.phone ? '<div>Phone: ' + esc(c.phone) + '</div>' : '') + (c.email ? '<div>Email: ' + esc(c.email) + '</div>' : '') + (c.address ? '<div>' + esc(c.address) + '</div>' : '') + '</div>' +
       '<div><div class="lbl">Place of supply</div><div>' + esc(pos) + (X ? ' (inter-state: IGST)' : ' (intra-state: CGST + SGST)') + '</div></div></div>' +
       '<table class="a4-items"><thead><tr><th>#</th><th>Item</th><th class="n">GST</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Disc.</th><th class="n">Taxable</th>' +
       (X ? '<th class="n" colspan="2">IGST</th>' : '<th class="n">CGST</th><th class="n">SGST</th>') + '<th class="n">Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -105,7 +105,109 @@
       '</div>';
   }
 
+  /* ---------- sending the bill: plain text for email and SMS ----------
+     There is no server, so the bill opens ready-written in the email / SMS app of this phone or computer and staff press Send. */
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const m0 = n => '₹' + money(n).replace(/\.00$/, '');
+  function text(doc) {
+    const s = AD.db.settings(), t = doc.t, c = doc.customer || {}, isOrder = doc.kind === 'order';
+    const L = [s.shopName + (s.tagline ? ' – ' + s.tagline : ''), s.address + ', ' + s.city + ' ' + s.pincode, 'Phone: ' + s.phone + (!isOrder && s.gstin ? ' · GSTIN: ' + s.gstin : ''), '',
+      (isOrder ? 'ORDER RECEIPT ' : 'TAX INVOICE ') + doc.no, 'Date: ' + fmtDT(doc.date)];
+    if (doc.orderNo) L.push('Online order: ' + doc.orderNo);
+    if (c.name) L.push('Customer: ' + c.name + (c.phone ? ' (' + c.phone + ')' : ''));
+    if (c.address) L.push('Address: ' + c.address);
+    L.push('', 'ITEMS');
+    t.rows.forEach((r, i) => L.push((i + 1) + '. ' + r.name + ' (' + r.label + ') × ' + AD.num(r.qty, 3) + ' @ ' + m0(r.price) + ' = ' + m0(r.gross) + (r.lineDisc > 0 ? ' (−' + m0(r.lineDisc) + ' discount)' : '')));
+    L.push('', 'Items: ' + t.count + ' · Gross: ' + m0(t.gross));
+    if (t.itemDisc + t.billDisc > 0) L.push('Discount: −' + m0(t.itemDisc + t.billDisc));
+    if (t.extra > 0) L.push('Delivery: ' + m0(t.extra));
+    L.push('Taxable value: ₹' + money(t.taxable), t.inter ? 'IGST: ₹' + money(t.igst) : 'CGST: ₹' + money(t.cgst) + ' · SGST: ₹' + money(t.sgst));
+    if (t.roundOff) L.push('Round off: ' + (t.roundOff > 0 ? '+' : '') + money(t.roundOff));
+    L.push('TOTAL: ₹' + money(t.total) + ' (' + AD.rupeesInWords(t.total) + ')', 'Payment: ' + modeName(doc.payment && doc.payment.mode) + (isOrder && (doc.payment || {}).mode !== 'COD' ? ' on delivery' : ''));
+    if (t.savings > 0) L.push('You saved ' + m0(t.savings) + ' on MRP.');
+    L.push('', s.footerNote || 'Thank you for shopping with us!', 'Prices include GST. This is a computer-generated ' + (isOrder ? 'receipt' : 'invoice') + '.');
+    return L.join('\n');
+  }
+  function smsText(doc) {
+    const s = AD.db.settings(), t = doc.t, isOrder = doc.kind === 'order', MAX = 8;
+    const items = t.rows.slice(0, MAX).map(r => r.name + ' ' + r.label + ' x' + AD.num(r.qty, 3) + ' ' + m0(r.gross));
+    if (t.rows.length > MAX) items.push('+' + (t.rows.length - MAX) + ' more item' + (t.rows.length - MAX > 1 ? 's' : ''));
+    return s.shopName + ' ' + (isOrder ? 'order ' : 'bill ') + doc.no + ' · ' + fmtDT(doc.date) + '\n' + items.join('\n') +
+      (t.extra > 0 ? '\nDelivery ' + m0(t.extra) : '') + '\nTOTAL ₹' + money(t.total) + ' (incl. GST ₹' + money(t.tax) + ') · ' + modeName(doc.payment && doc.payment.mode) +
+      (t.savings > 0 ? '\nYou saved ' + m0(t.savings) : '') + '\nThank you! ' + s.phone;
+  }
+  const subject = doc => AD.db.settings().shopName + ' ' + (doc.kind === 'order' ? 'order receipt ' : 'bill ') + doc.no + ' · ₹' + money(doc.t.total);
+  const mailUrl = (doc, to) => 'mailto:' + encodeURIComponent(to || '').replace(/%40/g, '@') + '?subject=' + encodeURIComponent(subject(doc)) + '&body=' + encodeURIComponent(text(doc));
+  const smsUrl = (doc, phone) => 'sms:' + (phone ? '+91' + phone : '') + '?body=' + encodeURIComponent(smsText(doc));
+  /* remember the customer's email / mobile on the bill, and when it was sent */
+  function record(doc, via, to) {
+    const c = Object.assign({}, doc.customer || {});
+    if (via === 'email') c.email = to; else if (!c.phone) c.phone = to;
+    const sent = (doc.sent || []).concat({ via, to, at: Date.now() }).slice(-20);
+    doc.customer = c; doc.sent = sent;
+    if (doc.kind === 'order') { if (AD.db.getOrder(doc.no)) AD.db.updateOrder(doc.no, { customer: c, sent }); }
+    else if (AD.db.updateInvoice && AD.db.getInvoice(doc.no)) AD.db.updateInvoice(doc.no, { customer: c, sent });
+  }
+  const sentNote = doc => (doc.sent || []).length ? 'Last sent by ' + (doc.sent[doc.sent.length - 1].via === 'email' ? 'email to ' : 'SMS to ') + doc.sent[doc.sent.length - 1].to + ', ' + AD.fmtDT(doc.sent[doc.sent.length - 1].at) : '';
+  /* check the address / number, open the email or SMS app, and remember it. Returns an error message, or '' */
+  function send(doc, via, to, o) {
+    to = String(to || '').trim();
+    if (via === 'email') { if (!EMAIL_RE.test(to)) return 'Enter the customer’s email address, like name@gmail.com'; }
+    else { to = to.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, ''); if (!/^[6-9]\d{9}$/.test(to)) return 'Enter the customer’s 10-digit mobile number'; }
+    if (!(o && o.noRecord)) record(doc, via, to);
+    INV.launch(via === 'email' ? mailUrl(doc, to) : smsUrl(doc, to));
+    return '';
+  }
+  function sendBox(doc) {
+    const c = doc.customer || {};
+    return '<div class="iv-send"><b>' + ic('send', 16) + ' Send the bill to the customer</b>' +
+      '<div class="iv-sr"><input class="in" id="iv-email" type="email" inputmode="email" autocomplete="off" placeholder="Customer’s email" value="' + esc(c.email || '') + '" aria-label="Customer’s email">' +
+      '<button type="button" class="btn ghost" id="iv-mail">' + ic('mail', 18) + ' Email bill</button></div>' +
+      '<div class="iv-sr"><span class="ph"><span>+91</span><input class="in" id="iv-phone" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10-digit mobile" value="' + esc(c.phone || '') + '" aria-label="Customer’s mobile"></span>' +
+      '<button type="button" class="btn ghost" id="iv-sms">' + ic('chat', 18) + ' SMS bill</button></div>' +
+      '<small class="mut" id="iv-sent" role="status">' + esc(sentNote(doc) || 'Opens your email or SMS app with the bill written in. Check it and press Send.') + '</small>' +
+      '<div class="err" id="iv-serr" role="alert"></div></div>';
+  }
+
+  /* automatic sending (live mode only): the Netlify function emails + SMSes the bill from the database copy */
+  async function autoSend(coll, doc, o) {
+    o = o || {};
+    if (!AD.cloud.on || !AD.cloud.sendBill) return { error: 'offline_mode' };
+    if (AD.db.settings().autoSend === false && !o.force) return { error: 'switched_off' };
+    const r = await AD.cloud.sendBill(coll, doc.no, doc.key, o.force);
+    ['email', 'sms'].forEach(ch => {
+      const x = r && r[ch];
+      if (x && x.status === 'sent') {
+        doc.sent = (doc.sent || []).concat({ via: ch, to: x.to, at: Date.now(), auto: true });
+        doc.autoSent = Object.assign({}, doc.autoSent, { [ch]: Date.now() });
+      }
+    });
+    return r;
+  }
+  /* one line for a toast: '' when there is nothing worth saying */
+  function sendSummary(r, forCustomer) {
+    if (!r || r.error) return r && r.error === 'not_deployed' && !forCustomer ? { msg: 'Bills could not be sent automatically: the send-bill function is not deployed on Netlify yet.', warn: true } : null;
+    const ok = [], bad = [];
+    [['email', 'emailed to '], ['sms', 'sent by SMS to ']].forEach(([ch, verb]) => {
+      const x = r[ch] || {};
+      if (x.status === 'sent') ok.push(verb + x.to);
+      else if (x.status === 'failed') bad.push((ch === 'email' ? 'Email' : 'SMS') + ' failed: ' + (x.error || 'unknown error'));
+      else if (x.status === 'no_address' && ch === 'email' && !forCustomer) bad.push('no email for this customer');
+    });
+    if (!ok.length && !bad.length) return null;
+    return { msg: (ok.length ? (forCustomer ? 'Your bill was ' : 'Bill ') + ok.join(' and ') + '. ' : '') + (forCustomer ? '' : bad.join('. ')), warn: !ok.length };
+  }
+  async function ping() {
+    try {
+      const r = await fetch('/.netlify/functions/send-bill', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"ping":true}' });
+      return /json/.test(r.headers.get('content-type') || '') ? await r.json() : null;
+    } catch (e) { return null; }
+  }
+
   const INV = {
+    text, smsText, mailUrl, smsUrl, send, sendBox, sentNote, EMAIL_RE, autoSend, sendSummary, ping,
+    /* opens mailto: / sms: links (tests replace this) */
+    launch(url) { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); },
     render(doc, fmt) { return fmt === 'a4' ? a4(doc) : thermal(doc); },
     print(doc, fmt) {
       const root = document.getElementById('print-root');
@@ -125,6 +227,7 @@
         body: '<div class="inv-bar"><div class="seg" id="iv-seg" role="group" aria-label="Paper size">' +
           '<button type="button" data-f="thermal">Thermal 80 mm</button><button type="button" data-f="a4">A4 invoice</button></div>' +
           '<span class="mut sm">In the print dialog, choose your 80 mm receipt printer or an A4 printer. “Save as PDF” also works.</span></div>' +
+          sendBox(doc) +
           '<div class="inv-prev" id="iv-prev"></div>',
         foot: '<span class="grow mut sm">' + inr(doc.t.total) + ' · ' + esc(modeName(doc.payment && doc.payment.mode)) + '</span>' +
           '<button type="button" class="btn ghost" data-close>Close</button>' +
@@ -136,6 +239,16 @@
       };
       m.el.querySelector('#iv-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { f = b.dataset.f; paint(); } });
       m.el.querySelector('#iv-print').addEventListener('click', () => INV.print(doc, f));
+      const go = via => {
+        const inp = m.el.querySelector(via === 'email' ? '#iv-email' : '#iv-phone'), e = send(doc, via, inp.value);
+        m.el.querySelector('#iv-serr').textContent = e;
+        inp.setAttribute('aria-invalid', e ? 'true' : 'false');
+        if (e) { inp.focus(); return; }
+        m.el.querySelector('#iv-sent').textContent = sentNote(doc);
+        AD.ui.toast(via === 'email' ? 'Email ready in your mail app. Press Send.' : 'SMS ready in your messages app. Press Send.');
+      };
+      m.el.querySelector('#iv-mail').addEventListener('click', () => go('email'));
+      m.el.querySelector('#iv-sms').addEventListener('click', () => go('sms'));
       paint();
       if (o.autoPrint) setTimeout(() => INV.print(doc, f), 450);
       return m;

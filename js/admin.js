@@ -157,7 +157,7 @@
 
   /* ======================= POS BILLING ======================= */
   let P = null;
-  const freshPos = () => ({ lines: [], cust: { name: '', phone: '', pin: '', state: cfg().state, city: cfg().city, area: '' }, bd: { type: '%', val: '' }, pay: { mode: 'Cash', tendered: '', ref: '' }, fmt: cfg().printFmt || 'thermal', q: '', cat: 'all' });
+  const freshPos = () => ({ lines: [], cust: { name: '', phone: '', email: '', pin: '', state: cfg().state, city: cfg().city, area: '' }, bd: { type: '%', val: '' }, pay: { mode: 'Cash', tendered: '', ref: '' }, fmt: cfg().printFmt || 'thermal', q: '', cat: 'all' });
   function loadPos() {
     const d = AD.db.get('posDraft', null);
     P = Object.assign(freshPos(), d || {});
@@ -194,6 +194,7 @@
       '<div class="bill-b"><div class="g2">' +
       '<label class="f">Customer name<input id="pos-cname" class="in" placeholder="Walk-in Customer" autocomplete="off" value="' + esc(P.cust.name) + '" data-input="pos-cust" data-k="name"></label>' +
       '<label class="f">Phone<input id="pos-cphone" class="in" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" autocomplete="off" value="' + esc(P.cust.phone) + '" data-input="pos-cust" data-k="phone"></label>' +
+      '<label class="f">Email <small>(bill is sent here)</small><input id="pos-cemail" class="in" type="email" inputmode="email" placeholder="Optional" autocomplete="off" value="' + esc(P.cust.email || '') + '" data-input="pos-cust" data-k="email"></label>' +
       '<label class="f">Pincode<input id="pos-cpin" class="in" inputmode="numeric" maxlength="6" placeholder="Optional: fills state + city" autocomplete="off" value="' + esc(P.cust.pin || '') + '" data-input="pos-pin"></label>' +
       '<div class="pos-pinr mut sm" id="pos-pinr" aria-live="polite"></div>' +
       '<label class="f">State / UT<select id="pos-cstate" class="in" data-change="pos-state">' + AD.stateOptions(P.cust.state) + '</select></label>' +
@@ -323,6 +324,8 @@
     if (!lines.length) { AD.ui.toast('Add at least one item to the bill', 'warn'); return; }
     const phone = P.cust.phone.replace(/\D/g, '');
     if (phone && !/^[6-9]\d{9}$/.test(phone)) { AD.ui.toast('Customer phone must be a 10-digit mobile number, or leave it empty', 'err'); $('#pos-cphone').focus(); return; }
+    const email = (P.cust.email || '').trim();
+    if (email && !AD.invoice.EMAIL_RE.test(email)) { AD.ui.toast('Check the customer’s email address, or leave it empty', 'err'); $('#pos-cemail').focus(); return; }
     if ($('#pos-ccity') && $('#pos-ccity').value === '__other' && !P.cust.city.trim()) { AD.ui.toast('Type the customer’s city or town, or pick one from the list', 'err'); $('#pos-cother').focus(); return; }
     const short = AD.db.stockShortfall(lines);
     if (short.length) { AD.ui.toast('Not enough stock: ' + short.map(x => x.name + ' (' + num(x.have) + ' ' + x.unit + ')').join(', '), 'err'); return; }
@@ -335,7 +338,7 @@
     const inv = {
       id: AD.uid(), no: AD.db.nextNo('INV'), date: new Date().toISOString(), kind: 'invoice', source: 'POS',
       /* counter sale: GST stays CGST + SGST (place of supply is the shop), the customer's state + city are kept for records */
-      customer: { name: P.cust.name.trim() || 'Walk-in Customer', phone, city: P.cust.city.trim(), state: P.cust.state,
+      customer: { name: P.cust.name.trim() || 'Walk-in Customer', phone, email, city: P.cust.city.trim(), state: P.cust.state,
         pincode: /^\d{6}$/.test(P.cust.pin || '') ? P.cust.pin : '',
         area: (P.cust.area || '').trim(), address: [(P.cust.area || '').trim(), P.cust.city.trim(), P.cust.state].filter(Boolean).join(', ') + (P.cust.state ? ', India' : '') + (/^\d{6}$/.test(P.cust.pin || '') ? ' – ' + P.cust.pin : '') },
       lines: lines.map(l => { const o = Object.assign({}, l); delete o.key; return o; }),
@@ -350,6 +353,12 @@
     vPos();
     AD.ui.toast('Bill ' + inv.no + ' saved · stock updated');
     AD.invoice.open(inv, { fmt, autoPrint: true });
+    autoSendBill(inv);
+  }
+  /* live mode: email + SMS the new bill to the customer (netlify/functions/send-bill.mjs) */
+  function autoSendBill(inv) {
+    if (!AD.cloud.on) return;
+    AD.invoice.autoSend('invoices', inv).then(r => { const s = AD.invoice.sendSummary(r); if (s) AD.ui.toast(s.msg, s.warn ? 'warn' : ''); });
   }
 
   /* ======================= INVENTORY ======================= */
@@ -721,6 +730,7 @@
     AD.ui.toast('GST bill ' + inv.no + ' created for ' + o.no);
     vOrders();
     AD.invoice.open(inv, { autoPrint: true });
+    autoSendBill(inv);
   }
 
   /* ======================= INVOICE HISTORY ======================= */
@@ -786,6 +796,12 @@
       '<b>Rest of ' + esc(s.state) + '</b>' + fld('stateEta', '<span class="sr">State </span>Time') + fld('stateFee', '<span class="sr">State </span>Charge', 'number', ' min="0" step="1"') + fld('stateFreeAbove', '<span class="sr">State </span>Free above', 'number', ' min="0" step="1"') +
       '<b>Rest of India</b>' + fld('indiaEta', '<span class="sr">India </span>Time') + fld('indiaFee', '<span class="sr">India </span>Charge', 'number', ' min="0" step="1"') + fld('indiaFreeAbove', '<span class="sr">India </span>Free above', 'number', ' min="0" step="1"') + '</div>' +
       '<div class="err" id="dlv-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save delivery settings</button></form>' +
+      '<form class="panel" data-submit="settings" novalidate><h3>' + ic('send', 20) + ' Send bills to customers</h3>' +
+      '<label class="tgl"><input type="checkbox" id="set-autoSend"' + (s.autoSend !== false ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
+      '<span><b>Email and SMS every bill automatically</b><small>When a customer places an order, and when you save a counter bill or make a GST bill. The email goes to the customer’s email address, the SMS to their mobile.</small></span></label>' +
+      '<p class="mut sm" id="as-st">' + (AD.cloud.on ? 'Live mode is on. Click “Check setup” to see whether email and SMS are ready.'
+        : 'Offline mode: bills can’t be sent automatically until the shop is connected to Supabase (see DEPLOY.md). Until then, use the Email bill and SMS bill buttons in each bill.') + '</p>' +
+      '<div class="dtools"><button class="btn" type="submit">' + ic('check', 18) + ' Save</button><button type="button" class="btn ghost" data-act="as-check">' + ic('refresh', 18) + ' Check setup</button></div></form>' +
       '<section class="panel"><h3>Data & backup</h3><p class="mut sm">Everything is stored in this browser’s local storage on this computer. Take a backup regularly, and before clearing browser data.</p>' +
       '<div class="dtools"><button type="button" class="btn ghost" data-act="backup">' + ic('download', 18) + ' Download backup (.json)</button>' +
       '<label class="btn ghost file">' + ic('upload', 18) + ' Restore from backup<input type="file" accept="application/json,.json" data-change="restore"></label>' +
@@ -809,6 +825,7 @@
     ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
     ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
+    s.autoSend = $('#set-autoSend').checked;
     const probs = [];
     if (!s.shopName) probs.push('a shop name');
     if (!AD.pinState(s.pincode)) probs.push('a valid 6-digit Indian pincode');
@@ -996,6 +1013,13 @@
       AD.ui.modal({ title: 'Photo for ' + c.no, wide: true, body: '<img class="cp-big" src="' + esc(c.photo) + '" alt="Photo from ' + esc((c.customer || {}).name || 'the customer') + '">' });
     },
     'admin-cred': () => { saveAdminCred(); },
+    'as-check': async () => {
+      const el = $('#as-st'); el.textContent = 'Checking…';
+      const r = await AD.invoice.ping();
+      el.textContent = !r ? 'The send-bill function is not deployed yet. It goes live with the next push to GitHub (Netlify deploys it).'
+        : !r.db ? 'The function is deployed, but SUPABASE_URL and SUPABASE_ANON_KEY are not set in Netlify → Environment variables.'
+        : 'Email: ' + (r.email ? 'ready' : 'not set up (add BREVO_API_KEY and BILL_FROM_EMAIL in Netlify)') + ' · SMS: ' + (r.sms ? 'ready' : 'not set up (add FAST2SMS_API_KEY in Netlify)') + (AD.cloud.on ? '' : ' · but this site is still in offline mode, so nothing is sent automatically.');
+    },
     'pw-toggle': el => { const i = $('#lg-pw'); i.type = i.type === 'password' ? 'text' : 'password'; el.setAttribute('aria-label', i.type === 'password' ? 'Show password' : 'Hide password'); },
     'logout': async () => { if (await AD.ui.confirm('Log out of the ' + cfg().shopName + ' back office?', { ok: 'Log out' })) { AD.db.logout(); AD.ui.toast('You have been logged out'); location.hash = '#login'; } },
     'restock': el => {

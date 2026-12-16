@@ -23,3 +23,8 @@
   for = "/css/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# Serverless function that emails / SMSes bills (netlify/functions/send-bill.mjs). Its keys go in
+# Netlify → Site configuration → Environment variables, never in these files.
+[functions]
+  directory = "netlify/functions"

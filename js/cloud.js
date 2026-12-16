@@ -218,6 +218,23 @@
       db.put('products', l);
       return saved;
     },
+    /* email + SMS the bill to the customer automatically (netlify/functions/send-bill.mjs).
+       Returns { email: {status, to}, sms: {status, to} }; status: sent | off | no_address | already_sent | failed */
+    async sendBill(coll, no, key, force) {
+      const s = await sb.auth.getSession(), tok = s.data && s.data.session && s.data.session.access_token;
+      const headers = { 'Content-Type': 'application/json' };
+      if (tok && admin) headers.Authorization = 'Bearer ' + tok;
+      for (let i = 0; i < 5; i++) {   // a new counter bill can take a moment to reach the database
+        let r;
+        try { r = await fetch('/.netlify/functions/send-bill', { method: 'POST', headers, body: JSON.stringify({ coll, no, key: key || '', force: !!force }) }); }
+        catch (e) { return { error: 'offline' }; }
+        const j = /json/.test(r.headers.get('content-type') || '') ? await r.json().catch(() => null) : null;
+        if (!j) return { error: 'not_deployed' };
+        if (!j.retry) return j;
+        await new Promise(res => setTimeout(res, 1500));
+      }
+      return { error: 'not_found' };
+    },
     /* storefront complaint: the database checks the order's private key, so only the person who
        placed an order can complain about it, and gives the complaint the next CMP number */
     async raiseComplaint(c, order) {

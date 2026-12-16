@@ -832,3 +832,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .ac-go>.ic:last-child{color:var(--mut);flex:none}
 .ac-sep{padding:8px 8px 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);border-top:1px solid var(--line,#e5e7eb);margin-top:4px}
 .ac-quick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 12px}
+
+/* bill window: send the bill to the customer by email / SMS */
+.iv-send{display:grid;gap:8px;margin:0 0 12px;padding:12px;border:1px solid var(--line,#e5e7eb);border-radius:12px;background:#f8fafc}
+.iv-send>b{display:flex;gap:6px;align-items:center}
+.iv-sr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.iv-sr>.in,.iv-sr>.ph{flex:1 1 220px;min-width:0}
+.iv-sr>.btn{flex:none}
+.iv-send .err:empty{display:none}

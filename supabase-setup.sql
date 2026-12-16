@@ -163,10 +163,55 @@ grant execute on function public.my_orders(text[])        to anon, authenticated
 grant execute on function public.adjust_stock(jsonb, int) to authenticated;
 grant execute on function public.is_admin()               to anon, authenticated;
 
--- 9. Live updates: every open screen hears about new orders, stock and price changes
+-- 9. Sending bills automatically (used by netlify/functions/send-bill.mjs, which emails / SMSes the bill).
+--    A shopper can trigger only their own order (checked with its private key), at most twice per channel;
+--    bills made at the counter need an admin login. The recipient always comes from the bill itself.
+create or replace function public.bill_send(p_action text, p_coll text, p_no text, p_key text, p_channel text,
+                                            p_to text default '', p_force boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  d      jsonb;
+  st     jsonb;
+  adm    boolean := public.is_admin();
+  now_ms bigint  := (extract(epoch from now()) * 1000)::bigint;
+  tries  int;
+begin
+  if p_coll not in ('orders', 'invoices') or p_channel not in ('email', 'sms') or p_action not in ('claim', 'release', 'done') then
+    raise exception 'BAD_SEND';
+  end if;
+  select data into d from ad_docs where coll = p_coll and id = p_no for update;
+  if d is null then return jsonb_build_object('error', 'not_found'); end if;
+  if not adm and (p_coll <> 'orders' or coalesce(d ->> 'key', '') = '' or d ->> 'key' <> coalesce(p_key, '')) then
+    return jsonb_build_object('error', 'forbidden');
+  end if;
+  if p_action = 'claim' then
+    tries := coalesce((d #>> array['autoTries', p_channel])::int, 0);
+    if d #> array['autoSent', p_channel] is not null and not (adm and p_force) then return jsonb_build_object('error', 'already_sent'); end if;
+    if not adm and tries >= 2 then return jsonb_build_object('error', 'already_sent'); end if;
+    update ad_docs set data = jsonb_set(jsonb_set(data, '{autoSent}', coalesce(data -> 'autoSent', '{}'::jsonb) || jsonb_build_object(p_channel, now_ms)),
+                                        '{autoTries}', coalesce(data -> 'autoTries', '{}'::jsonb) || jsonb_build_object(p_channel, tries + 1)),
+                       updated_at = now()
+      where coll = p_coll and id = p_no;
+    select data into st from ad_docs where coll = 'settings' and id = 'settings';
+    return jsonb_build_object('doc', d - 'key', 'settings', coalesce(st, '{}'::jsonb));
+  elsif p_action = 'release' then        -- sending failed: allow another try
+    update ad_docs set data = jsonb_set(data, '{autoSent}', coalesce(data -> 'autoSent', '{}'::jsonb) - p_channel), updated_at = now()
+      where coll = p_coll and id = p_no;
+  else                                   -- sent: note it on the bill (staff see it in the bill window)
+    if d #> array['autoSent', p_channel] is null or jsonb_array_length(coalesce(d -> 'sent', '[]'::jsonb)) >= 30 then return jsonb_build_object('ok', false); end if;
+    update ad_docs set data = jsonb_set(data, '{sent}', coalesce(data -> 'sent', '[]'::jsonb) ||
+                       jsonb_build_array(jsonb_build_object('via', p_channel, 'to', left(coalesce(p_to, ''), 120), 'at', now_ms, 'auto', true))), updated_at = now()
+      where coll = p_coll and id = p_no;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.bill_send(text, text, text, text, text, text, boolean) from public;
+grant execute on function public.bill_send(text, text, text, text, text, text, boolean) to anon, authenticated;
+
+-- 10. Live updates: every open screen hears about new orders, stock and price changes
 do $$ begin
   alter publication supabase_realtime add table public.ad_docs;
 exception when duplicate_object then null; end $$;
 
--- 10. YOUR ADMIN E-MAIL: change it, and use the same e-mail when you create the user in Authentication → Users
+-- 11. YOUR ADMIN E-MAIL: change it, and use the same e-mail when you create the user in Authentication → Users
 insert into public.ad_admins (email) values ('owner@example.com') on conflict do nothing;

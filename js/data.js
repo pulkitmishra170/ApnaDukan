@@ -103,6 +103,7 @@
   AD.HERO_IMG = HERO_PHOTO;
 
   AD.DEFAULT_SETTINGS = {
+    autoSend: true,               // email + SMS each bill to the customer automatically (live mode + netlify/functions/send-bill.mjs)
     shopName: 'ApnaDukan',
     tagline: 'Taaza rashan, bharosemand daam',
     address: 'Shop 4, Shivaji Market Road, Camp',

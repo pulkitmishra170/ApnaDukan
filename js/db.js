@@ -132,6 +132,11 @@
     invoices() { return get('invoices', []); },
     getInvoice(no) { return this.invoices().find(i => i.no === no); },
     addInvoice(i) { const l = this.invoices(); l.unshift(i); set('invoices', l); },
+    updateInvoice(no, patch) {
+      const l = this.invoices(), i = l.find(x => x.no === no);
+      if (i) { Object.assign(i, patch); set('invoices', l); }
+      return i;
+    },
 
     /* running numbers per prefix per year: INV-2026-0001, ORD-2026-0001 */
     peekNo(prefix) { const y = new Date().getFullYear(); return fmtNo(prefix, y, (get('counters', {})[prefix + y] || 0) + 1); },

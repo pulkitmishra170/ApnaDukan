@@ -34,6 +34,18 @@ Customers can report a problem with an order: a damaged or expired item, a wrong
 - **Replacement by a delivery boy:** available for *damaged*, *expired*, *wrong item*, *poor quality* and *billing problem* complaints. In the complaint, click **Send a delivery boy**, choose how many of each item to replace (never more than the customer bought), and enter his name, mobile and a time. The fresh stock is set aside right away and returned if you cancel the pickup. Then click **He has left for pickup**, tick each item as he swaps it, and click **Picked up & replaced**: the complaint is resolved and the customer gets an automatic reply. The collected items don't go back into stock. For a billing problem he brings a corrected bill and collects the old one. The customer sees his name, a **Call** button and the time in their complaint.
 - Complaints are included in **Download backup**.
 
+### Sending bills by email and SMS
+- **Automatic (live mode):** each bill goes to the customer by itself, by email and by SMS. This happens when they place an order online, when you save a counter (POS) bill, and when you turn an order into a GST bill. The email holds the full bill. The SMS is a short summary with the bill number, items and total. Customers give their email at checkout (it is optional, and filled in from their account); at the counter, type it in the new **Email** field.
+- **By hand (any mode):** every bill window (after a POS bill, in Online orders and in Invoice history) has **Email bill** and **SMS bill** buttons. They open your email or SMS app with the bill already written in; check it and press Send. The last send is noted on the bill.
+- **Switch it off** in Admin → Settings → *Send bills to customers*. **Check setup** there shows what is ready.
+- **How it works:** a small Netlify Function (`netlify/functions/send-bill.mjs`) sends the bill. It reads the bill and the customer's email and mobile from the database, never from the request. A shopper can only trigger their own order's bill; counter bills need an admin login. Each bill is sent once per channel.
+- **Setting it up** (after the shop is connected to Supabase):
+  1. Run the latest `supabase-setup.sql` again in Supabase → SQL Editor. It adds `bill_send`.
+  2. **Email (free, 300 a day):** create a [Brevo](https://www.brevo.com) account. Under *Senders*, add and verify the address bills come from. Under *SMTP & API → API keys*, create a key.
+  3. **SMS:** create a [Fast2SMS](https://www.fast2sms.com) account, add credit and copy the key from *Dev API*. The default *Quick SMS* route works without registration. For your own sender name (like `APNDKN`), register on DLT, set `FAST2SMS_ROUTE=dlt`, and add your sender ID and an approved template with two values: the bill number and the total.
+  4. In Netlify → *Site configuration → Environment variables*, add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `BREVO_API_KEY`, `BILL_FROM_EMAIL`, `FAST2SMS_API_KEY` (and the DLT ones if used). Then *Deploys → Trigger deploy*. **Never put these keys in the website's files.**
+  5. Admin → Settings → **Check setup** should show Email: ready and SMS: ready.
+
 ### Accounts and passwords
 - Customer and admin passwords are never saved as typed. Only a salted PBKDF2-SHA-256 hash is kept.
 - Customers log in with their mobile number or email. If a customer forgets their password, they call the shop (the login window says so).
