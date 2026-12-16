@@ -22,7 +22,7 @@
   const PHOTOS = ['VEG001', 'VEG002', 'VEG003', 'VEG004', 'VEG005', 'VEG006', 'VEG007', 'VEG008', 'VEG009', 'VEG010',
     'FRT001', 'FRT002', 'FRT003', 'FRT004', 'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
     'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'OIL001', 'OIL002', 'OIL004', 'OIL005',
-    'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005', 'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006',
+    'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005', 'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
     'SNK001', 'SNK002', 'SNK003', 'SNK005'];
   const HERO_PHOTO = 'img/hero.jpg';
   const V = {
@@ -83,6 +83,7 @@
     ['SPC004', 'Loose Assam Tea', 'chai patti tea', 'spices', 'pack', 140, 175, 5, 35, [{ l: '250 g', m: 0.5 }, { l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 1],
     ['SPC005', 'Turmeric Powder', 'haldi halad turmeric', 'spices', 'pack', 65, 80, 5, 45, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
     ['SPC006', 'Cumin Seeds (Jeera)', 'jeera jira cumin', 'spices', 'pack', 55, 70, 5, 4, [{ l: '100 g', m: 1 }, { l: '250 g', m: 2.5, d: 4 }], '1596040033229-a9821ebd058d', 0],
+    ['SPC007', 'Packaged Drinking Water', 'paani pani jal bottle mineral water bisleri', 'spices', 'pc', 20, 20, 18, 100, [{ l: '500 ml', m: 0.5 }, { l: '1 L bottle', m: 1 }, { l: 'Pack of 12 (1 L)', m: 12, d: 10 }], '', 0],
 
     ['SNK001', 'Cream & Digestive Biscuits', 'biscuit cookies', 'snacks', 'pack', 35, 40, 5, 120, [{ l: '1 pack', m: 1 }, { l: 'Pack of 3', m: 3, d: 5 }], '1558961363-fa8fdf82db35', 0],
     ['SNK002', 'Instant Noodles (Pack of 4)', 'noodles maggi', 'snacks', 'pack', 60, 64, 5, 70, [{ l: 'Pack of 4', m: 1 }, { l: 'Pack of 8', m: 2, d: 4 }], '', 1],
@@ -96,7 +97,8 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 4;   // 4: the shop's own photos
+  AD.CATALOG_VERSION = 5;   // 4: the shop's own photos · 5: drinking water
+  AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
 
   AD.HERO_IMG = HERO_PHOTO;
 

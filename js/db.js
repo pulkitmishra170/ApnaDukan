@@ -55,11 +55,16 @@
       set('settings', Object.assign({}, AD.DEFAULT_SETTINGS, get('settings', {})));
       /* catalogue upgrade: move seeded products onto the bundled local photos,
          keeping the shop's own prices, stock and any photo uploaded by the admin */
-      if (get('catalogVersion', 1) < AD.CATALOG_VERSION) {
+      const cv = get('catalogVersion', 1);
+      if (cv < AD.CATALOG_VERSION) {
         const list = this.products();
         list.forEach(p => {
           const seed = AD.SEED_PRODUCTS.find(s => s.id === p.id);
           if (seed && (!p.img || /^https:\/\/images\.unsplash\.com\/|^img\//.test(p.img))) p.img = seed.img;
+        });
+        /* products added to the catalogue after this browser was set up (never re-adds one the admin deleted later) */
+        AD.SEED_PRODUCTS.forEach(s => {
+          if ((AD.SEED_ADDED || {})[s.sku] > cv && !list.some(p => p.id === s.id || p.sku === s.sku)) list.push(clone(s));
         });
         set('products', list);
         set('catalogVersion', AD.CATALOG_VERSION);
