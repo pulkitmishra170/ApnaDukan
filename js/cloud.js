@@ -204,10 +204,17 @@
       order.key = Array.from(a, b => b.toString(16).padStart(2, '0')).join('');   // private key: lets this phone read its own order back
       const r = await sb.rpc('place_order', { o: order });
       if (r.error) {
-        const m = /NO_STOCK:(.*)/.exec(r.error.message || ''), g = /PRODUCT_GONE:(.*)/.exec(r.error.message || '');
-        throw new Error(m ? 'Sorry, ' + m[1].trim() + ' just ran short of stock. Please update your cart.' :
-          g ? 'Sorry, ' + g[1].trim() + ' is no longer sold. Please remove it from your cart.' :
-          'Could not place the order (' + r.error.message + '). Check your internet and try again.');
+        const msg = r.error.message || '', hit = re => { const x = re.exec(msg); return x ? x[1].trim() : null; };
+        const m = hit(/NO_STOCK:(.*)/), g = hit(/PRODUCT_GONE:(.*)/), pc = hit(/PRICE_CHANGED:(.*)/), lo = hit(/LOCAL_ONLY:(.*)/), bad = hit(/BAD_ORDER: (.*)/);
+        /* the database prices every order itself: a stale page gets a fresh copy of the prices */
+        if (pc != null || /TOTAL_CHANGED/.test(msg)) fetchAll().then(() => AD.store.refresh(), () => {});
+        throw new Error(m ? 'Sorry, ' + m + ' just ran short of stock. Please update your cart.' :
+          g ? 'Sorry, ' + g + ' is no longer sold. Please remove it from your cart.' :
+          pc != null ? 'The price of ' + pc + ' just changed. Please check your cart and place the order again.' :
+          /TOTAL_CHANGED/.test(msg) ? 'Prices or the delivery charge just changed. Please check the new total and place the order again.' :
+          lo ? lo + ' is delivered only within ' + AD.db.settings().city + '. Please remove it from your cart.' :
+          bad ? 'Could not place the order (' + bad + '). Please check your details and try again.' :
+          'Could not place the order (' + msg + '). Check your internet and try again.');
       }
       const saved = r.data;
       db.set('myOrderKeys', [saved.key].concat(db.get('myOrderKeys', [])).slice(0, 10));

@@ -26,12 +26,12 @@
       '<div class="trow th"><span>Item</span><span>Qty</span><span>Rate</span><span>Amt</span></div>' +
       '<div class="hr"></div>' +
       t.rows.map(r =>
-        '<div class="ti"><div>' + esc(r.name) + ' <small>(' + esc(r.label) + ') GST ' + r.gst + '%</small></div>' +
+        '<div class="ti"><div>' + esc(r.name) + ' <small>(' + esc(r.label) + ') GST ' + (+r.gst || 0) + '%</small></div>' +
         '<div class="trow"><span></span><span>' + AD.num(r.qty, 3) + '</span><span>' + money(r.price) + '</span><span>' + money(r.gross) + '</span></div>' +
         (r.lineDisc > 0 ? '<div class="trow"><span>  Discount</span><span></span><span></span><span>-' + money(r.lineDisc) + '</span></div>' : '') +
         '</div>').join('') +
       '<div class="hr"></div>' +
-      kv('Items: ' + t.count + ' &nbsp; Qty: ' + AD.num(t.qty, 3), '') +
+      kv('Items: ' + (+t.count || 0) + ' &nbsp; Qty: ' + AD.num(t.qty, 3), '') +
       kv('Gross amount', money(t.gross)) +
       (t.itemDisc > 0 ? kv('Item discount', '-' + money(t.itemDisc)) : '') +
       (t.billDisc > 0 ? kv('Bill discount', '-' + money(t.billDisc)) : '') +
@@ -42,10 +42,10 @@
       '<div class="hr"></div>' +
       (t.inter
         ? '<div class="gst"><div class="trow th g"><span>GST%</span><span>Taxable</span><span>IGST</span><span></span></div>' +
-          t.slabs.map(x => '<div class="trow g"><span>' + x.rate + '%</span><span>' + money(x.taxable) + '</span><span>' + money(x.igst) + '</span><span></span></div>').join('') +
+          t.slabs.map(x => '<div class="trow g"><span>' + (+x.rate || 0) + '%</span><span>' + money(x.taxable) + '</span><span>' + money(x.igst) + '</span><span></span></div>').join('') +
           '<div class="trow g tot"><span>Total</span><span>' + money(t.taxable) + '</span><span>' + money(t.igst) + '</span><span></span></div></div>'
         : '<div class="gst"><div class="trow th g"><span>GST%</span><span>Taxable</span><span>CGST</span><span>SGST</span></div>' +
-          t.slabs.map(x => '<div class="trow g"><span>' + x.rate + '%</span><span>' + money(x.taxable) + '</span><span>' + money(x.cgst) + '</span><span>' + money(x.sgst) + '</span></div>').join('') +
+          t.slabs.map(x => '<div class="trow g"><span>' + (+x.rate || 0) + '%</span><span>' + money(x.taxable) + '</span><span>' + money(x.cgst) + '</span><span>' + money(x.sgst) + '</span></div>').join('') +
           '<div class="trow g tot"><span>Total</span><span>' + money(t.taxable) + '</span><span>' + money(t.cgst) + '</span><span>' + money(t.sgst) + '</span></div></div>') +
       (t.inter && c.state ? kv('Place of supply', esc(c.state)) : '') +
       '<div class="hr"></div>' +
@@ -61,7 +61,7 @@
     const s = AD.db.settings(), t = doc.t, isOrder = doc.kind === 'order', c = doc.customer || {}, X = !!t.inter;
     const rows = t.rows.map((r, i) =>
       '<tr><td>' + (i + 1) + '</td><td><b>' + esc(r.name) + '</b><br><small>' + esc(r.sku || '') + ' · ' + esc(r.label) + '</small></td>' +
-      '<td class="n">' + r.gst + '%</td><td class="n">' + AD.num(r.qty, 3) + '</td><td class="n">' + money(r.price) + '</td>' +
+      '<td class="n">' + (+r.gst || 0) + '%</td><td class="n">' + AD.num(r.qty, 3) + '</td><td class="n">' + money(r.price) + '</td>' +
       '<td class="n">' + money(r.lineDisc + r.billShare) + '</td><td class="n">' + money(r.taxable) + '</td>' +
       (X ? '<td class="n" colspan="2">' + money(r.tax) + '</td>' : '<td class="n">' + money(r.tax / 2) + '</td><td class="n">' + money(r.tax / 2) + '</td>') +
       '<td class="n"><b>' + money(r.net) + '</b></td></tr>').join('');
@@ -86,8 +86,8 @@
       '<div class="lbl" style="margin-top:12px">GST summary</div><table class="a4-gst"><thead><tr><th>Slab</th><th class="n">Taxable</th>' +
       (X ? '<th class="n" colspan="2">IGST</th>' : '<th class="n">CGST</th><th class="n">SGST</th>') + '<th class="n">Total tax</th></tr></thead><tbody>' +
       t.slabs.map(x => X
-        ? '<tr><td>GST ' + x.rate + '% (IGST ' + x.rate + '%)</td><td class="n">' + money(x.taxable) + '</td><td class="n" colspan="2">' + money(x.tax) + '</td><td class="n">' + money(x.tax) + '</td></tr>'
-        : '<tr><td>GST ' + x.rate + '% (CGST ' + x.rate / 2 + '% + SGST ' + x.rate / 2 + '%)</td><td class="n">' + money(x.taxable) + '</td><td class="n">' + money(x.cgst) + '</td><td class="n">' + money(x.sgst) + '</td><td class="n">' + money(x.tax) + '</td></tr>').join('') +
+        ? '<tr><td>GST ' + (+x.rate || 0) + '% (IGST ' + (+x.rate || 0) + '%)</td><td class="n">' + money(x.taxable) + '</td><td class="n" colspan="2">' + money(x.tax) + '</td><td class="n">' + money(x.tax) + '</td></tr>'
+        : '<tr><td>GST ' + (+x.rate || 0) + '% (CGST ' + (+x.rate || 0) / 2 + '% + SGST ' + (+x.rate || 0) / 2 + '%)</td><td class="n">' + money(x.taxable) + '</td><td class="n">' + money(x.cgst) + '</td><td class="n">' + money(x.sgst) + '</td><td class="n">' + money(x.tax) + '</td></tr>').join('') +
       '</tbody></table></div>' +
       '<table class="a4-tot">' +
       tr('Gross amount (MRP ₹' + money(t.mrpTotal) + ')', money(t.gross)) +

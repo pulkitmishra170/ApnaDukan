@@ -36,34 +36,119 @@ create policy "admins do everything" on public.ad_docs for all to authenticated
 grant select on public.ad_docs to anon;
 grant select, insert, update, delete on public.ad_docs to authenticated;
 
--- 4. Placing an order: next ORD number + stock taken off in one safe step
+-- 4. Placing an order: next ORD number + stock taken off in one safe step.
+--    The bill is worked out HERE from the catalogue and the shop's delivery settings: prices, pack sizes, GST,
+--    delivery charge and total are never taken from the shopper's browser, and only known fields are kept,
+--    so nobody can order at a made-up price or slip HTML into the back office.
 create or replace function public.place_order(o jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
-  y  text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY');
-  n  int;
-  no text;
-  l  jsonb;
-  p  jsonb;
-  need numeric;
+  y          text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY');
+  n          int;
+  no         text;
+  l          jsonb;
+  p          jsonb;
+  v          jsonb;
+  s          jsonb;
+  c          jsonb := coalesce(o -> 'customer', '{}'::jsonb);
+  dz         text := coalesce(o #>> '{delivery,zone}', '');
+  vi         int;
+  nv         int;
+  qty        numeric;
+  m          numeric;
+  price      numeric;
+  mrp        numeric;
+  g          numeric;
+  sub        numeric := 0;
+  mrp_t      numeric := 0;
+  qty_t      numeric := 0;
+  fee        numeric;
+  free_above numeric;
+  extra      numeric;
+  igst_on    boolean;
+  blines     jsonb := '[]'::jsonb;
+  brows      jsonb := '[]'::jsonb;
+  slabs      jsonb;
+  tb         numeric;
+  tx         numeric;
+  cg         numeric;
+  sg         numeric;
+  ig         numeric;
+  exact      numeric;
+  total      numeric;
+  eta        text;
 begin
   if jsonb_typeof(o -> 'lines') is distinct from 'array' or jsonb_array_length(o -> 'lines') = 0 or jsonb_array_length(o -> 'lines') > 100 then
     raise exception 'BAD_ORDER: no products';
   end if;
-  if coalesce(length(o ->> 'key'), 0) < 20 then raise exception 'BAD_ORDER: missing key'; end if;
-  if coalesce(length(o #>> '{customer,name}'), 0) < 2 or coalesce(o #>> '{customer,phone}', '') !~ '^[6-9][0-9]{9}$' then
+  if coalesce(o ->> 'key', '') !~ '^[0-9a-f]{20,64}$' then raise exception 'BAD_ORDER: missing key'; end if;
+  if coalesce(length(trim(c ->> 'name')), 0) < 2 or coalesce(c ->> 'phone', '') !~ '^[6-9][0-9]{9}$' then
     raise exception 'BAD_ORDER: name and mobile number are needed';
   end if;
+  if coalesce(c ->> 'pincode', '') !~ '^[1-8][0-9]{5}$' then raise exception 'BAD_ORDER: pincode'; end if;
+  if coalesce(o #>> '{payment,mode}', '') not in ('UPI', 'COD', 'Card') then raise exception 'BAD_ORDER: payment mode'; end if;
+  if dz not in ('local', 'state', 'india') then raise exception 'BAD_ORDER: delivery zone'; end if;
+  select data into s from ad_docs where coll = 'settings' and id = 'settings';
+  s := coalesce(s, '{}'::jsonb);
 
   for l in select * from jsonb_array_elements(o -> 'lines') loop
     select data into p from ad_docs where coll = 'products' and id = l ->> 'pid' for update;
-    if p is null or coalesce((p ->> 'active')::boolean, true) = false then raise exception 'PRODUCT_GONE:%', coalesce(l ->> 'name', 'A product'); end if;
-    need := (l ->> 'qty')::numeric * coalesce((l ->> 'm')::numeric, 1);
-    if need <= 0 then raise exception 'BAD_ORDER: quantity'; end if;
-    if (p ->> 'stock')::numeric + 0.000001 < need then raise exception 'NO_STOCK:%', p ->> 'name'; end if;
-    update ad_docs set data = jsonb_set(data, '{stock}', to_jsonb(round((p ->> 'stock')::numeric - need, 3))), updated_at = now()
+    if p is null or coalesce((p ->> 'active')::boolean, true) = false then raise exception 'PRODUCT_GONE:%', left(coalesce(l ->> 'name', 'A product'), 80); end if;
+    qty := (l ->> 'qty')::numeric;
+    if qty is null or qty <= 0 or qty > 999 or qty <> trunc(qty) then raise exception 'BAD_ORDER: quantity'; end if;
+    -- the pack size, picked the way AD.vOf() picks it in js/utils.js
+    nv := case when jsonb_typeof(p -> 'variants') = 'array' then jsonb_array_length(p -> 'variants') else 0 end;
+    vi := coalesce((l ->> 'vi')::int, 0);
+    if nv > 0 then vi := least(greatest(vi, 0), nv - 1); v := p -> 'variants' -> vi;
+    else vi := 0; v := jsonb_build_object('l', '1 ' || coalesce(p ->> 'unit', ''), 'm', 1); end if;
+    m := (v ->> 'm')::numeric;
+    if m is null or m <= 0 then raise exception 'BAD_ORDER: pack size'; end if;
+    -- price and MRP exactly as AD.vPrice() / AD.vMrp() work them out in the browser (same floating-point maths)
+    price := greatest(0, floor((p ->> 'price')::float8 * (v ->> 'm')::float8 * (1 - coalesce((v ->> 'd')::float8, 0) / 100) + 0.5))::numeric;
+    mrp   := greatest(floor((p ->> 'mrp')::float8 * (v ->> 'm')::float8 + 0.5)::numeric, price);
+    g     := coalesce((p ->> 'gst')::numeric, 0);
+    if (l ->> 'price')::numeric is distinct from price then raise exception 'PRICE_CHANGED:%', p ->> 'name'; end if;
+    if coalesce(s ->> 'perishLocal', 'true') = 'true' and dz <> 'local' and p ->> 'cat' = 'veg' then raise exception 'LOCAL_ONLY:%', p ->> 'name'; end if;
+    if (p ->> 'stock')::numeric + 0.000001 < qty * m then raise exception 'NO_STOCK:%', p ->> 'name'; end if;
+    update ad_docs set data = jsonb_set(data, '{stock}', to_jsonb(round((p ->> 'stock')::numeric - qty * m, 3))), updated_at = now()
       where coll = 'products' and id = l ->> 'pid';
+
+    blines := blines || jsonb_build_array(jsonb_build_object('pid', l ->> 'pid', 'vi', vi, 'sku', p ->> 'sku', 'name', p ->> 'name', 'label', v ->> 'l',
+      'm', m, 'unit', p ->> 'unit', 'qty', qty, 'price', price, 'mrp', mrp, 'gst', g));
+    -- one bill row, as computeBill() in js/utils.js makes it (no discounts on online orders; prices include GST)
+    brows := brows || jsonb_build_array(jsonb_build_object('pid', l ->> 'pid', 'vi', vi, 'sku', p ->> 'sku', 'name', p ->> 'name', 'label', v ->> 'l',
+      'm', m, 'unit', p ->> 'unit', 'qty', qty, 'price', price, 'mrp', mrp, 'gst', g,
+      'gross', price * qty, 'lineDisc', 0, 'afterLine', price * qty, 'mrpTotal', round(mrp * qty, 2), 'billShare', 0, 'net', price * qty,
+      'taxable', round(price * qty / (1 + g / 100), 2), 'tax', round(price * qty - price * qty / (1 + g / 100), 2)));
+    sub   := sub + price * qty;
+    mrp_t := mrp_t + mrp * qty;
+    qty_t := qty_t + qty;
   end loop;
+
+  -- delivery charge for the zone, as AD.deliveryZone() sets it: free once the order reaches the zone's limit
+  fee        := coalesce((s ->> case dz when 'local' then 'deliveryFee' when 'state' then 'stateFee' else 'indiaFee' end)::numeric,
+                         case dz when 'local' then 30 when 'state' then 49 else 99 end);
+  free_above := coalesce((s ->> case dz when 'local' then 'freeAbove' when 'state' then 'stateFreeAbove' else 'indiaFreeAbove' end)::numeric,
+                         case dz when 'local' then 499 when 'state' then 999 else 1999 end);
+  extra   := case when sub >= free_above then 0 else fee end;
+  igst_on := dz = 'india';                       -- another state: IGST instead of CGST + SGST
+
+  select coalesce(jsonb_agg(jsonb_build_object('rate', x.rate, 'taxable', round(x.tbu, 2),
+           'cgst', case when igst_on then 0 else round(x.txu / 2, 2) end, 'sgst', case when igst_on then 0 else round(x.txu / 2, 2) end,
+           'igst', case when igst_on then round(x.txu, 2) else 0 end, 'tax', round(x.txu, 2)) order by x.rate), '[]'::jsonb)
+    into slabs
+    from (select (r ->> 'gst')::numeric as rate,
+                 sum((r ->> 'gross')::numeric / (1 + (r ->> 'gst')::numeric / 100)) as tbu,
+                 sum((r ->> 'gross')::numeric - (r ->> 'gross')::numeric / (1 + (r ->> 'gst')::numeric / 100)) as txu
+            from jsonb_array_elements(brows) as r group by 1) as x;
+  select coalesce(sum((e ->> 'taxable')::numeric), 0), coalesce(sum((e ->> 'tax')::numeric), 0), coalesce(sum((e ->> 'cgst')::numeric), 0),
+         coalesce(sum((e ->> 'sgst')::numeric), 0), coalesce(sum((e ->> 'igst')::numeric), 0)
+    into tb, tx, cg, sg, ig
+    from jsonb_array_elements(slabs) as e;
+  exact := round(sub + extra, 2);
+  total := floor(exact + 0.5);
+  -- the shopper must have seen this same total: if a price or the delivery charge changed meanwhile, ask them to check again
+  if (o #>> '{t,total}')::numeric is distinct from total then raise exception 'TOTAL_CHANGED'; end if;
 
   insert into ad_docs (coll, id, data) values ('counters', 'ORD' || y, '0') on conflict do nothing;
   update ad_docs set data = to_jsonb((data #>> '{}')::int + 1), updated_at = now()
@@ -71,9 +156,27 @@ begin
     returning (data #>> '{}')::int into n;
   no := 'ORD-' || y || '-' || lpad(n::text, 4, '0');
 
-  o := (o - 'demo' - 'edited') || jsonb_build_object(
-    'no', no, 'status', 'Pending', 'invoiceNo', null, 'source', 'Online', 'kind', 'order',
+  eta := case dz when 'local' then coalesce(s ->> 'etaMins', '15') || ' mins'
+                 when 'state' then coalesce(s ->> 'stateEta', '1–2 days') else coalesce(s ->> 'indiaEta', '3–6 days') end;
+  o := jsonb_build_object(
+    'id', left(coalesce(o ->> 'id', ''), 40), 'key', o ->> 'key', 'no', no, 'kind', 'order', 'source', 'Online',
     'date', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'customer', jsonb_build_object(
+      'name', left(trim(c ->> 'name'), 80), 'phone', c ->> 'phone',
+      'email', case when coalesce(c ->> 'email', '') ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]{2,}$' then left(lower(c ->> 'email'), 120) else '' end,
+      'address', left(coalesce(c ->> 'address', ''), 400), 'pincode', c ->> 'pincode', 'area', left(coalesce(c ->> 'area', ''), 100),
+      'city', left(coalesce(c ->> 'city', ''), 100), 'state', left(coalesce(c ->> 'state', ''), 60), 'street', left(coalesce(c ->> 'street', ''), 300),
+      'account', case when coalesce(c ->> 'account', '') ~ '^[6-9][0-9]{9}$' then c ->> 'account' else '' end),
+    'lines', blines,
+    't', jsonb_build_object('rows', brows, 'count', jsonb_array_length(blines), 'qty', round(qty_t, 3), 'mrpTotal', round(mrp_t, 2),
+      'gross', round(sub, 2), 'itemDisc', 0, 'subtotal', round(sub, 2), 'billDisc', 0, 'extra', extra,
+      'taxable', tb, 'cgst', cg, 'sgst', sg, 'igst', ig, 'inter', igst_on, 'tax', tx, 'slabs', slabs,
+      'exact', exact, 'roundOff', round(total - exact, 2), 'total', total, 'savings', round(greatest(0, mrp_t - sub), 2)),
+    'payment', jsonb_build_object('mode', o #>> '{payment,mode}'),
+    'delivery', jsonb_build_object('zone', dz, 'eta', eta,
+      'label', case dz when 'local' then 'Express · ' || coalesce(s ->> 'city', 'Pune') when 'state' then 'Across ' || left(coalesce(c ->> 'state', ''), 60) else 'All India' end,
+      'etaLong', case dz when 'local' then 'in about ' || coalesce(s ->> 'etaMins', '15') || ' minutes' else 'in ' || eta end),
+    'status', 'Pending', 'invoiceNo', null,
     'history', jsonb_build_array(jsonb_build_object('s', 'Pending', 'at', (extract(epoch from now()) * 1000)::bigint)));
   insert into ad_docs (coll, id, data) values ('orders', no, o);
   return o;
@@ -103,17 +206,18 @@ end $$;
 create or replace function public.raise_complaint(c jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
-  y  text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY');
-  n  int;
-  no text;
-  o  jsonb;
+  y   text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY');
+  n   int;
+  no  text;
+  o   jsonb;
+  its jsonb;
 begin
-  if coalesce(length(c ->> 'key'), 0) < 20 then raise exception 'BAD_COMPLAINT: missing key'; end if;
+  if coalesce(c ->> 'key', '') !~ '^[0-9a-f]{20,64}$' then raise exception 'BAD_COMPLAINT: missing key'; end if;
   if coalesce(length(trim(c ->> 'msg')), 0) < 10 then raise exception 'BAD_COMPLAINT: please describe the problem in a few words'; end if;
   if length(c ->> 'msg') > 2000 then raise exception 'BAD_COMPLAINT: please keep the description under 2000 characters'; end if;
   if coalesce(length(c ->> 'type'), 0) = 0 or length(c ->> 'type') > 60 then raise exception 'BAD_COMPLAINT: choose what went wrong'; end if;
   if coalesce(length(c ->> 'photo'), 0) > 600000 then raise exception 'BAD_COMPLAINT: the photo is too large'; end if;
-  if coalesce(c ->> 'photo', '') <> '' and left(c ->> 'photo', 11) <> 'data:image/' then raise exception 'BAD_COMPLAINT: photo'; end if;
+  if coalesce(c ->> 'photo', '') <> '' and c ->> 'photo' !~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$' then raise exception 'BAD_COMPLAINT: photo'; end if;
   if jsonb_typeof(coalesce(c -> 'items', '[]')) is distinct from 'array' or jsonb_array_length(coalesce(c -> 'items', '[]')) > 100 then
     raise exception 'BAD_COMPLAINT: items';
   end if;
@@ -125,6 +229,13 @@ begin
   if (select count(*) from ad_docs where coll = 'complaints' and data ->> 'orderNo' = c ->> 'orderNo') >= 5 then
     raise exception 'BAD_COMPLAINT: this order already has 5 complaints. Please call the shop';
   end if;
+  -- the items come from the order itself (only the ones the shopper ticked), never as typed by the browser
+  select coalesce(jsonb_agg(jsonb_build_object('pid', ol ->> 'pid', 'name', ol ->> 'name', 'label', coalesce(ol ->> 'label', ''),
+           'qty', case when coalesce(ol ->> 'qty', '') ~ '^[0-9]+(\.[0-9]+)?$' then (ol ->> 'qty')::numeric else 1 end, 'vi', ol -> 'vi') order by ix), '[]'::jsonb)
+    into its
+    from jsonb_array_elements(coalesce(o -> 'lines', '[]'::jsonb)) with ordinality as ordl(ol, ix)
+   where exists (select 1 from jsonb_array_elements(coalesce(c -> 'items', '[]'::jsonb)) as ci(it)
+                  where it ->> 'pid' = ol ->> 'pid' and coalesce(it ->> 'label', '') = coalesce(ol ->> 'label', ''));
 
   insert into ad_docs (coll, id, data) values ('counters', 'CMP' || y, '0') on conflict do nothing;
   update ad_docs set data = to_jsonb((data #>> '{}')::int + 1), updated_at = now()
@@ -133,8 +244,9 @@ begin
   no := 'CMP-' || y || '-' || lpad(n::text, 4, '0');
 
   c := jsonb_build_object(
-    'no', no, 'key', c ->> 'key', 'orderNo', c ->> 'orderNo', 'type', c ->> 'type', 'want', coalesce(c ->> 'want', ''),
-    'items', coalesce(c -> 'items', '[]'), 'msg', trim(c ->> 'msg'), 'photo', coalesce(c ->> 'photo', ''),
+    'no', no, 'key', c ->> 'key', 'orderNo', c ->> 'orderNo', 'type', c ->> 'type',
+    'want', case when c ->> 'want' in ('Refund', 'Replacement', 'Just letting you know') then c ->> 'want' else '' end,
+    'items', its, 'msg', trim(c ->> 'msg'), 'photo', coalesce(c ->> 'photo', ''),
     'customer', jsonb_build_object('name', o #>> '{customer,name}', 'phone', o #>> '{customer,phone}', 'account', o #>> '{customer,account}'),
     'status', 'Open', 'reply', '',
     'date', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),

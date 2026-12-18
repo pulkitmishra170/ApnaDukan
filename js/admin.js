@@ -554,8 +554,8 @@
       o.t.rows.map((r, i) => {
         const on = picked.includes(i);
         return '<li class="' + (picking && on ? 'picked' : '') + '">' +
-          (picking ? '<label class="oc-pick"><input type="checkbox" data-change="ord-pick" data-no="' + esc(o.no) + '" data-i="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + r.qty + '</small></span></label>'
-            : '<span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + r.qty + '</small>' + (done ? ' <em class="it-st ' + (o.status === 'Delivered' ? 'fin' : '') + '">' + ic(stage[0], 11) + ' ' + esc(o.status === 'Delivered' ? 'Delivered' : stage[1].split(' · ')[0]) + '</em>' : '') + '</span>') +
+          (picking ? '<label class="oc-pick"><input type="checkbox" data-change="ord-pick" data-no="' + esc(o.no) + '" data-i="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + esc(r.qty) + '</small></span></label>'
+            : '<span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + esc(r.qty) + '</small>' + (done ? ' <em class="it-st ' + (o.status === 'Delivered' ? 'fin' : '') + '">' + ic(stage[0], 11) + ' ' + esc(o.status === 'Delivered' ? 'Delivered' : stage[1].split(' · ')[0]) + '</em>' : '') + '</span>') +
           '<span>' + inr(r.gross) + '</span></li>';
       }).join('') +
       (o.t.extra ? '<li><span>Delivery charge</span><span>' + inr(o.t.extra) + '</span></li>' : '') + '</ul>';
@@ -592,7 +592,7 @@
         return '<div class="oc-loc">' + ic('pin', 14) + chip('area', L.area, '<b>Area</b> ') + chip('city', L.city) + chip('st', L.state) + (L.pin ? '<span class="mut">PIN ' + esc(L.pin) + '</span>' : '') + '</div>';
       })() +
       itemRows(o) +
-      '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + o.t.count + ' products</span><b>' + inr(o.t.total) + '</b></div>' +
+      '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + esc(o.t.count) + ' products</span><b>' + inr(o.t.total) + '</b></div>' +
       '<div class="oc-a">' + (nx ? '<button type="button" class="btn sm" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + esc(nx.s) + '">' + ic(nx.icon, 16) + ' ' + esc(nx.label) + '</button>' : '') +
       (o.invoiceNo ? '<button type="button" class="btn ghost sm" data-act="iv-view" data-no="' + esc(o.invoiceNo) + '">' + ic('printer', 16) + ' ' + esc(o.invoiceNo) + '</button>'
         : o.status !== 'Cancelled' ? '<button type="button" class="btn ghost sm" data-act="ord-bill" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Convert to GST bill</button>' : '') +
@@ -829,6 +829,7 @@
     const probs = [];
     if (!s.shopName) probs.push('a shop name');
     if (!AD.pinState(s.pincode)) probs.push('a valid 6-digit Indian pincode');
+    if (!(s.etaMins >= 1)) probs.push('a delivery time in ' + (s.city || 'your city') + ' of at least 1 minute');
     if (!s.stateEta || !s.indiaEta) probs.push('delivery times for your state and the rest of India');
     if (s.gstin && !/^[0-9A-Z]{15}$/i.test(s.gstin)) probs.push('a 15-character GSTIN');
     if (!(s.lowStock >= 1)) probs.push('a low-stock level of at least 1');
@@ -851,7 +852,7 @@
       '<small>' + esc(AD.fmtDT(c.date)) + '</small></div><span class="oc-st"><span class="pill cp-' + cKey(st) + '">' + esc(st) + '</span></span></div>' +
       '<div class="oc-c">' + ic('user', 16) + '<div><b>' + esc(cu.name || '') + '</b> · ' + (tel ? '<a href="tel:' + esc(tel) + '">' + esc(cu.phone) + '</a>' : '') +
       '<div class="mut">Order <b>' + esc(c.orderNo) + '</b>' + (o ? ' · ' + inr(o.t.total) + ' · ' + esc(o.status) + ' · ' + esc(AD.fmtDT(o.date)) : ' · order not found') + '</div></div></div>' +
-      (items.length ? '<ul class="oc-items">' + items.map(i => '<li><span>' + esc(i.name) + ' <small>' + esc(i.label || '') + (i.qty ? ' × ' + i.qty : '') + '</small></span></li>').join('') + '</ul>' : '') +
+      (items.length ? '<ul class="oc-items">' + items.map(i => '<li><span>' + esc(i.name) + ' <small>' + esc(i.label || '') + (i.qty ? ' × ' + esc(i.qty) : '') + '</small></span></li>').join('') + '</ul>' : '') +
       '<p class="cp-msg">' + esc(c.msg) + '</p>' +
       (/^data:image\//.test(c.photo || '') ? '<button type="button" class="cp-thumb" data-act="cmp-photo" data-no="' + esc(c.no) + '" aria-label="Open the customer’s photo"><img src="' + esc(c.photo) + '" alt="Photo from the customer"></button>' : '') +
       pickupPanel(c) +
@@ -891,8 +892,8 @@
         (p ? '<p class="mut sm">The last pickup was cancelled. You can assign a new one.</p>' : '') +
         (bill ? '' : '<div class="pk-its">' + lines.map((l, i) => {
           const pr = AD.db.getProduct(l.pid), have = pr ? Math.floor(pr.stock / l.m + 1e-9) : 0;
-          return '<label class="pk-it"><span><b>' + esc(l.name) + '</b> <small>' + esc(l.label) + ' · bought ' + l.max + ' · ' + (have > 0 ? have + ' in stock' : '<em class="red">out of stock</em>') + '</small></span>' +
-            '<span class="pk-q">Replace <input class="in" type="number" min="0" max="' + l.max + '" step="1" value="' + l.qty + '" id="pkq-' + n + '-' + i + '" aria-label="How many ' + esc(l.name) + ' to replace"></span></label>';
+          return '<label class="pk-it"><span><b>' + esc(l.name) + '</b> <small>' + esc(l.label) + ' · bought ' + esc(l.max) + ' · ' + (have > 0 ? have + ' in stock' : '<em class="red">out of stock</em>') + '</small></span>' +
+            '<span class="pk-q">Replace <input class="in" type="number" min="0" max="' + esc(l.max) + '" step="1" value="' + esc(l.qty) + '" id="pkq-' + n + '-' + i + '" aria-label="How many ' + esc(l.name) + ' to replace"></span></label>';
         }).join('') + '</div>') +
         '<div class="row2"><label class="f">Delivery boy’s name<input class="in" id="pkb-' + n + '" data-change="pk-boy" data-no="' + n + '" list="pk-boys" maxlength="60" autocomplete="off" placeholder="e.g. Ramesh"></label>' +
         '<label class="f">His mobile<input class="in" id="pkp-' + n + '" inputmode="numeric" maxlength="10" placeholder="10-digit mobile"></label></div>' +
@@ -1025,8 +1026,10 @@
     'restock': el => {
       const p = AD.db.getProduct(el.dataset.id), n = parseFloat(($('#rs-' + el.dataset.id) || {}).value);
       if (!p || !(n > 0)) { AD.ui.toast('Enter how many units to add', 'warn'); return; }
-      AD.db.updateProduct(p.id, { stock: r3(p.stock + n) });
-      AD.ui.toast(p.name + ' restocked: now ' + num(p.stock + n) + ' ' + p.unit);
+      /* updateProduct changes p itself, so work out the new stock first (the toast used to add n twice) */
+      const now = r3(p.stock + n);
+      AD.db.updateProduct(p.id, { stock: now });
+      AD.ui.toast(p.name + ' restocked: now ' + num(now) + ' ' + p.unit);
       vDashboard();
     },
     /* POS */

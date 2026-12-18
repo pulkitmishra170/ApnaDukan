@@ -516,7 +516,7 @@
         '<p class="mut sm">The shop confirms packing and delivery. Other times are estimates based on when you ordered.</p></div>') +
       '<div class="box"><h3>Items (' + o.lines.reduce((a, l) => a + l.qty, 0) + ')</h3><div class="tk-items">' + o.lines.map(l => {
         const pr = AD.db.getProduct(l.pid) || { name: l.name, cat: '', sku: l.sku, img: '' };
-        return '<div class="tk-it">' + AD.img(pr) + '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + l.qty + '</small></span><b>' + inr(l.price * l.qty) + '</b></div>';
+        return '<div class="tk-it">' + AD.img(pr) + '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + esc(l.qty) + '</small></span><b>' + inr(l.price * l.qty) + '</b></div>';
       }).join('') + '</div><div class="r grand"><span>Total</span><span>' + inr(o.t.total) + '</span></div></div>' +
       (o.status === 'Cancelled' ? '' : '<button type="button" class="ac-row" data-act="help-new" data-no="' + esc(o.no) + '"><span class="ac-ri amb">' + ic('alert', 20) + '</span><span><b>Problem with this order?</b><small>Report damaged, expired, wrong or missing items</small></span>' + ic('arrowRight', 18) + '</button>') +
       '<div class="box tk-addr">' + ic('pin', 18) + '<div><b>Delivering to ' + esc(o.customer.name) + '</b><small>' + esc(o.customer.address) + '</small><small>' + esc(o.customer.phone) + ' · ' + esc(AD.invoice.modeName(o.payment.mode)) + ' on delivery</small></div></div>' +
@@ -740,7 +740,7 @@
     return o.lines.map((l, i) => {
       const pr = AD.db.getProduct(l.pid) || { name: l.name, cat: '', sku: l.sku, img: '' };
       return '<label class="cp-it"><input type="checkbox" name="cp-it" value="' + i + '"' + (o.lines.length === 1 ? ' checked' : '') + '>' + AD.img(pr) +
-        '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + l.qty + '</small></span></label>';
+        '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + esc(l.qty) + '</small></span></label>';
     }).join('');
   }
   function helpForm(d) {
@@ -846,7 +846,7 @@
       d.innerHTML = '<div class="dr-h"><h2>Order placed</h2>' + closeBtn + '</div><div class="dr-b">' +
         '<div class="box done">' + ic('checkCircle', 48) + '<h3>Thank you, ' + esc(o.customer.name.split(' ')[0]) + '!</h3>' +
         '<p>Order <b>' + esc(o.no) + '</b> is confirmed and should reach you ' + esc((o.delivery && o.delivery.etaLong) || 'in about ' + s.etaMins + ' minutes') + '.</p></div>' +
-        '<div class="box rcpt"><h3>Receipt</h3>' + o.t.rows.map(r => '<div class="r"><span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + r.qty + '</small></span><span>' + inr(r.gross) + '</span></div>').join('') +
+        '<div class="box rcpt"><h3>Receipt</h3>' + o.t.rows.map(r => '<div class="r"><span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + esc(r.qty) + '</small></span><span>' + inr(r.gross) + '</span></div>').join('') +
         '<div class="r"><span>Taxable value</span><span>' + inr(o.t.taxable, 2) + '</span></div>' +
         '<div class="r"><span>' + (o.t.inter ? 'IGST' : 'CGST + SGST') + ' (included)</span><span>' + inr(o.t.tax, 2) + '</span></div>' +
         '<div class="r"><span>Delivery</span><span>' + (o.t.extra ? inr(o.t.extra) : 'FREE') + '</span></div>' +
