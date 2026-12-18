@@ -25,7 +25,8 @@
     'FRT001', 'FRT002', 'FRT003', 'FRT004', 'FRT005', 'FRT006', 'FRT007', 'FRT008', 'FRT009', 'FRT010', 'FRT011', 'FRT012', 'FRT013', 'FRT014',
     'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
     'GRN007', 'GRN008', 'GRN009', 'GRN010', 'GRN011', 'GRN012', 'GRN013', 'GRN014', 'GRN015', 'GRN016', 'GRN017', 'GRN018', 'GRN019', 'GRN020',
-    'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'OIL001', 'OIL002', 'OIL004', 'OIL005',
+    'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'DAL006', 'DAL007', 'DAL008', 'DAL009', 'DAL010', 'DAL011', 'DAL012', 'DAL013', 'DAL014',
+    'OIL001', 'OIL002', 'OIL004', 'OIL005',
     'OIL006', 'OIL007', 'OIL008', 'OIL009', 'OIL010', 'OIL011', 'OIL012',
     'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005',
     'DRY006', 'DRY007', 'DRY008', 'DRY009', 'DRY010', 'DRY011', 'DRY012', 'DRY013', 'DRY014', 'DRY015', 'DRY016', 'DRY017',
@@ -121,6 +122,16 @@
     ['DAL003', 'Moong Dal', 'mung green gram dal', 'dals', 'kg', 116, 140, 5, 60, V.half, '', 0],
     ['DAL004', 'Chana Dal', 'gram dal harbhara', 'dals', 'kg', 96, 115, 5, 70, V.half, '', 0],
     ['DAL005', 'Masoor Dal', 'red lentil dal', 'dals', 'kg', 91, 110, 5, 65, V.half, '', 0],
+    /* added 19 Dec 2026 at typical Pune shop prices; kala chana, green moong and chawli follow the daily mandi update */
+    ['DAL006', 'Kabuli Chana', 'kabuli chana chhole chole white chickpeas', 'dals', 'kg', 140, 170, 5, 40, V.half, '', 0],
+    ['DAL007', 'Kala Chana', 'kala chana harbhara brown black chickpeas', 'dals', 'kg', 90, 110, 5, 40, V.half, '', 0],
+    ['DAL008', 'Rajma', 'rajma kidney beans', 'dals', 'kg', 150, 180, 5, 30, V.half, '', 1],
+    ['DAL009', 'Green Moong (Whole)', 'moong mung sabut whole green gram', 'dals', 'kg', 120, 140, 5, 30, V.half, '', 0],
+    ['DAL010', 'Matki (Moth Beans)', 'matki math moth beans misal', 'dals', 'kg', 130, 155, 5, 30, V.half, '', 0],
+    ['DAL011', 'Chawli (Black-eyed Peas)', 'chawli chavli lobia black eyed peas cowpea', 'dals', 'kg', 120, 140, 5, 25, V.half, '', 0],
+    ['DAL012', 'Kulith (Horse Gram)', 'kulith kulthi hulga horse gram', 'dals', 'kg', 110, 130, 5, 20, V.half, '', 0],
+    ['DAL013', 'Val (Field Beans)', 'val pavta dalimbi field beans lablab', 'dals', 'kg', 160, 190, 5, 20, V.half, '', 0],
+    ['DAL014', 'Dried Green Peas (Hirwa Vatana)', 'vatana vatane matar hirwa dried green peas', 'dals', 'kg', 90, 110, 5, 30, V.half, '', 0],
 
     ['OIL001', 'Sunflower Oil', 'refined tel sunflower oil', 'oils', 'L', 191, 215, 5, 60, V.oil, '', 1],
     ['OIL002', 'Kachi Ghani Mustard Oil', 'sarson tel mohri oil', 'oils', 'L', 225, 250, 5, 40, V.oil, '', 0],
@@ -175,13 +186,14 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 11;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains
+  AD.CATALOG_VERSION = 12;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
   for (let i = 6; i <= 17; i++) AD.SEED_ADDED['DRY' + String(i).padStart(3, '0')] = 9;   // 9: DRY006–DRY017
   for (let i = 6; i <= 12; i++) AD.SEED_ADDED['OIL' + String(i).padStart(3, '0')] = 10;   // 10: OIL006–OIL012
   for (let i = 7; i <= 20; i++) AD.SEED_ADDED['GRN' + String(i).padStart(3, '0')] = 11;   // 11: GRN007–GRN020
+  for (let i = 6; i <= 14; i++) AD.SEED_ADDED['DAL' + String(i).padStart(3, '0')] = 12;   // 12: DAL006–DAL014
 
   AD.HERO_IMG = HERO_PHOTO;
 

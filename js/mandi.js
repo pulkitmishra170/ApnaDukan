@@ -30,11 +30,12 @@
     GRN001: ['Wheat'], GRN002: ['Rice'], GRN004: ['Bengal Gram(Gram)(Whole)'], GRN005: ['Wheat'], GRN006: ['Jowar(Sorghum)'],
     GRN007: ['Bajra(Pearl Millet/Cumbu)'], GRN008: ['Ragi(Finger Millet)'], GRN010: ['Maize'], GRN011: ['Wheat'], GRN012: ['Wheat'], GRN013: ['Wheat'],
     GRN014: ['Rice'], GRN015: ['Rice'], GRN016: ['Rice'], GRN017: ['Rice'], GRN018: ['Rice'],
-    DAL001: ['Arhar Dal(Tur Dal)', 'Arhar (Tur/Red Gram)(Whole)', 'Red gram/Arhar/Tur(whole)'],
+    DAL001: ['Arhar Dal(Tur Dal)', 'Red gram split/Arhar dal/Tur dal', 'Arhar (Tur/Red Gram)(Whole)', 'Red gram/Arhar/Tur(whole)'],
     DAL002: ['Black Gram Dal (Urd Dal)', 'Black Gram(Urd Beans)(Whole)'],
     DAL003: ['Green Gram Dal (Moong Dal)', 'Green Gram(Moong)(Whole)'],
     DAL004: ['Bengal Gram Dal (Chana Dal)', 'Bengal Gram(Gram)(Whole)'],
     DAL005: ['Masur Dal', 'Lentil(Masur)(Whole)'],
+    DAL007: ['Bengal Gram(Gram)(Whole)'], DAL009: ['Green Gram(Moong)(Whole)'], DAL011: ['Cowpea(Lobia/Karamani)'],
     SPC001: ['Sugar'], SPC003: ['Gur(Jaggery)']
   };
   /* leafy greens and radish are quoted per bunch / piece in the mandi, everything else per quintal */
