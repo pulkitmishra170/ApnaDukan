@@ -28,6 +28,8 @@
     FRT005: ['Amla(Nelli Kai)'], FRT006: ['Chikoos(Sapota)'], FRT007: ['Grapes'], FRT008: ['Guava'], FRT009: ['Mousambi(Sweet Lime)'],
     FRT010: ['Papaya'], FRT011: ['Pineapple'], FRT012: ['Seetapal', 'Custard Apple (Sharifa)'], FRT013: ['Water Melon'], FRT014: ['Karbuja(Musk Melon)'],
     GRN001: ['Wheat'], GRN002: ['Rice'], GRN004: ['Bengal Gram(Gram)(Whole)'], GRN005: ['Wheat'], GRN006: ['Jowar(Sorghum)'],
+    GRN007: ['Bajra(Pearl Millet/Cumbu)'], GRN008: ['Ragi(Finger Millet)'], GRN010: ['Maize'], GRN011: ['Wheat'], GRN012: ['Wheat'], GRN013: ['Wheat'],
+    GRN014: ['Rice'], GRN015: ['Rice'], GRN016: ['Rice'], GRN017: ['Rice'], GRN018: ['Rice'],
     DAL001: ['Arhar Dal(Tur Dal)', 'Arhar (Tur/Red Gram)(Whole)', 'Red gram/Arhar/Tur(whole)'],
     DAL002: ['Black Gram Dal (Urd Dal)', 'Black Gram(Urd Beans)(Whole)'],
     DAL003: ['Green Gram Dal (Moong Dal)', 'Green Gram(Moong)(Whole)'],

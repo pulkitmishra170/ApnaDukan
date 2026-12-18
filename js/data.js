@@ -24,7 +24,9 @@
     'VEG023', 'VEG024', 'VEG025', 'VEG026', 'VEG027', 'VEG028', 'VEG029', 'VEG030', 'VEG031', 'VEG032', 'VEG033',
     'FRT001', 'FRT002', 'FRT003', 'FRT004', 'FRT005', 'FRT006', 'FRT007', 'FRT008', 'FRT009', 'FRT010', 'FRT011', 'FRT012', 'FRT013', 'FRT014',
     'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
+    'GRN007', 'GRN008', 'GRN009', 'GRN010', 'GRN011', 'GRN012', 'GRN013', 'GRN014', 'GRN015', 'GRN016', 'GRN017', 'GRN018', 'GRN019', 'GRN020',
     'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'OIL001', 'OIL002', 'OIL004', 'OIL005',
+    'OIL006', 'OIL007', 'OIL008', 'OIL009', 'OIL010', 'OIL011', 'OIL012',
     'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005',
     'DRY006', 'DRY007', 'DRY008', 'DRY009', 'DRY010', 'DRY011', 'DRY012', 'DRY013', 'DRY014', 'DRY015', 'DRY016', 'DRY017',
     'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
@@ -98,6 +100,21 @@
     ['GRN004', 'Besan (Gram Flour)', 'besan chana flour', 'grains', 'kg', 100, 120, 5, 45, V.flour, '', 0],
     ['GRN005', 'Suji / Rava', 'sooji semolina rawa', 'grains', 'kg', 46, 55, 5, 50, V.flour, '', 0],
     ['GRN006', 'Jowar Flour', 'jowar atta sorghum bhakri', 'grains', 'kg', 48, 60, 0, 9, V.flour, '', 0],
+    /* added 19 Dec 2026 at typical Pune shop prices; those made from wheat, rice, bajra, ragi or maize follow the daily mandi update */
+    ['GRN007', 'Bajra Flour', 'bajri bajra atta pearl millet bhakri', 'grains', 'kg', 60, 70, 0, 30, V.flour, '', 0],
+    ['GRN008', 'Nachni (Ragi) Flour', 'nachni nachani ragi finger millet atta', 'grains', 'kg', 80, 95, 0, 25, V.flour, '', 0],
+    ['GRN009', 'Rajgira (Amaranth Seeds)', 'rajgira ramdana amaranth', 'grains', 'kg', 140, 170, 0, 15, V.flour, '', 0],
+    ['GRN010', 'Makka (Maize) Flour', 'makka makai maize corn atta', 'grains', 'kg', 45, 55, 0, 20, V.flour, '', 0],
+    ['GRN011', 'Maida', 'maida refined flour', 'grains', 'kg', 45, 55, 5, 50, V.flour, '', 0],
+    ['GRN012', 'Daliya (Broken Wheat)', 'daliya dalia lapsi broken wheat', 'grains', 'kg', 50, 60, 5, 30, V.flour, '', 0],
+    ['GRN013', 'Whole Wheat (Gehu)', 'gehu gahu wheat grain', 'grains', 'kg', 38, 45, 0, 100, V.bulk, '', 0],
+    ['GRN014', 'Rice Flour', 'chawal atta tandul pith rice flour', 'grains', 'kg', 55, 65, 5, 30, V.flour, '', 0],
+    ['GRN015', 'Indrayani Rice', 'indrayani chawal tandul rice', 'grains', 'kg', 75, 90, 5, 80, V.bulk, '', 1],
+    ['GRN016', 'Brown Rice', 'brown rice chawal', 'grains', 'kg', 110, 130, 5, 25, V.flour, '', 0],
+    ['GRN017', 'Poha (Flattened Rice)', 'poha pohe chivda flattened rice', 'grains', 'kg', 60, 72, 5, 50, V.flour, '', 0],
+    ['GRN018', 'Murmura (Puffed Rice)', 'murmura kurmura churmure puffed rice', 'grains', 'kg', 70, 85, 5, 30, [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }], '', 0],
+    ['GRN019', 'Sabudana', 'sabudana sago tapioca pearls', 'grains', 'kg', 90, 110, 5, 30, V.flour, '', 0],
+    ['GRN020', 'Rolled Oats', 'oats rolled oats', 'grains', 'kg', 180, 220, 5, 20, V.flour, '', 0],
 
     ['DAL001', 'Toor / Arhar Dal', 'tuvar arhar pigeon pea dal', 'dals', 'kg', 137, 165, 5, 80, V.half, '', 1],
     ['DAL002', 'Urad Dal', 'udad black gram dal', 'dals', 'kg', 127, 150, 5, 55, V.half, '', 0],
@@ -110,6 +127,14 @@
     ['OIL003', 'Groundnut Oil', 'moongphali shengdana tel peanut oil', 'oils', 'L', 213, 240, 5, 35, V.oil, '', 0],
     ['OIL004', 'Soybean Oil', 'soya tel oil', 'oils', 'L', 170, 190, 5, 45, V.oil, '', 0],
     ['OIL005', 'Pure Desi Ghee', 'ghee tup cow ghee', 'oils', 'jar', 365, 410, 5, 30, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 2 }], '', 1],
+    /* added 19 Dec 2026 at typical Pune shop prices (branded goods: not on the daily mandi update) */
+    ['OIL006', 'Coconut Oil', 'nariyal tel khobrel khobarel coconut oil', 'oils', 'L', 420, 460, 5, 25, [{ l: '500 ml', m: 0.5 }, { l: '1 L', m: 1 }], '', 0],
+    ['OIL007', 'Sesame (Til) Oil', 'til tel teel gingelly sesame oil', 'oils', 'L', 320, 360, 5, 20, [{ l: '500 ml', m: 0.5 }, { l: '1 L', m: 1 }], '', 0],
+    ['OIL008', 'Rice Bran Oil', 'rice bran oil', 'oils', 'L', 180, 200, 5, 40, V.oil, '', 0],
+    ['OIL009', 'Extra Virgin Olive Oil', 'olive oil jaitun', 'oils', 'L', 1100, 1250, 5, 15, [{ l: '250 ml', m: 0.25 }, { l: '500 ml', m: 0.5 }, { l: '1 L', m: 1 }], '', 0],
+    ['OIL010', 'Safflower (Kardai) Oil', 'kardai kardi kusum safflower oil', 'oils', 'L', 260, 290, 5, 20, V.oil, '', 0],
+    ['OIL011', 'Corn Oil', 'makka makai corn oil', 'oils', 'L', 220, 250, 5, 20, V.oil, '', 0],
+    ['OIL012', 'Buffalo Ghee', 'ghee tup bhains mhais buffalo ghee', 'oils', 'jar', 340, 380, 5, 20, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 2 }], '', 0],
 
     ['DRY001', 'Fresh Full-Cream Milk', 'doodh dudh milk', 'dairy', 'L', 62, 66, 0, 80, [{ l: '500 ml', m: 0.5 }, { l: '1 L', m: 1 }], '1563636619-e9143da7973b', 1],
     ['DRY002', 'Fresh Paneer', 'paneer cottage cheese', 'dairy', 'pack', 90, 100, 0, 25, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 1],
@@ -150,11 +175,13 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 9;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery
+  AD.CATALOG_VERSION = 11;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
   for (let i = 6; i <= 17; i++) AD.SEED_ADDED['DRY' + String(i).padStart(3, '0')] = 9;   // 9: DRY006–DRY017
+  for (let i = 6; i <= 12; i++) AD.SEED_ADDED['OIL' + String(i).padStart(3, '0')] = 10;   // 10: OIL006–OIL012
+  for (let i = 7; i <= 20; i++) AD.SEED_ADDED['GRN' + String(i).padStart(3, '0')] = 11;   // 11: GRN007–GRN020
 
   AD.HERO_IMG = HERO_PHOTO;
 
