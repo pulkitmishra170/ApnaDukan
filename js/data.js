@@ -22,7 +22,8 @@
   const PHOTOS = ['VEG001', 'VEG002', 'VEG003', 'VEG004', 'VEG005', 'VEG006', 'VEG007', 'VEG008', 'VEG009', 'VEG010',
     'VEG011', 'VEG012', 'VEG013', 'VEG014', 'VEG015', 'VEG016', 'VEG017', 'VEG018', 'VEG019', 'VEG020', 'VEG021', 'VEG022',
     'VEG023', 'VEG024', 'VEG025', 'VEG026', 'VEG027', 'VEG028', 'VEG029', 'VEG030', 'VEG031', 'VEG032', 'VEG033',
-    'FRT001', 'FRT002', 'FRT003', 'FRT004', 'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
+    'FRT001', 'FRT002', 'FRT003', 'FRT004', 'FRT005', 'FRT006', 'FRT007', 'FRT008', 'FRT009', 'FRT010', 'FRT011', 'FRT012', 'FRT013', 'FRT014',
+    'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
     'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'OIL001', 'OIL002', 'OIL004', 'OIL005',
     'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005', 'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
     'SNK001', 'SNK002', 'SNK003', 'SNK004', 'SNK005'];
@@ -77,6 +78,17 @@
     ['FRT002', 'Fresh Apples (Shimla)', 'seb apple', 'fruits', 'kg', 160, 199, 0, 50, V.half, '1560806887-1e4cd0b6cbd6', 1],
     ['FRT003', 'Pomegranate', 'anar', 'fruits', 'kg', 150, 180, 0, 6, V.half, '1541344999736-83eca272f6fc', 0],
     ['FRT004', 'Nagpur Oranges', 'santra santre', 'fruits', 'kg', 90, 110, 0, 60, V.half, '1547514701-42782101795e', 1],
+    /* added 18 Dec 2026, priced from that day's mandi rates (Pune; muskmelon Maharashtra): 2× the median modal rate, MRP 1.2× the price */
+    ['FRT005', 'Amla (Indian Gooseberry)', 'amla awla avla gooseberry', 'fruits', 'kg', 110, 132, 0, 20, V.half, '', 0],
+    ['FRT006', 'Chikoo (Sapota)', 'chikoo chiku sapota sapodilla', 'fruits', 'kg', 82, 98, 0, 25, V.half, '', 0],
+    ['FRT007', 'Green Grapes', 'angoor draksha grapes', 'fruits', 'kg', 200, 240, 0, 20, V.half, '', 1],
+    ['FRT008', 'Guava (Peru)', 'amrood peru guava', 'fruits', 'kg', 60, 72, 0, 30, V.half, '', 0],
+    ['FRT009', 'Mosambi (Sweet Lime)', 'mosambi mausambi sweet lime', 'fruits', 'kg', 70, 84, 0, 40, V.half, '', 0],
+    ['FRT010', 'Papaya', 'papita papai papaya', 'fruits', 'kg', 30, 36, 0, 30, [{ l: '1 kg', m: 1 }, { l: '2 kg', m: 2 }], '', 0],
+    ['FRT011', 'Pineapple', 'ananas pineapple', 'fruits', 'pc', 100, 120, 0, 20, [{ l: '1 pc', m: 1 }, { l: '2 pcs', m: 2, d: 3 }], '', 0],
+    ['FRT012', 'Custard Apple (Sitaphal)', 'sitaphal seetaphal sharifa custard apple', 'fruits', 'kg', 110, 132, 0, 15, V.half, '', 0],
+    ['FRT013', 'Watermelon', 'tarbooj kalingad watermelon', 'fruits', 'kg', 17, 20, 0, 60, [{ l: '1 kg', m: 1 }, { l: '3 kg', m: 3 }, { l: '5 kg', m: 5, d: 3 }], '', 0],
+    ['FRT014', 'Muskmelon', 'kharbuja kharbooja muskmelon cantaloupe', 'fruits', 'kg', 40, 48, 0, 25, [{ l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }], '', 0],
 
     ['GRN001', 'Chakki Fresh Atta', 'gehu wheat flour aata', 'grains', 'kg', 40, 48, 5, 150, [{ l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 2.5 }, { l: '10 kg', m: 10, d: 4 }], '1574323347407-f5e1ad6d020b', 1],
     ['GRN002', 'Everyday Kolam / Sona Masoori Rice', 'chawal tandul rice', 'grains', 'kg', 48, 58, 5, 180, V.bulk, '1586201375761-83865001e31c', 0],
@@ -123,9 +135,10 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 7;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos
+  AD.CATALOG_VERSION = 8;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
+  for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
 
   AD.HERO_IMG = HERO_PHOTO;
 
