@@ -36,6 +36,8 @@
     OIL003: { t: 'bottle', c: '#e9c35c', cap: '#15803d' }, OIL004: { t: 'bottle', c: '#f3dc84', cap: '#1d4ed8' },
     OIL005: { t: 'jar', c: '#f4cf6a', lid: '#15803d', label: 'DESI GHEE' },
     DRY001: { t: 'milk' }, DRY002: { t: 'paneer' }, DRY003: { t: 'curd' }, DRY004: { t: 'butter' }, DRY005: { t: 'bread' },
+    DRY006: { t: 'milk' }, DRY007: { t: 'curd' }, DRY008: { t: 'butter' }, DRY009: { t: 'paneer' }, DRY010: { t: 'curd' }, DRY011: { t: 'curd' },
+    DRY012: { t: 'paneer' }, DRY013: { t: 'bottle', c: '#fde68a', cap: '#b45309' }, DRY014: { t: 'eggs' }, DRY015: { t: 'bread' }, DRY016: { t: 'biscuits' }, DRY017: { t: 'biscuits' },
     SPC001: { t: 'bowl', c: '#fbfbfb', g: '#ffffff', gs: '#dfe3ea', rx: 1.6, ry: 1.6, n: 120 }, SPC002: { t: 'bowl', c: '#f7f9fc', powder: 1, bowl: '#dbeafe' },
     SPC003: { t: 'jaggery' }, SPC004: { t: 'bowl', c: '#5b3a24', g: '#3f2615', gs: '#2a180c', rx: 3.6, ry: 1.4, n: 90 },
     SPC005: { t: 'bowl', c: '#f2a20f', powder: 1 }, SPC006: { t: 'bowl', c: '#9a7448', g: '#7d5a33', gs: '#5c3f20', rx: 4, ry: 1.3, n: 80 },
@@ -196,6 +198,10 @@
         [64, 84, 104, 124, 142].map((x, i) => '<circle cx="' + x + '" cy="' + (106 - (i === 4 ? 0 : 2)) + '" r="9" fill="#16a34a"/><circle cx="' + (x - 3) + '" cy="103" r="3" fill="#bbf7d0"/>').join('') +
         '<path d="M44 110q-8-10-6-22" stroke="#3f6212" stroke-width="5" fill="none" stroke-linecap="round"/>' +
         [[66, 150], [90, 156], [120, 152], [140, 146]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="#22c55e"/>').join('');
+    },
+    eggs() {
+      return '<defs>' + grad('eg', '#fdf2e9', '#e8c9a8') + '</defs>' + shadow(70) + '<path d="M34 132h132l-10 30H44z" fill="#d6d3d1" stroke="#a8a29e" stroke-width="2"/>' +
+        [[58, 112, 0], [100, 108, 1], [142, 112, 0], [79, 96, 1], [121, 96, 0]].map(e => '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="19" ry="25" fill="' + (e[2] ? 'url(#eg)' : '#d9a066') + '" stroke="' + (e[2] ? '#d6b894' : '#b07a3e') + '" stroke-width="1.5"/><ellipse cx="' + (e[0] - 6) + '" cy="' + (e[1] - 9) + '" rx="5" ry="8" fill="#fff" opacity=".45"/>').join('');
     },
     banana() {
       return '<defs>' + grad('bn', '#fde047', '#eab308') + '</defs>' + shadow(66) +

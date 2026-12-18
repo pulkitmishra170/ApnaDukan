@@ -25,7 +25,9 @@
     'FRT001', 'FRT002', 'FRT003', 'FRT004', 'FRT005', 'FRT006', 'FRT007', 'FRT008', 'FRT009', 'FRT010', 'FRT011', 'FRT012', 'FRT013', 'FRT014',
     'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
     'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'OIL001', 'OIL002', 'OIL004', 'OIL005',
-    'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005', 'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
+    'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005',
+    'DRY006', 'DRY007', 'DRY008', 'DRY009', 'DRY010', 'DRY011', 'DRY012', 'DRY013', 'DRY014', 'DRY015', 'DRY016', 'DRY017',
+    'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
     'SNK001', 'SNK002', 'SNK003', 'SNK004', 'SNK005'];
   const HERO_PHOTO = 'img/hero.jpg';
   const V = {
@@ -113,7 +115,20 @@
     ['DRY002', 'Fresh Paneer', 'paneer cottage cheese', 'dairy', 'pack', 90, 100, 0, 25, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 1],
     ['DRY003', 'Curd / Dahi', 'dahi yogurt curd', 'dairy', 'pack', 45, 50, 5, 30, [{ l: '400 g', m: 1 }, { l: '800 g', m: 2, d: 3 }], '1488477181946-6428a0291777', 0],
     ['DRY004', 'Salted Butter', 'makhan butter', 'dairy', 'pack', 60, 62, 5, 40, [{ l: '100 g', m: 1 }, { l: '500 g', m: 5, d: 5 }], '1589985270826-4b7bb135bc9d', 0],
-    ['DRY005', 'Whole Wheat Bread', 'pav bread', 'dairy', 'pc', 45, 50, 0, 7, [{ l: '400 g loaf', m: 1 }], '1509440159596-0249088772ff', 0],
+    ['DRY005', 'Whole Wheat Bread', 'bread atta brown bread', 'dairy', 'pc', 45, 50, 0, 7, [{ l: '400 g loaf', m: 1 }], '1509440159596-0249088772ff', 0],
+    /* added 18 Dec 2026 at typical Pune shop prices (not traded in mandis, so set by hand) */
+    ['DRY006', 'Buttermilk (Chaas)', 'chaas chhaas taak mattha buttermilk', 'dairy', 'pack', 15, 16, 5, 40, [{ l: '500 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRY007', 'Lassi', 'lassi', 'dairy', 'pack', 20, 22, 5, 40, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRY008', 'Cheese Slices', 'cheese slice', 'dairy', 'pack', 140, 150, 5, 25, [{ l: '200 g (10 slices)', m: 1 }], '', 0],
+    ['DRY009', 'Mozzarella Cheese', 'mozzarella pizza cheese', 'dairy', 'pack', 105, 115, 5, 20, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 0],
+    ['DRY010', 'Fresh Cream', 'malai fresh cream', 'dairy', 'pack', 64, 68, 5, 20, [{ l: '250 ml', m: 1 }], '', 0],
+    ['DRY011', 'Shrikhand (Elaichi)', 'shrikhand elaichi', 'dairy', 'pack', 120, 130, 5, 15, [{ l: '250 g', m: 0.5 }, { l: '500 g', m: 1 }], '', 0],
+    ['DRY012', 'Khoa (Mawa)', 'khoa khoya mawa', 'dairy', 'pack', 95, 110, 5, 10, [{ l: '250 g', m: 1 }, { l: '500 g', m: 2, d: 3 }], '', 0],
+    ['DRY013', 'Badam Milk', 'badam kesar flavoured milk', 'dairy', 'pack', 30, 35, 5, 30, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRY014', 'Farm Eggs', 'anda ande egg eggs', 'dairy', 'dozen', 90, 102, 0, 40, [{ l: '6 eggs', m: 0.5 }, { l: '12 eggs', m: 1 }, { l: '30 eggs (tray)', m: 2.5, d: 4 }], '', 1],
+    ['DRY015', 'Ladi Pav', 'pav pao ladi pav bun', 'dairy', 'pack', 30, 35, 0, 30, [{ l: '6 pav', m: 1 }, { l: '12 pav', m: 2, d: 3 }], '', 0],
+    ['DRY016', 'Toast Rusk', 'rusk toast tost', 'dairy', 'pack', 55, 60, 5, 30, [{ l: '300 g', m: 1 }, { l: '600 g', m: 2, d: 3 }], '', 0],
+    ['DRY017', 'Nankhatai', 'nankhatai nan khatai cookies', 'dairy', 'pack', 60, 70, 5, 25, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 0],
 
     ['SPC001', 'Refined Sugar', 'cheeni sakhar shakkar sugar', 'spices', 'kg', 61, 70, 5, 100, [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 3 }], '', 0],
     ['SPC002', 'Iodised Salt', 'namak mith salt', 'spices', 'pack', 23, 28, 0, 90, [{ l: '1 kg', m: 1 }], '', 0],
@@ -135,10 +150,11 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 8;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits
+  AD.CATALOG_VERSION = 9;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
+  for (let i = 6; i <= 17; i++) AD.SEED_ADDED['DRY' + String(i).padStart(3, '0')] = 9;   // 9: DRY006–DRY017
 
   AD.HERO_IMG = HERO_PHOTO;
 
