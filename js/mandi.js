@@ -36,7 +36,8 @@
     DAL004: ['Bengal Gram Dal (Chana Dal)', 'Bengal Gram(Gram)(Whole)'],
     DAL005: ['Masur Dal', 'Lentil(Masur)(Whole)'],
     DAL007: ['Bengal Gram(Gram)(Whole)'], DAL009: ['Green Gram(Moong)(Whole)'], DAL011: ['Cowpea(Lobia/Karamani)'],
-    SPC001: ['Sugar'], SPC003: ['Gur(Jaggery)']
+    SPC001: ['Sugar'], SPC003: ['Gur(Jaggery)'],
+    SPC011: ['Black pepper'], SPC012: ['Mustard'], SPC015: ['Cinamon(Dalchini)'], SPC017: ['Methi Seeds'], SPC018: ['Tamarind Fruit']
   };
   /* leafy greens and radish are quoted per bunch / piece in the mandi, everything else per quintal */
   const EACH = { VEG018: 'pc', VEG030: 'bunch', VEG031: 'bunch', VEG032: 'bunch', VEG033: 'bunch' };

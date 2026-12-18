@@ -31,6 +31,7 @@
     'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005',
     'DRY006', 'DRY007', 'DRY008', 'DRY009', 'DRY010', 'DRY011', 'DRY012', 'DRY013', 'DRY014', 'DRY015', 'DRY016', 'DRY017',
     'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
+    'SPC008', 'SPC009', 'SPC010', 'SPC011', 'SPC012', 'SPC013', 'SPC014', 'SPC015', 'SPC016', 'SPC017', 'SPC018', 'SPC019', 'SPC020', 'SPC021', 'SPC022', 'SPC023',
     'SNK001', 'SNK002', 'SNK003', 'SNK004', 'SNK005'];
   const HERO_PHOTO = 'img/hero.jpg';
   const V = {
@@ -41,6 +42,8 @@
     bulk: [{ l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 3 }, { l: '10 kg', m: 10, d: 5 }],
     oil: [{ l: '1 L', m: 1 }, { l: '5 L', m: 5, d: 4 }]
   };
+  const SP = [{ l: '50 g', m: 0.05 }, { l: '100 g', m: 0.1 }, { l: '250 g', m: 0.25 }];   // whole spices, priced per kg
+  const SEED = [{ l: '100 g', m: 0.1 }, { l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }];   // seeds sold loose, priced per kg
 
   // [sku, name, search aliases, category, stock unit, price/unit, MRP/unit, GST %, stock, pack sizes, (unused), featured]
   const RAW = [
@@ -173,6 +176,23 @@
     ['SPC005', 'Turmeric Powder', 'haldi halad turmeric', 'spices', 'pack', 65, 80, 5, 45, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
     ['SPC006', 'Cumin Seeds (Jeera)', 'jeera jira cumin', 'spices', 'pack', 55, 70, 5, 4, [{ l: '100 g', m: 1 }, { l: '250 g', m: 2.5, d: 4 }], '1596040033229-a9821ebd058d', 0],
     ['SPC007', 'Packaged Drinking Water', 'paani pani jal bottle mineral water bisleri', 'spices', 'pc', 20, 20, 18, 100, [{ l: '500 ml', m: 0.5 }, { l: '1 L bottle', m: 1 }, { l: 'Pack of 12 (1 L)', m: 12, d: 10 }], '', 0],
+    /* added 19 Dec 2026 at typical Pune shop prices; pepper, mustard, cinnamon, methi and tamarind follow the daily mandi update */
+    ['SPC008', 'Red Chilli Powder (Lal Mirchi)', 'lal mirchi mirchi powder tikhat chilli', 'spices', 'pack', 70, 85, 5, 45, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
+    ['SPC009', 'Coriander Powder (Dhania)', 'dhania dhane powder coriander', 'spices', 'pack', 55, 65, 5, 45, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
+    ['SPC010', 'Garam Masala', 'garam masala spice mix', 'spices', 'pack', 75, 90, 5, 35, [{ l: '50 g', m: 0.5 }, { l: '100 g', m: 1 }, { l: '200 g', m: 2, d: 4 }], '', 0],
+    ['SPC011', 'Black Pepper (Kali Mirch)', 'kali mirch miri black pepper', 'spices', 'kg', 1000, 1200, 5, 10, SP, '', 0],
+    ['SPC012', 'Mustard Seeds (Rai)', 'rai mohri sarson mustard', 'spices', 'kg', 160, 190, 5, 15, SEED, '', 0],
+    ['SPC013', 'Cloves (Lavang)', 'lavang laung cloves', 'spices', 'kg', 1400, 1700, 5, 5, SP, '', 0],
+    ['SPC014', 'Green Cardamom (Elaichi)', 'elaichi velchi cardamom', 'spices', 'kg', 3000, 3500, 5, 5, SP, '', 0],
+    ['SPC015', 'Cinnamon (Dalchini)', 'dalchini cinnamon', 'spices', 'kg', 600, 720, 5, 8, SP, '', 0],
+    ['SPC016', 'Ajwain (Carom Seeds)', 'ajwain ova owa carom', 'spices', 'kg', 300, 360, 5, 8, SEED, '', 0],
+    ['SPC017', 'Methi Seeds (Fenugreek)', 'methi dana fenugreek seeds', 'spices', 'kg', 160, 190, 5, 10, SEED, '', 0],
+    ['SPC018', 'Tamarind (Chinch)', 'chinch imli tamarind', 'spices', 'kg', 200, 240, 5, 20, V.flour, '', 0],
+    ['SPC019', 'Pink Rock Salt (Sendha Namak)', 'sendha namak saindhav mith rock salt pink himalayan', 'spices', 'pack', 60, 75, 0, 30, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 3 }], '', 0],
+    ['SPC020', 'Instant Coffee', 'coffee instant', 'spices', 'pack', 180, 210, 18, 25, [{ l: '50 g', m: 1 }, { l: '100 g', m: 2, d: 3 }, { l: '200 g', m: 4, d: 5 }], '', 0],
+    ['SPC021', 'Green Tea (Loose Leaf)', 'green tea chai patti', 'spices', 'pack', 180, 220, 5, 20, [{ l: '100 g', m: 1 }, { l: '250 g', m: 2.5, d: 5 }], '', 0],
+    ['SPC022', 'Kokum (Amsul)', 'kokum amsul solkadhi', 'spices', 'kg', 400, 480, 5, 10, SEED, '', 0],
+    ['SPC023', 'Pure Honey', 'shahad madh honey', 'spices', 'pack', 250, 300, 5, 25, [{ l: '250 g', m: 0.5 }, { l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 1],
 
     ['SNK001', 'Cream & Digestive Biscuits', 'biscuit cookies', 'snacks', 'pack', 35, 40, 5, 120, [{ l: '1 pack', m: 1 }, { l: 'Pack of 3', m: 3, d: 5 }], '1558961363-fa8fdf82db35', 0],
     ['SNK002', 'Instant Noodles (Pack of 4)', 'noodles maggi', 'snacks', 'pack', 60, 64, 5, 70, [{ l: 'Pack of 4', m: 1 }, { l: 'Pack of 8', m: 2, d: 4 }], '', 1],
@@ -186,7 +206,7 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 12;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses
+  AD.CATALOG_VERSION = 13;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
@@ -194,6 +214,7 @@
   for (let i = 6; i <= 12; i++) AD.SEED_ADDED['OIL' + String(i).padStart(3, '0')] = 10;   // 10: OIL006–OIL012
   for (let i = 7; i <= 20; i++) AD.SEED_ADDED['GRN' + String(i).padStart(3, '0')] = 11;   // 11: GRN007–GRN020
   for (let i = 6; i <= 14; i++) AD.SEED_ADDED['DAL' + String(i).padStart(3, '0')] = 12;   // 12: DAL006–DAL014
+  for (let i = 8; i <= 23; i++) AD.SEED_ADDED['SPC' + String(i).padStart(3, '0')] = 13;   // 13: SPC008–SPC023
 
   AD.HERO_IMG = HERO_PHOTO;
 

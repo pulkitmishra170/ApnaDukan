@@ -55,6 +55,14 @@
     SPC001: { t: 'bowl', c: '#fbfbfb', g: '#ffffff', gs: '#dfe3ea', rx: 1.6, ry: 1.6, n: 120 }, SPC002: { t: 'bowl', c: '#f7f9fc', powder: 1, bowl: '#dbeafe' },
     SPC003: { t: 'jaggery' }, SPC004: { t: 'bowl', c: '#5b3a24', g: '#3f2615', gs: '#2a180c', rx: 3.6, ry: 1.4, n: 90 },
     SPC005: { t: 'bowl', c: '#f2a20f', powder: 1 }, SPC006: { t: 'bowl', c: '#9a7448', g: '#7d5a33', gs: '#5c3f20', rx: 4, ry: 1.3, n: 80 },
+    SPC008: { t: 'bowl', c: '#d63a1c', powder: 1 }, SPC009: { t: 'bowl', c: '#a8864e', powder: 1 }, SPC010: { t: 'bowl', c: '#8a5a2c', powder: 1 },
+    SPC011: { t: 'bowl', c: '#2e2620', g: '#3c322a', gs: '#14100c', rx: 2.4, ry: 2.4, n: 110 }, SPC012: { t: 'bowl', c: '#5a3a26', g: '#6a4630', gs: '#3a2414', rx: 1.8, ry: 1.8, n: 130 },
+    SPC013: { t: 'bowl', c: '#5a321c', g: '#6a3e24', gs: '#3a1e0e', rx: 4.4, ry: 1.4, n: 70 }, SPC014: { t: 'bowl', c: '#8ba25a', g: '#9cb36a', gs: '#62783a', rx: 4, ry: 2.4, n: 70 },
+    SPC015: { t: 'long', c: '#a0582a' }, SPC016: { t: 'bowl', c: '#8c7454', g: '#9c8464', gs: '#6a5434', rx: 2, ry: 1.3, n: 120 },
+    SPC017: { t: 'bowl', c: '#b8862e', g: '#c8963e', gs: '#8a5e1a', rx: 2.2, ry: 1.6, n: 120 }, SPC018: { t: 'jaggery' },
+    SPC019: { t: 'bowl', c: '#f2b8b0', g: '#f8cfc8', gs: '#d88e84', rx: 3.4, ry: 3, n: 70 },
+    SPC020: { t: 'jar', c: '#5a3420', lid: '#7c2d12', label: 'COFFEE' }, SPC021: { t: 'bowl', c: '#6f7a3a', g: '#808b48', gs: '#4a5424', rx: 4, ry: 1.2, n: 90 },
+    SPC022: { t: 'bowl', c: '#5a1e2a', g: '#6a2836', gs: '#3a0e18', rx: 4, ry: 3, n: 60 }, SPC023: { t: 'jar', c: '#e8a326', lid: '#92400e', label: 'HONEY' },
     SNK001: { t: 'biscuits' }, SNK002: { t: 'pouch', c: '#ea580c', label: 'NOODLES' }, SNK003: { t: 'box', c: '#2563eb', label: 'DETERGENT' },
     SNK004: { t: 'gel', c: '#16a34a' }, SNK005: { t: 'soap' }
   };
