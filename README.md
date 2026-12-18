@@ -6,7 +6,7 @@ A grocery storefront with an admin back office and a POS billing desk. It is pla
 Double-click **`Start ApnaDukan.bat`**, or open `index.html` in Chrome or Edge.
 - **Shop for customers:** `index.html`. Customers create an account (name, mobile, password, optional email) and must be logged in to place an order. Their orders, tracking and saved address stay in their account.
 - **Back office for the shop only:** `admin.html` (or double-click **`Open Admin.bat`**). The shop page has no admin links and doesn't load the admin code.
-  - First login: **admin@shop.com / Admin@123**. Then go straight to **Settings → Admin login** and set your own email and password. After that the demo login stops working.
+  - There is no built-in login. The first time `admin.html` opens on a computer, it asks you to create the admin email and password for that computer. Only a salted hash is stored. You can change it later in **Settings → Admin login**.
 
 ### Places in Maharashtra
 `js/places-mh.js` lists every Maharashtra town with its localities and villages: 1,160 towns and about 12,600 localities, taken from the India Post post-office directory.

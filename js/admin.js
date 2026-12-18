@@ -16,8 +16,11 @@
   const F = { inv: { q: '', cat: 'all', low: false }, ord: 'all', cmp: 'open', loc: { st: '', city: '', area: '' }, ih: { q: '', from: '', to: '', src: 'all' } };
 
   /* ======================= LOGIN ======================= */
+  /* offline mode keeps no built-in login: the first visit on a device creates the owner's own */
+  const needSetup = () => !AD.cloud.on && !AD.db.get('adminCred', null);
   function renderLogin() {
-    if (AD.db.session()) { location.hash = '#admin'; return; }
+    if (AD.db.session() && !needSetup()) { location.hash = '#admin'; return; }
+    const setup = needSetup();
     document.body.className = 'login-page';
     const s = cfg();
     $('#app').innerHTML = '<div class="login"><div class="login-art">' +
@@ -27,12 +30,15 @@
       '</ul></div><small>' + (AD.cloud.on ? 'Live: orders, stock and bills sync across all your devices.' : 'All data is saved in this browser on this computer.') + '</small></div>' +
       '<div class="login-f"><form class="login-card" data-submit="login" novalidate>' +
       '<a href="index.html" class="back">' + ic('arrowLeft', 16) + ' Go to the shop</a>' +
-      '<div><h2>Admin login</h2><p class="mut">For the shop owner and staff only. Customers log in on the shop page.</p></div>' +
+      (setup ? '<div><h2>Set up your admin login</h2><p class="mut">First time on this computer: choose the email and password that will open the back office here.</p></div>'
+        : '<div><h2>Admin login</h2><p class="mut">For the shop owner and staff only. Customers log in on the shop page.</p></div>') +
       '<label class="f">Email<input id="lg-email" class="in" type="email" autocomplete="username" required></label>' +
-      '<label class="f">Password<span class="pw"><input id="lg-pw" class="in" type="password" autocomplete="current-password" required>' +
+      '<label class="f">' + (setup ? 'New password' : 'Password') + '<span class="pw"><input id="lg-pw" class="in" type="password" autocomplete="' + (setup ? 'new' : 'current') + '-password" required>' +
       '<button type="button" class="pw-t" data-act="pw-toggle" aria-label="Show password">' + ic('eye', 18) + '</button></span></label>' +
+      (setup ? '<label class="f">Repeat password<input id="lg-pw2" class="in" type="password" autocomplete="new-password" required></label>' +
+        '<p class="mut sm">At least 8 characters, with letters and numbers. Keep it safe: it is stored only as a hash on this computer.</p>' : '') +
       '<div class="err" id="lg-err" role="alert"></div>' +
-      '<button class="btn block big" type="submit">' + ic('lock', 18) + ' Log in</button></form></div></div>';
+      '<button class="btn block big" type="submit">' + ic('lock', 18) + (setup ? ' Create admin login' : ' Log in') + '</button></form></div></div>';
     setTimeout(() => { const e = $('#lg-email'); if (e) e.focus(); }, 30);
   }
   function doLogin() {
@@ -47,6 +53,14 @@
       return;
     }
     const b = $('.login-card button[type=submit]');
+    if (needSetup()) {
+      const bad = credProblem(email, pw, $('#lg-pw2').value);
+      if (bad) { err.textContent = bad; shake(); return; }
+      b.disabled = true;
+      storeCred(email, pw).then(() => { AD.db.login(email); AD.ui.toast('Admin login created. Use it next time you open the back office.'); location.hash = '#admin'; },
+        e => { b.disabled = false; err.textContent = e.message; shake(); });
+      return;
+    }
     b.disabled = true;
     adminOk(email, pw).then(ok => {
       b.disabled = false;
@@ -54,21 +68,28 @@
       else { err.textContent = 'Email or password is incorrect.'; shake(); }
     }, e => { b.disabled = false; err.textContent = e.message; shake(); });
   }
-  /* admin login (offline mode): the shop's own email + password once changed in Settings, the demo login until then */
+  /* admin login (offline mode): only the email + password saved on this device (as a salted hash) */
   async function adminOk(email, pw) {
     const cred = AD.db.get('adminCred', null);
-    if (cred) return email === cred.email && (await AD.acct.hash(pw, cred.salt)) === cred.hash;
-    return email === AD.ADMIN.email && pw === AD.ADMIN.password;
+    return !!cred && email === cred.email && (await AD.acct.hash(pw, cred.salt)) === cred.hash;
+  }
+  function credProblem(email, pw, pw2) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return 'Enter a valid email address for the admin login.';
+    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return 'Use a password of at least 8 characters with letters and numbers.';
+    if (pw !== pw2) return 'The two passwords don’t match.';
+    return '';
+  }
+  async function storeCred(email, pw) {
+    const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('');
+    AD.db.set('adminCred', { email, salt, hash: await AD.acct.hash(pw, salt), at: Date.now() });
   }
   async function saveAdminCred() {
     const cur = $('#ac-cur').value, email = $('#ac-email').value.trim().toLowerCase(), pw = $('#ac-new').value, pw2 = $('#ac-new2').value, err = $('#ac-err');
     err.textContent = '';
     if (!(await adminOk((AD.db.session() || {}).email || '', cur))) { err.textContent = 'Your current password is incorrect.'; return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'Enter a valid email address for the admin login.'; return; }
-    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) { err.textContent = 'Use a new password of at least 8 characters with letters and numbers.'; return; }
-    if (pw !== pw2) { err.textContent = 'The two new passwords don’t match.'; return; }
-    const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('');
-    AD.db.set('adminCred', { email, salt, hash: await AD.acct.hash(pw, salt), at: Date.now() });
+    const bad = credProblem(email, pw, pw2);
+    if (bad) { err.textContent = bad; return; }
+    await storeCred(email, pw);
     AD.db.login(email);
     AD.ui.toast('Admin login changed. Use the new email and password next time.');
     render('settings');
@@ -77,7 +98,7 @@
   /* ======================= LAYOUT ======================= */
   function render(t) {
     const sess = AD.db.session();
-    if (!sess) { location.hash = '#login'; return; }
+    if (!sess || needSetup()) { location.hash = '#login'; return; }
     if (!VIEWS[t]) t = 'dashboard';
     tab = t;
     document.body.className = 'admin';
@@ -929,8 +950,7 @@
       '</section>' +
       (AD.cloud.on ? '<section class="panel"><h3>' + ic('lock', 20) + ' Admin login</h3><p class="mut sm">Live mode: admins sign in with their Supabase account. To add staff, create a user in Supabase → Authentication and add their email to the ad_admins table.</p></section>' :
         '<form class="panel" data-submit="admin-cred" novalidate><h3>' + ic('lock', 20) + ' Admin login</h3>' +
-        (AD.db.get('adminCred', null) ? '<p class="mut sm">Only people with this email and password can open the back office (admin.html). Sessions last 12 hours.</p>'
-          : '<p class="hint">' + ic('alert', 16) + ' You are still using the demo login. Anyone who knows it can open the back office, so set your own now.</p>') +
+        '<p class="mut sm">Only people with this email and password can open the back office (admin.html) on this computer. Sessions last 12 hours.</p>' +
         '<label class="f">Current password<input id="ac-cur" class="in" type="password" autocomplete="current-password"></label>' +
         '<label class="f">Admin email<input id="ac-email" class="in" type="email" autocomplete="username" value="' + esc((AD.db.session() || {}).email || '') + '"></label>' +
         '<div class="g2"><label class="f">New password<input id="ac-new" class="in" type="password" autocomplete="new-password"></label>' +

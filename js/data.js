@@ -132,8 +132,6 @@
     footerNote: 'Thank you for shopping with us! Please check your items before leaving the counter.'
   };
 
-  AD.ADMIN = { email: 'admin@shop.com', password: 'Admin@123' };
-
   /* ---------- pan-India delivery ----------
      India Post pincodes: the first two digits identify the postal circle (state),
      a few three-digit prefixes are carved out for smaller states and UTs. */
@@ -359,7 +357,7 @@
       return {
         id: AD.uid(), no: no('INV', d), date: d.toISOString(), kind: 'invoice', source: 'POS',
         customer: { name: b[3], phone: b[4], address: '' }, lines, bd, t,
-        payment: { mode: b[6], tendered, change: AD.r2(tendered - t.total), ref: '' }, by: AD.ADMIN.email, demo: true
+        payment: { mode: b[6], tendered, change: AD.r2(tendered - t.total), ref: '' }, by: 'admin', demo: true
       };
     }).reverse();
 
