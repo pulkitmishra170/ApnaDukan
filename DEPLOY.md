@@ -39,6 +39,8 @@ See **Sending bills by email and SMS** in `README.md`. In short, add `SUPABASE_U
 - Shoppers can read only the catalogue and the shop settings. Orders, bills and complaints are visible only to admins, plus each shopper's own orders and complaints, which they read with a private key saved on their phone.
 - **Orders are priced by the database.** `place_order` works out every price, pack size, GST amount, the delivery charge and the total from the catalogue and your settings. It refuses the order if the shopper's page showed a different total, and asks them to check their cart. Stock is taken off in the same step, so two shoppers can never buy the last packet twice.
 - Only admins can change products, stock, prices, orders, bills or settings.
+- **Online UPI payments.** A shopper can only send the UPI reference for their own order, using its private key, through `upi_submit`. The same reference can't be used for two orders. Only staff can mark a payment as received, after checking the shop's UPI app. Online UPI is accepted only while a UPI ID is set in Shop settings.
+- **Run `supabase-setup.sql` again after updating the site.** It is safe to re-run, and it adds new functions such as `cancel_my_order` and `upi_submit`.
 
 ## Good to know
 - Customer accounts (name, mobile, password) are still kept on each shopper's device, and so is the private key that lets a phone read its own orders. A customer who switches phones can't see orders placed on the old one. The shop can still see every order in the back office.

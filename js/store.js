@@ -512,10 +512,11 @@
       '<div class="tk-meta" id="tk-meta">' + trkMeta(o, p) + '</div></div>' +
       (o.status === 'Cancelled' ? '<div class="box tk-late tk-cancelled" role="status">' + ic('x', 20) + '<div><b>Order cancelled</b><small>' +
         (o.cancelledBy === 'customer' ? 'You cancelled this order' : 'The shop cancelled this order') + (T.hist(o, 'Cancelled') ? ' on ' + esc(when(T.hist(o, 'Cancelled'))) : '') +
-        '. You haven’t been charged anything' + (o.refund && o.refund.status !== 'Done' ? ', and ' + inr(o.refund.amount) + ' will be refunded to you' : '') + '.</small></div></div>' : '') +
+        '. ' + (o.refund ? (o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : 'You paid ' + inr(o.refund.amount) + ' online: the shop will refund it to you.') : 'You haven’t been charged anything.') + '</small></div></div>' : '') +
       (T.lateFree(o) ? '<div class="box tk-free" role="status">' + ic('tag', 20) + '<div><b>This order is free</b><small>Sorry, we took longer than ' + esc((o.promise || {}).freeAfterMins || T.lateMins()) + ' minutes. ' +
         (o.refund && o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : o.refund ? 'We will refund ' + inr(o.refund.amount) + ' to you.' : 'You don’t pay anything: please don’t give the rider any money.') + '</small></div></div>'
         : p.late ? '<div class="box tk-late" role="status">' + ic('alert', 20) + '<div><b>Running late</b><small>It was expected by ' + esc(when(p.due)) + ' and the shop hasn’t marked it delivered yet. Call the shop on ' + esc(cfg().phone) + ' if you need help.</small></div></div>' : '') +
+      payBox(o) +
       (o.status === 'Cancelled' ? '' : '<div class="box"><h3>Delivery progress</h3><ol class="tk-steps">' + p.list.map(x =>
         '<li class="k-' + x.state + '"><span class="tk-dot">' + ic(x.state === 'done' ? 'check' : x.icon, 16) + '</span><span><b>' + esc(x.label) + '</b><small>' + esc(stepTxt(x)) + '</small></span></li>').join('') + '</ol>' +
         '<p class="mut sm">The shop confirms packing and delivery. Other times are estimates based on when you ordered.</p></div>') +
@@ -527,10 +528,10 @@
         return pay.total !== o.t.total || o.lateFree ? '<div class="r"><span>Order value</span><span><s>' + inr(T.waived(o)) + '</s></span></div><div class="r grand"><span>You pay</span><span>' + inr(pay.total) + ' <b class="green">FREE</b></span></div>'
           : '<div class="r grand"><span>Total</span><span>' + inr(o.t.total) + '</span></div>';
       })() + '</div>' +
-      (canCancel(o) ? '<button type="button" class="ac-row tk-cancel" data-act="cust-cancel" data-no="' + esc(o.no) + '"><span class="ac-ri red">' + ic('x', 20) + '</span><span><b>Cancel this order</b><small>Free: you haven’t paid anything, so there is nothing to pay or refund</small></span>' + ic('arrowRight', 18) + '</button>'
+      (canCancel(o) ? '<button type="button" class="ac-row tk-cancel" data-act="cust-cancel" data-no="' + esc(o.no) + '"><span class="ac-ri red">' + ic('x', 20) + '</span><span><b>Cancel this order</b><small>' + (AD.upi.paidOnline(o) ? 'You paid ' + inr(o.payment.amount) + ' online: the shop refunds it to you' : 'Free: you haven’t paid anything, so there is nothing to pay or refund') + '</small></span>' + ic('arrowRight', 18) + '</button>'
         : isLive(o) ? '<p class="mut sm tk-nocancel">' + ic('phone', 14) + ' ' + (o.invoiceNo ? 'This order is already billed' : 'This order is already on its way') + '. To cancel it, call the shop on ' + esc(cfg().phone) + '.</p>' : '') +
       (o.status === 'Cancelled' ? '' : '<button type="button" class="ac-row" data-act="help-new" data-no="' + esc(o.no) + '"><span class="ac-ri amb">' + ic('alert', 20) + '</span><span><b>Problem with this order?</b><small>Report damaged, expired, wrong or missing items</small></span>' + ic('arrowRight', 18) + '</button>') +
-      '<div class="box tk-addr">' + ic('pin', 18) + '<div><b>Delivering to ' + esc(o.customer.name) + '</b><small>' + esc(o.customer.address) + '</small><small>' + esc(o.customer.phone) + ' · ' + esc(AD.invoice.modeName(o.payment.mode)) + ' on delivery</small></div></div>' +
+      '<div class="box tk-addr">' + ic('pin', 18) + '<div><b>Delivering to ' + esc(o.customer.name) + '</b><small>' + esc(o.customer.address) + '</small><small>' + esc(o.customer.phone) + ' · ' + esc(AD.invoice.modeName(o.payment.mode) + AD.invoice.whenPaid(o)) + '</small></div></div>' +
       '</div><div class="dr-f row2"><button type="button" class="btn ghost" data-act="print-order" data-no="' + esc(o.no) + '">' + ic('printer', 18) + ' Receipt</button>' +
       '<a class="btn" href="tel:' + esc(String(cfg().phone).replace(/[^\d+]/g, '')) + '">' + ic('phone', 18) + ' Call shop</a></div>';
     S.tkKey = p.key;
@@ -581,18 +582,62 @@
   async function custCancel(no) {
     const o = AD.db.getOrder(no);
     if (!canCancel(o) || cancelBusy) { if (o && !canCancel(o)) AD.ui.toast('This order can’t be cancelled any more. Please call the shop on ' + cfg().phone, 'warn'); return; }
-    if (!(await AD.ui.confirm('Cancel order ' + o.no + ' (' + inr(T.payable(o).total) + ')? You won’t be charged anything.', { title: 'Cancel order?', ok: 'Yes, cancel it', danger: true }))) return;
+    if (!(await AD.ui.confirm('Cancel order ' + o.no + ' (' + inr(T.payable(o).total) + ')? ' + (AD.upi.paidOnline(o) ? 'You paid ' + inr(o.payment.amount) + ' online; the shop will refund it to you.' : 'You won’t be charged anything.'), { title: 'Cancel order?', ok: 'Yes, cancel it', danger: true }))) return;
     cancelBusy = true;
     try {
       if (AD.cloud.on) await AD.cloud.cancelOrder(o);
       else {
         AD.db.adjustStock(o.lines, 1);
-        AD.db.updateOrder(o.no, { status: 'Cancelled', cancelledBy: 'customer', history: (o.history || []).concat({ s: 'Cancelled', at: Date.now(), by: 'customer' }) });
+        const patch = { status: 'Cancelled', cancelledBy: 'customer', history: (o.history || []).concat({ s: 'Cancelled', at: Date.now(), by: 'customer' }) };
+        if (AD.upi.paidOnline(o)) patch.refund = { amount: o.payment.amount, status: 'Due', at: Date.now() };   /* paid online: owed back */
+        AD.db.updateOrder(o.no, patch);
       }
-      AD.ui.toast('Order ' + o.no + ' cancelled. You won’t be charged anything.');
+      AD.ui.toast('Order ' + o.no + ' cancelled. ' + (AD.upi.paidOnline(o) ? 'The shop will refund ' + inr(o.payment.amount) + ' to you.' : 'You won’t be charged anything.'));
       renderDrawer(); renderGrid(); updateCartUI();
     } catch (e) { AD.ui.toast(e.message || 'Could not cancel the order. Please call the shop.', 'err'); }
     finally { cancelBusy = false; }
+  }
+
+  /* ---------------- online UPI payment (js/upi.js) ---------------- */
+  const payNote = () => S.pay === 'UPI-Online'
+    ? 'After you place the order you pay ' + esc(cfg().upiName || cfg().shopName) + ' directly from your UPI app. No card or bank details are entered on this site.'
+    : 'Payment is collected when your order arrives. No card or UPI details are taken online.';
+  /* the "pay now" box: shown after ordering and on the tracker until the shop confirms the money */
+  function payBox(o) {
+    if (!AD.upi.isOnline(o) || o.status === 'Cancelled') return '';
+    const P = o.payment, amt = T.payable(o).total, s = cfg();
+    if (P.status === 'Paid') return '<div class="box upi-ok" role="status">' + ic('checkCircle', 20) + '<div><b>Paid ' + inr(P.amount) + ' by UPI</b><small>The shop confirmed your payment' + (P.utr ? ' (ref ' + esc(P.utr) + ')' : '') + '. Don’t pay the rider anything.</small></div></div>';
+    if (P.status === 'Submitted') return '<div class="box upi-wait" role="status">' + ic('clock', 20) + '<div><b>Payment sent · ' + inr(P.amount) + '</b><small>UPI ref ' + esc(P.utr) + '. The shop will confirm it shortly. Don’t pay the rider again.</small></div></div>';
+    if (!(amt > 0) || o.status === 'Delivered') return '';                       /* free (late) order, or settled at the door */
+    if (!AD.upi.on()) return '<div class="box upi-wait" role="status">' + ic('alert', 20) + '<div><b>Online payment is not available right now</b><small>Pay ' + inr(amt) + ' to the rider by UPI or cash when your order arrives.</small></div></div>';
+    const link = AD.upi.link(amt, 'Order ' + o.no);
+    return '<div class="box upi-pay" id="upi-pay"><h3>' + ic('qr', 20) + ' Pay ' + inr(amt) + ' by UPI</h3>' +
+      (P.status === 'NotReceived' ? '<p class="upi-bad">' + ic('alert', 16) + ' The shop didn’t receive a payment with reference ' + esc(P.utr || '') + '. Please check your UPI app and try again, or pay the rider when your order arrives.</p>' : '') +
+      '<a class="btn block big upi-go" href="' + esc(link) + '">' + ic('phone', 20) + ' Pay with a UPI app</a>' +
+      '<p class="mut sm upi-or">On a computer? Scan with GPay, PhonePe, Paytm or any UPI app:</p>' +
+      '<div class="upi-qr">' + AD.upi.qrSvg(link, 200) + '<span><b>' + esc(s.upiName || s.shopName) + '</b><small>' + esc(s.upiId) + '</small><small>Amount ' + inr(amt) + ' · Order ' + esc(o.no) + '</small></span></div>' +
+      '<form class="upi-ref" data-submit="upi-utr" data-no="' + esc(o.no) + '" novalidate><label class="f">After paying, enter the 12-digit UPI reference (UTR) from your UPI app' +
+      '<input class="in" id="upi-utr" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="e.g. 412345678901" data-input="digits"></label>' +
+      '<div class="err" id="upi-err" role="alert"></div><button type="submit" class="btn block">' + ic('check', 18) + ' I have paid</button></form>' +
+      '<p class="mut sm">Didn’t pay online? That’s fine: pay the rider by UPI or cash when the order arrives.</p></div>';
+  }
+  let utrBusy = false;
+  async function upiUtr(form) {
+    const o = AD.db.getOrder(form.dataset.no), inp = $('#upi-utr'), err = $('#upi-err');
+    if (!o || !inp || utrBusy) return;
+    const utr = inp.value.replace(/\D/g, '');
+    const bad = !AD.upi.UTR.test(utr) ? 'The UPI reference is the 12-digit number shown in your UPI app after paying (also called UTR or transaction ID).'
+      : AD.db.orders().some(x => x.no !== o.no && (x.payment || {}).utr === utr) ? 'That UPI reference is already used for another order. Please check it.' : '';
+    inp.setAttribute('aria-invalid', bad ? 'true' : 'false');
+    if (bad) { err.textContent = bad; inp.focus(); return; }
+    utrBusy = true; err.textContent = '';
+    try {
+      if (AD.cloud.on) await AD.cloud.upiSubmit(o, utr);
+      else AD.db.updateOrder(o.no, { payment: Object.assign({}, o.payment, { status: 'Submitted', utr, at: Date.now() }) });
+      AD.ui.toast('Thanks! We’ve sent your UPI reference to the shop. They will confirm your payment shortly.');
+      renderDrawer();
+    } catch (e) { err.textContent = e.message || 'Could not send it. Please try again.'; }
+    finally { utrBusy = false; }
   }
 
   /* ---------------- customer accounts: log in / register to buy ---------------- */
@@ -883,8 +928,9 @@
         '<div class="r"><span>' + (o.t.inter ? 'IGST' : 'CGST + SGST') + ' (included)</span><span>' + inr(o.t.tax, 2) + '</span></div>' +
         '<div class="r"><span>Delivery</span><span>' + (o.t.extra ? inr(o.t.extra) : 'FREE') + '</span></div>' +
         '<div class="r grand"><span>Total to pay</span><span>' + inr(o.t.total) + '</span></div>' +
-        '<div class="r"><span>Payment</span><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' on delivery</span></div>' +
+        '<div class="r"><span>Payment</span><span>' + esc(AD.invoice.modeName(o.payment.mode) + AD.invoice.whenPaid(o)) + '</span></div>' +
         '<p class="mut sm">Deliver to: ' + esc(o.customer.address) + ' · ' + esc(o.customer.phone) + '</p></div>' +
+        payBox(o) +
         '<button type="button" class="btn block big tk-go" data-act="trk-open" data-no="' + esc(o.no) + '">' + ic('truck', 20) + ' Track your order live</button>' +
         '<div class="row2"><button type="button" class="btn ghost" data-act="print-order">' + ic('printer', 18) + ' Print receipt</button><button type="button" class="btn ghost" data-act="close-drawer">Continue shopping</button></div>' +
         '</div>';
@@ -901,7 +947,8 @@
       const city0 = (svOk && sv.city) || (same && cu.city) || lk0.city || '';
       const area0 = (svOk && sv.area) || (same && cu.city === city0 && cu.area) || (city0 === lk0.city ? lk0.area : AD.pinArea(pin0, city0)) || '';
       const areaTyped = !!city0 && (AD.isOtherArea(city0, area0) || !(AD.AREAS[city0] || []).length);
-      const pays = [['UPI', 'phone', 'UPI', 'Scan & pay at the door'], ['COD', 'cash', 'Cash on Delivery', 'Pay the rider in cash'], ['Card', 'card', 'Card', 'Debit / credit card on delivery']];
+      const upiOn = AD.upi.on(); if (S.pay === 'UPI-Online' && !upiOn) S.pay = 'UPI';
+      const pays = (upiOn ? [['UPI-Online', 'qr', 'Pay now by UPI', 'GPay, PhonePe, Paytm or any UPI app']] : []).concat([['UPI', 'phone', 'UPI at the door', 'Scan & pay when it arrives'], ['COD', 'cash', 'Cash on Delivery', 'Pay the rider in cash'], ['Card', 'card', 'Card', 'Debit / credit card on delivery']]);
       d.innerHTML = '<div class="dr-h"><button type="button" class="icon-btn" data-act="to-cart" aria-label="Back to cart">' + ic('arrowLeft') + '</button><h2>Checkout</h2>' + closeBtn + '</div>' +
         '<form class="dr-b" id="co-form" data-submit="place-order" novalidate>' +
         (me ? '<div class="box co-who"><span class="av">' + esc(initials(me.name)) + '</span><span><small>Ordering as</small><b>' + esc(me.name) + ' · +91 ' + esc(me.mobile) + '</b></span><button type="button" class="link" data-act="cust-logout">Not you?</button></div>' : '') +
@@ -919,7 +966,7 @@
         '<label class="f">Delivery address<textarea class="in" id="co-addr" rows="3" autocomplete="street-address" placeholder="House / flat no., building, street, landmark" required>' + esc(cu.address || '') + '</textarea></label></div>' +
         '<fieldset class="box"><legend>Payment mode</legend><div class="pays">' + pays.map(p =>
           '<label class="pay ' + (S.pay === p[0] ? 'on' : '') + '"><input type="radio" name="pay" value="' + p[0] + '" data-change="pay"' + (S.pay === p[0] ? ' checked' : '') + '>' + ic(p[1], 22) + '<span><b>' + p[2] + '</b><small>' + p[3] + '</small></span></label>').join('') +
-        '</div><p class="mut sm">Payment is collected when your order arrives. No card or UPI details are taken online.</p></fieldset>' +
+        '</div><p class="mut sm" id="pay-note">' + payNote() + '</p></fieldset>' +
         '<div class="box" id="co-sum">' + coSum(tt) + '</div>' +
         '<div class="err" id="co-err" role="alert"></div></form>' +
         '<div class="dr-f"><button type="submit" form="co-form" class="btn block big" id="co-go">Place order · ' + inr(t.total) + '</button></div>';
@@ -1060,7 +1107,8 @@
     if (short.length) { err.textContent = 'Stock just changed: ' + short.map(x => x.name + ' (' + num(x.have) + ' ' + x.unit + ' left)').join(', ') + '. Please update your cart.'; return; }
     const order = {
       id: AD.uid(), no: AD.cloud.on ? null : AD.db.nextNo('ORD'), date: new Date().toISOString(), kind: 'order', source: 'Online',
-      customer: { name, phone, email, address: address + ', ' + area + ', ' + city + ', ' + z.state + ', India – ' + pin, pincode: pin, area, city, state: z.state, street: address, account: AD.acct.me().mobile }, lines: tt.plain, t: tt.t, payment: { mode: S.pay },
+      customer: { name, phone, email, address: address + ', ' + area + ', ' + city + ', ' + z.state + ', India – ' + pin, pincode: pin, area, city, state: z.state, street: address, account: AD.acct.me().mobile }, lines: tt.plain, t: tt.t,
+      payment: S.pay === 'UPI-Online' && AD.upi.on() ? { mode: 'UPI-Online', status: 'Awaiting', amount: tt.t.total } : { mode: S.pay === 'UPI-Online' ? 'UPI' : S.pay },
       delivery: { zone: z.zone, label: z.zone === 'local' ? 'Express · ' + cfg().city : z.label, eta: z.eta, etaLong: z.etaLong },
       promise: z.zone === 'local' && T.lateMins() ? { freeAfterMins: T.lateMins() } : undefined,   /* late city order = free order (js/track.js) */
       status: 'Pending', history: [{ s: 'Pending', at: Date.now() }], invoiceNo: null
@@ -1283,6 +1331,7 @@
     'cp-photo-x': () => { S.cpPhoto = ''; const im = $('#cp-prev'); im.hidden = true; im.removeAttribute('src'); $('#cp-ph-x').hidden = true; $('#cp-ph-t').textContent = 'Add a photo'; },
     'trk-open': el => openTrack(el.dataset.no),
     'cust-cancel': el => { custCancel(el.dataset.no); },
+    'upi-utr': form => { upiUtr(form); },
     'trk-list': () => { S.trackNo = null; renderDrawer(); },
     'trk-find': findOrder,
     'place-order': placeOrder,
@@ -1308,7 +1357,7 @@
     'instock': el => { S.inStock = el.checked; renderGrid(); },
     'sort': el => { S.sort = el.value; renderGrid(); },
     'variant': el => { S.sel[el.dataset.id] = +el.value; refreshCard(el.dataset.id); const s = document.querySelector('#pc-' + el.dataset.id + ' .vsel'); if (s) s.focus(); },
-    'pay': el => { S.pay = el.value; $$('.pay').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); }
+    'pay': el => { S.pay = el.value; $$('.pay').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); const n = $('#pay-note'); if (n) n.innerHTML = payNote(); }
   });
 
   document.addEventListener('click', e => { if (!e.target.closest('.search')) closeAC(); });

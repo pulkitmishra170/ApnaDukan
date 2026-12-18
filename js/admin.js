@@ -540,12 +540,35 @@
     if (x.k === 'delivered' && !p.r.local) return 'by ' + TK.fDate(p.due);
     return (x.state === 'est' ? '~' : 'by ') + short(x.est);
   }
-  /* late city order = free: tell staff not to collect, or to refund what was billed */
+  /* online UPI: what the money side of the order looks like, and the buttons to confirm it */
+  function upiBox(o) {
+    const P = o.payment || {}, rf = o.refund, U = AD.upi;
+    let h = '';
+    if (U.isOnline(o) && !(o.status === 'Cancelled' && P.status !== 'Paid' && P.status !== 'Submitted')) {
+      const ref = P.utr ? ' · UPI ref <b class="mono">' + esc(P.utr) + '</b>' : '', amt = inr(P.amount != null ? P.amount : o.t.total);
+      const btns = P.status === 'Submitted' || P.status === 'Awaiting' || P.status === 'NotReceived'
+        ? ' <span class="ub">' + (P.status !== 'NotReceived' || P.utr ? '<button type="button" class="btn sm" data-act="ord-upi-ok" data-no="' + esc(o.no) + '">' + ic('check', 14) + ' Payment received</button>' : '') +
+          (P.status === 'Submitted' ? '<button type="button" class="btn ghost sm danger-t" data-act="ord-upi-no" data-no="' + esc(o.no) + '">Not received</button>' : '') + '</span>' : '';
+      h += '<div class="atk upi ' + esc(String(P.status || '').toLowerCase()) + '">' + ic('qr', 16) + ' <span>' + ({
+        Paid: '<b>Paid online ' + amt + '</b>' + ref + '. Don’t collect money at the door.',
+        Submitted: '<b>Customer says they paid ' + amt + ' by UPI</b>' + ref + '. Check it arrived in the shop’s UPI app (' + esc(cfg().upiId || 'your UPI ID') + '), then confirm.',
+        NotReceived: '<b>Payment not received</b>' + ref + '. The customer was asked to pay again or pay at the door: collect ' + amt + ' unless it arrives.',
+        Awaiting: '<b>Not paid online yet</b>. If it stays unpaid, collect ' + amt + ' at the door by UPI or cash.'
+      }[P.status] || '') + '</span>' + btns + '</div>';
+    }
+    /* money owed back for a cancelled order (a late free order shows its refund in lateBox) */
+    if (rf && !TK.lateFree(o)) h += '<div class="atk free">' + ic('refresh', 16) + ' <span>' + (rf.status === 'Done' ? 'Refunded ' + inr(rf.amount) + ' ' + esc(short(rf.doneAt)) + '.' : '<b>Refund ' + inr(rf.amount) + '</b> to the customer’s UPI' + (P.utr ? ' (they paid with ref ' + esc(P.utr) + ')' : '') + '.') + '</span>' +
+      (rf.status !== 'Done' ? ' <button type="button" class="btn sm" data-act="ord-refund" data-no="' + esc(o.no) + '">' + ic('check', 14) + ' Mark refunded</button>' : '') + '</div>';
+    return h;
+  }
+  /* money the customer has already paid online (or a GST bill made) has to go back, rather than "don't collect" */
+  const paidAmount = o => AD.upi.paidOnline(o) ? +(o.payment.amount != null ? o.payment.amount : o.t.total) || 0 : 0;
+  /* late city order = free: tell staff not to collect, or to refund what was paid or billed */
   function lateBox(o) {
     if (!TK.lateFree(o)) return '';
     const mins = (o.promise || {}).freeAfterMins || TK.lateMins(), rf = o.refund;
     return '<div class="atk free">' + ic('tag', 16) + ' <span><b>Free order: took longer than ' + esc(mins) + ' minutes.</b> ' +
-      (rf ? (rf.status === 'Done' ? 'Refunded ' + inr(rf.amount) + ' ' + esc(short(rf.doneAt)) + '.' : 'Refund ' + inr(rf.amount) + ' to the customer (the GST bill stays as issued).') :
+      (rf ? (rf.status === 'Done' ? 'Refunded ' + inr(rf.amount) + ' ' + esc(short(rf.doneAt)) + '.' : 'Refund ' + inr(rf.amount) + ' to the customer' + (o.invoiceNo ? ' (the GST bill stays as issued).' : '.')) :
         'Don’t collect any money (was ' + inr(TK.waived(o)) + ').') + '</span>' +
       (rf && rf.status !== 'Done' ? ' <button type="button" class="btn sm" data-act="ord-refund" data-no="' + esc(o.no) + '">' + ic('check', 14) + ' Mark refunded</button>' : '') + '</div>';
   }
@@ -604,7 +627,7 @@
         return '<div class="oc-loc">' + ic('pin', 14) + chip('area', L.area, '<b>Area</b> ') + chip('city', L.city) + chip('st', L.state) + (L.pin ? '<span class="mut">PIN ' + esc(L.pin) + '</span>' : '') + '</div>';
       })() +
       itemRows(o) +
-      lateBox(o) + '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + esc(o.t.count) + ' products' + (o.status === 'Cancelled' ? ' · cancelled' : o.lateFree ? ' · free order' : '') + '</span><b>' + (o.status === 'Cancelled' ? '<s>' + inr(o.t.total) + '</s>' : inr(o.t.total)) + '</b></div>' +
+      lateBox(o) + upiBox(o) + '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + esc(o.t.count) + ' products' + (o.status === 'Cancelled' ? ' · cancelled' : o.lateFree ? ' · free order' : '') + '</span><b>' + (o.status === 'Cancelled' ? '<s>' + inr(o.t.total) + '</s>' : inr(o.t.total)) + '</b></div>' +
       '<div class="oc-a">' + (nx ? '<button type="button" class="btn sm" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + esc(nx.s) + '">' + ic(nx.icon, 16) + ' ' + esc(nx.label) + '</button>' : '') +
       (o.invoiceNo ? '<button type="button" class="btn ghost sm" data-act="iv-view" data-no="' + esc(o.invoiceNo) + '">' + ic('printer', 16) + ' ' + esc(o.invoiceNo) + '</button>'
         : o.status !== 'Cancelled' ? '<button type="button" class="btn ghost sm" data-act="ord-bill" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Convert to GST bill</button>' : '') +
@@ -736,7 +759,10 @@
     if (!o || o.lateFree || !TK.lateFree(o)) return false;
     const now = Date.now(), patch = { lateFree: { was: o.t.total, at: now } };
     if (o.invoiceNo) { const inv = AD.db.getInvoice(o.invoiceNo); patch.refund = { amount: inv ? inv.t.total : o.t.total, status: 'Due', at: now }; }
-    else patch.t = TK.freeBill(o);
+    else {
+      patch.t = TK.freeBill(o);
+      if (paidAmount(o)) patch.refund = { amount: paidAmount(o), status: 'Due', at: now };   /* already paid online: give it back */
+    }
     AD.db.updateOrder(o.no, patch);
     return true;
   }
@@ -828,6 +854,12 @@
       fld('lateFreeMins', 'Free order if a ' + esc(s.city) + ' delivery takes longer than (minutes, 0 = off)', 'number', ' min="0" step="1"') +
       '<p class="mut sm">A late ' + esc(s.city) + ' order costs the customer nothing: the rider collects no money, and a bill already made is refunded. It applies to orders placed while this is on.</p>' +
       '<div class="err" id="dlv-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save delivery settings</button></form>' +
+      '<form class="panel" data-submit="settings" novalidate><h3>' + ic('qr', 20) + ' Online UPI payment</h3>' +
+      '<p class="mut sm">Give your shop’s UPI ID and customers can pay at checkout with GPay, PhonePe, Paytm or any UPI app, straight to your account with no fees. ' +
+      'They enter the UPI reference after paying; check it arrived in your UPI app, then click <b>Payment received</b> on the order. Leave it empty to take payment only at the door.</p>' +
+      '<div class="g2">' + fld('upiId', 'Shop UPI ID', 'text', ' placeholder="e.g. apnadukan@okaxis" autocomplete="off" spellcheck="false"') + fld('upiName', 'Name shown in the UPI app', 'text', ' placeholder="' + esc(s.shopName) + '"') + '</div>' +
+      (AD.upi.on() ? '<div class="upi-test">' + AD.upi.qrSvg(AD.upi.link(1, 'Test payment'), 132) + '<p class="mut sm">Scan with your phone to check: it should open a ₹1 payment to <b>' + esc(s.upiName || s.shopName) + '</b> (' + esc(s.upiId) + '). You don’t have to pay it.</p></div>' : '') +
+      '<div class="err" id="upi-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save</button></form>' +
       '<form class="panel" data-submit="settings" novalidate><h3>' + ic('send', 20) + ' Send bills to customers</h3>' +
       '<label class="tgl"><input type="checkbox" id="set-autoSend"' + (s.autoSend !== false ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
       '<span><b>Email and SMS every bill automatically</b><small>When a customer places an order, and when you save a counter bill or make a GST bill. The email goes to the customer’s email address, the SMS to their mobile.</small></span></label>' +
@@ -854,7 +886,7 @@
   }
   function saveSettings() {
     const s = Object.assign({}, cfg());
-    ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
+    ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
     ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'lateFreeMins'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
     s.autoSend = $('#set-autoSend').checked;
@@ -865,7 +897,8 @@
     if (!s.stateEta || !s.indiaEta) probs.push('delivery times for your state and the rest of India');
     if (s.gstin && !/^[0-9A-Z]{15}$/i.test(s.gstin)) probs.push('a 15-character GSTIN');
     if (!(s.lowStock >= 1)) probs.push('a low-stock level of at least 1');
-    if (probs.length) { $('#set-err').textContent = $('#dlv-err').textContent = 'Please give ' + probs.join(', ') + '.'; return; }
+    if (s.upiId && !AD.upi.VPA.test(s.upiId)) probs.push('a UPI ID like yourshop@okaxis (or leave it empty)');
+    if (probs.length) { $('#set-err').textContent = $('#dlv-err').textContent = $('#upi-err').textContent = 'Please give ' + probs.join(', ') + '.'; return; }
     s.gstin = s.gstin.toUpperCase();
     AD.db.saveSettings(s);
     AD.ui.toast('Settings saved');
@@ -1214,14 +1247,37 @@
     },
     'ord-cancel': async el => {
       const o = AD.db.getOrder(el.dataset.no); if (!o) return;
-      if (await AD.ui.confirm('Cancel order ' + o.no + ' for ' + o.customer.name + '? Its items go back into stock.', { ok: 'Cancel order', danger: true })) {
+      const paid = o.refund ? 0 : paidAmount(o);
+      if (await AD.ui.confirm('Cancel order ' + o.no + ' for ' + o.customer.name + '? Its items go back into stock.' + (paid ? ' The customer paid ' + inr(paid) + ' online, so that is marked to refund.' : ''), { ok: 'Cancel order', danger: true })) {
         AD.db.adjustStock(o.lines, 1);
-        AD.db.updateOrder(o.no, { status: 'Cancelled', history: (o.history || []).concat({ s: 'Cancelled', at: Date.now() }) });
-        AD.ui.toast(o.no + ' cancelled, stock returned');
+        const patch = { status: 'Cancelled', cancelledBy: 'shop', history: (o.history || []).concat({ s: 'Cancelled', at: Date.now(), by: 'shop' }) };
+        if (paid) patch.refund = { amount: paid, status: 'Due', at: Date.now() };
+        AD.db.updateOrder(o.no, patch);
+        AD.ui.toast(o.no + ' cancelled, stock returned' + (paid ? '. Refund ' + inr(paid) + ' to the customer.' : ''));
         render('orders');
       }
     },
     'ord-bill': el => orderToBill(el.dataset.no),
+    'ord-upi-ok': async el => {
+      const o = AD.db.getOrder(el.dataset.no); if (!o || !AD.upi.isOnline(o)) return;
+      const amt = o.payment.amount != null ? o.payment.amount : o.t.total;
+      if (!(await AD.ui.confirm('Did ' + inr(amt) + ' for ' + o.no + ' arrive in the shop’s UPI account' + (o.payment.utr ? ' with reference ' + o.payment.utr : '') + '?', { title: 'Confirm UPI payment', ok: 'Yes, payment received' }))) return;
+      const patch = { payment: Object.assign({}, o.payment, { status: 'Paid', paidAt: Date.now() }) };
+      /* paid for an order that's already free or cancelled: that money goes back */
+      if (!o.refund && (o.status === 'Cancelled' || o.lateFree)) patch.refund = { amount: amt, status: 'Due', at: Date.now() };
+      AD.db.updateOrder(o.no, patch);
+      AD.ui.toast(o.no + ' marked paid online. The rider collects nothing.' + (patch.refund ? ' Refund ' + inr(amt) + ': the order is ' + (o.status === 'Cancelled' ? 'cancelled.' : 'free.') : ''));
+      vOrders();
+    },
+    'ord-upi-no': async el => {
+      const o = AD.db.getOrder(el.dataset.no); if (!o || !AD.upi.isOnline(o)) return;
+      if (!(await AD.ui.confirm('Mark the UPI payment for ' + o.no + ' as not received? The customer is asked to pay again, or to pay at the door.', { title: 'Payment not received', ok: 'Not received', danger: true }))) return;
+      const patch = { payment: Object.assign({}, o.payment, { status: 'NotReceived', checkedAt: Date.now() }) };
+      if (o.refund && o.refund.status !== 'Done') patch.refund = null;          /* nothing arrived, so nothing to give back */
+      AD.db.updateOrder(o.no, patch);
+      AD.ui.toast(o.no + ': payment marked not received.', 'warn');
+      vOrders();
+    },
     'ord-refund': async el => {
       const o = AD.db.getOrder(el.dataset.no); if (!o || !o.refund) return;
       if (!(await AD.ui.confirm('Mark ' + inr(o.refund.amount) + ' as refunded to ' + o.customer.name + ' for ' + o.no + '?', { ok: 'Mark refunded' }))) return;

@@ -34,7 +34,15 @@ If an order in the shop's own city (Pune by default) takes longer than **30 minu
 - **Change or switch it off:** Admin → Shop settings → *Free order if a city delivery takes longer than* (0 = off).
 
 ### Cancelling an order
-On the tracking page, customers can **Cancel this order** for free (they pay only on delivery) until it leaves the shop. Once it is shipped, out for delivery, delivered or billed, they are asked to call the shop. The stock goes back. Both the customer and the back office see who cancelled it and when.
+On the tracking page, customers can **Cancel this order** until it leaves the shop. It's free if they haven't paid; if they paid online, the order card shows **Refund ₹X**. Once it is shipped, out for delivery, delivered or billed, they are asked to call the shop. The stock goes back. Both the customer and the back office see who cancelled it and when.
+
+### Online UPI payment
+Turn it on by entering your shop's **UPI ID** (e.g. `apnadukan@okaxis`) in Admin → Shop settings → *Online UPI payment*. Leave it empty to take payment only at the door. The settings page then shows a test QR code: scan it with your phone to check it opens a ₹1 payment to your shop (you don't have to pay it).
+- **How customers pay:** at checkout they pick **Pay now by UPI**. After ordering they see **Pay with a UPI app**, which opens GPay, PhonePe or Paytm on a phone with the amount and order number filled in, and a QR code to scan from a computer.
+- **After paying:** they type the 12-digit **UPI reference (UTR)** from their UPI app and press **I have paid**.
+- **Checking the money:** the money goes straight to your account with no gateway and no fee. The site can't see your bank account, so it can't check the payment for you. The order card shows the reference: find it in your UPI app, then click **Payment received**, or **Not received** to ask the customer to pay again or pay at the door.
+- **If they don't pay online:** the order card says to collect the amount at the door.
+- **Refunds:** a paid order that is cancelled, or that turns free because it was late, shows **Refund ₹X**. Send it back from your UPI app, then click **Mark refunded**.
 
 ### Help & complaints
 Customers can report a problem with an order: a damaged or expired item, a wrong or missing item, poor quality, late delivery or a billing problem.

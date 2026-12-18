@@ -25,7 +25,8 @@ const json = (body, status) => new Response(JSON.stringify(body), { status: stat
 const money = n => (+n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const m0 = n => money(n).replace(/\.00$/, '');
 const num = n => (+n || 0).toLocaleString('en-IN', { maximumFractionDigits: 3 });
-const modeName = m => ({ COD: 'Cash on Delivery', UPI: 'UPI', Card: 'Card', Cash: 'Cash' }[m] || m || '-');
+const modeName = m => ({ COD: 'Cash on Delivery', UPI: 'UPI', 'UPI-Online': 'Online UPI', Card: 'Card', Cash: 'Cash' }[m] || m || '-');
+const whenPaid = doc => doc.kind === 'order' && !['COD', 'UPI-Online'].includes((doc.payment || {}).mode) ? ' on delivery' : '';
 const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -44,7 +45,7 @@ export function billText(doc, s) {
   if (t.extra > 0) L.push('Delivery: ₹' + m0(t.extra));
   L.push('Taxable value: ₹' + money(t.taxable), t.inter ? 'IGST: ₹' + money(t.igst) : 'CGST: ₹' + money(t.cgst) + ' · SGST: ₹' + money(t.sgst));
   if (t.roundOff) L.push('Round off: ' + (t.roundOff > 0 ? '+' : '') + money(t.roundOff));
-  L.push('TOTAL: ₹' + money(t.total), 'Payment: ' + modeName(doc.payment && doc.payment.mode) + (isOrder && (doc.payment || {}).mode !== 'COD' ? ' on delivery' : ''));
+  L.push('TOTAL: ₹' + money(t.total), 'Payment: ' + modeName(doc.payment && doc.payment.mode) + whenPaid(doc));
   if (t.savings > 0) L.push('You saved ₹' + m0(t.savings) + ' on MRP.');
   L.push('', s.footerNote || 'Thank you for shopping with us!', 'Prices include GST. This is a computer-generated ' + (isOrder ? 'receipt' : 'invoice') + '.');
   return L.join('\n');
@@ -54,7 +55,7 @@ export function smsText(doc, s) {
   const t = doc.t || {}, rows = t.rows || [], isOrder = doc.kind === 'order';
   const first = rows.slice(0, 3).map(r => r.name + ' x' + num(r.qty)).join(', ') + (rows.length > 3 ? ' +' + (rows.length - 3) + ' more' : '');
   const msg = (s.shopName || 'Shop') + ': ' + (isOrder ? 'Order ' : 'Bill ') + doc.no + ' Rs.' + money(t.total) + ' (incl GST) for ' + rows.length + ' item' + (rows.length === 1 ? '' : 's') +
-    ': ' + first + '. ' + modeName(doc.payment && doc.payment.mode) + (isOrder && (doc.payment || {}).mode !== 'COD' ? ' on delivery' : '') + '. ' +
+    ': ' + first + '. ' + modeName(doc.payment && doc.payment.mode) + whenPaid(doc) + '. ' +
     (doc.customer && doc.customer.email ? 'Full bill sent to your email. ' : '') + 'Thank you! ' + (s.phone || '');
   return msg.replace(/[^\x20-\x7E\n]/g, '').slice(0, 300);
 }

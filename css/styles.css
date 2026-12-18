@@ -844,3 +844,10 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .atk.free{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#166534;background:#f0fdf4;border-color:#bbf7d0;font-size:14px;margin-top:8px}
 .atk.free .btn{margin-left:auto}
 .pill.late-free{background:#dcfce7;color:#166534}
+/* online UPI payment (orders) */
+.atk.upi{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;margin-top:8px;background:#fffbeb;border-color:#fde68a;color:#92400e}
+.atk.upi.paid{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.atk.upi .ub{display:flex;gap:6px;margin-left:auto}
+.atk.upi .mono{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.upi-test{display:flex;gap:12px;align-items:center;margin:4px 0 10px}
+.upi-test .qr{border:1px solid var(--line);border-radius:8px;flex:none}

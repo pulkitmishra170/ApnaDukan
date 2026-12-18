@@ -86,10 +86,13 @@ begin
     raise exception 'BAD_ORDER: name and mobile number are needed';
   end if;
   if coalesce(c ->> 'pincode', '') !~ '^[1-8][0-9]{5}$' then raise exception 'BAD_ORDER: pincode'; end if;
-  if coalesce(o #>> '{payment,mode}', '') not in ('UPI', 'COD', 'Card') then raise exception 'BAD_ORDER: payment mode'; end if;
+  if coalesce(o #>> '{payment,mode}', '') not in ('UPI', 'COD', 'Card', 'UPI-Online') then raise exception 'BAD_ORDER: payment mode'; end if;
   if dz not in ('local', 'state', 'india') then raise exception 'BAD_ORDER: delivery zone'; end if;
   select data into s from ad_docs where coll = 'settings' and id = 'settings';
   s := coalesce(s, '{}'::jsonb);
+  if o #>> '{payment,mode}' = 'UPI-Online' and coalesce(s ->> 'upiId', '') !~ '^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$' then
+    raise exception 'BAD_ORDER: online UPI payment is switched off';
+  end if;
 
   for l in select * from jsonb_array_elements(o -> 'lines') loop
     select data into p from ad_docs where coll = 'products' and id = l ->> 'pid' for update;
@@ -172,7 +175,10 @@ begin
       'gross', round(sub, 2), 'itemDisc', 0, 'subtotal', round(sub, 2), 'billDisc', 0, 'extra', extra,
       'taxable', tb, 'cgst', cg, 'sgst', sg, 'igst', ig, 'inter', igst_on, 'tax', tx, 'slabs', slabs,
       'exact', exact, 'roundOff', round(total - exact, 2), 'total', total, 'savings', round(greatest(0, mrp_t - sub), 2)),
-    'payment', jsonb_build_object('mode', o #>> '{payment,mode}'),
+    -- online UPI: the customer pays the shop's UPI ID and sends the reference with upi_submit(); staff confirm it
+    'payment', case when o #>> '{payment,mode}' = 'UPI-Online'
+                    then jsonb_build_object('mode', 'UPI-Online', 'status', 'Awaiting', 'amount', total)
+                    else jsonb_build_object('mode', o #>> '{payment,mode}') end,
     'delivery', jsonb_build_object('zone', dz, 'eta', eta,
       'label', case dz when 'local' then 'Express · ' || coalesce(s ->> 'city', 'Pune') when 'state' then 'Across ' || left(coalesce(c ->> 'state', ''), 60) else 'All India' end,
       'etaLong', case dz when 'local' then 'in about ' || coalesce(s ->> 'etaMins', '15') || ' minutes' else 'in ' || eta end),
@@ -203,6 +209,11 @@ begin
     update ad_docs set data = jsonb_set(data, '{stock}', to_jsonb(round((data ->> 'stock')::numeric + (l ->> 'qty')::numeric * coalesce((l ->> 'm')::numeric, 1), 3))), updated_at = now()
       where coll = 'products' and id = l ->> 'pid';
   end loop;
+  -- paid online already: the money is owed back
+  if o #>> '{payment,mode}' = 'UPI-Online' and o #>> '{payment,status}' in ('Submitted', 'Paid') then
+    o := o || jsonb_build_object('refund', jsonb_build_object('amount', coalesce((o #>> '{payment,amount}')::numeric, (o #>> '{t,total}')::numeric),
+      'status', 'Due', 'at', (extract(epoch from now()) * 1000)::bigint));
+  end if;
   o := o || jsonb_build_object('status', 'Cancelled', 'cancelledBy', 'customer',
     'history', coalesce(o -> 'history', '[]'::jsonb) || jsonb_build_array(jsonb_build_object('s', 'Cancelled', 'at', (extract(epoch from now()) * 1000)::bigint, 'by', 'customer')));
   update ad_docs set data = o, updated_at = now() where coll = 'orders' and id = p_no;
@@ -210,6 +221,27 @@ begin
 end $$;
 revoke all on function public.cancel_my_order(text, text) from public;
 grant execute on function public.cancel_my_order(text, text) to anon, authenticated;
+
+-- 4c. Online UPI: after paying the shop's UPI ID, the shopper sends the 12-digit UPI reference (UTR) for their order
+--     (checked with its private key). Staff then check it arrived in the shop's UPI app and mark it Paid.
+create or replace function public.upi_submit(p_no text, p_key text, p_utr text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o jsonb;
+begin
+  select data into o from ad_docs where coll = 'orders' and id = p_no for update;
+  if o is null or coalesce(o ->> 'key', '') = '' or o ->> 'key' <> coalesce(p_key, '') then raise exception 'UPI: we could not find that order'; end if;
+  if coalesce(p_utr, '') !~ '^[0-9]{12}$' then raise exception 'UPI: the UPI reference is the 12-digit number in your UPI app'; end if;
+  if o #>> '{payment,mode}' is distinct from 'UPI-Online' or o ->> 'status' = 'Cancelled'
+     or coalesce(o #>> '{payment,status}', '') not in ('Awaiting', 'NotReceived') then raise exception 'UPI: this order is not waiting for a payment'; end if;
+  if exists (select 1 from ad_docs where coll = 'orders' and id <> p_no and data #>> '{payment,utr}' = p_utr) then
+    raise exception 'UPI: that UPI reference is already used for another order';
+  end if;
+  o := jsonb_set(o, '{payment}', (o -> 'payment') || jsonb_build_object('status', 'Submitted', 'utr', p_utr, 'at', (extract(epoch from now()) * 1000)::bigint));
+  update ad_docs set data = o, updated_at = now() where coll = 'orders' and id = p_no;
+  return o;
+end $$;
+revoke all on function public.upi_submit(text, text, text) from public;
+grant execute on function public.upi_submit(text, text, text) to anon, authenticated;
 
 -- 5. A shopper reads back only their own orders, using the private key saved on their phone
 create or replace function public.my_orders(keys text[]) returns setof jsonb

@@ -5,7 +5,9 @@
   const { esc, money, fmtDT, inr } = AD;
   const ic = AD.icon;
 
-  const modeName = m => ({ COD: 'Cash on Delivery', UPI: 'UPI', Card: 'Card', Cash: 'Cash' }[m] || m || '—');
+  const modeName = m => ({ COD: 'Cash on Delivery', UPI: 'UPI', 'UPI-Online': 'Online UPI', Card: 'Card', Cash: 'Cash' }[m] || m || '—');
+  /* 'on delivery' after the payment mode, except for orders paid online */
+  const whenPaid = doc => doc.kind === 'order' && (doc.payment || {}).mode !== 'COD' && (doc.payment || {}).mode !== 'UPI-Online' ? ' on delivery' : '';
 
   function thermal(doc) {
     const s = AD.db.settings(), t = doc.t, isOrder = doc.kind === 'order';
@@ -123,7 +125,7 @@
     if (t.extra > 0) L.push('Delivery: ' + m0(t.extra));
     L.push('Taxable value: ₹' + money(t.taxable), t.inter ? 'IGST: ₹' + money(t.igst) : 'CGST: ₹' + money(t.cgst) + ' · SGST: ₹' + money(t.sgst));
     if (t.roundOff) L.push('Round off: ' + (t.roundOff > 0 ? '+' : '') + money(t.roundOff));
-    L.push('TOTAL: ₹' + money(t.total) + ' (' + AD.rupeesInWords(t.total) + ')', 'Payment: ' + modeName(doc.payment && doc.payment.mode) + (isOrder && (doc.payment || {}).mode !== 'COD' ? ' on delivery' : ''));
+    L.push('TOTAL: ₹' + money(t.total) + ' (' + AD.rupeesInWords(t.total) + ')', 'Payment: ' + modeName(doc.payment && doc.payment.mode) + whenPaid(doc));
     if (t.savings > 0) L.push('You saved ' + m0(t.savings) + ' on MRP.');
     L.push('', s.footerNote || 'Thank you for shopping with us!', 'Prices include GST. This is a computer-generated ' + (isOrder ? 'receipt' : 'invoice') + '.');
     return L.join('\n');
@@ -253,7 +255,7 @@
       if (o.autoPrint) setTimeout(() => INV.print(doc, f), 450);
       return m;
     },
-    modeName
+    modeName, whenPaid
   };
   AD.invoice = INV;
 })();

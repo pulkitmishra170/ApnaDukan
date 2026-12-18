@@ -240,6 +240,17 @@
       db.put('products', l);
       return saved;
     },
+    /* online UPI: send the 12-digit UPI reference for one of this phone's own orders (checked by its private key) */
+    async upiSubmit(order, utr) {
+      const r = await sb.rpc('upi_submit', { p_no: order.no, p_key: order.key || '', p_utr: utr });
+      if (r.error) {
+        const m = /UPI: (.*)/.exec(r.error.message || '');
+        throw new Error(m ? m[1].trim() : 'Could not send the UPI reference (' + r.error.message + '). Check your internet and try again.');
+      }
+      const saved = r.data;
+      db.put('orders', byDate([saved].concat((db.get('orders', []) || []).filter(o => o.no !== saved.no))));
+      return saved;
+    },
     /* email + SMS the bill to the customer automatically (netlify/functions/send-bill.mjs).
        Returns { email: {status, to}, sms: {status, to} }; status: sent | off | no_address | already_sent | failed */
     async sendBill(coll, no, key, force) {
