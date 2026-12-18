@@ -14,12 +14,14 @@
     { id: 'snacks', name: 'Snacks & Household Essentials', short: 'Snacks & Home', icon: 'cookie', color: '#6d28d9', tint: '#ede9fe' }
   ];
   AD.catById = id => AD.CATEGORIES.find(c => c.id === id);
-  AD.UNITS = ['kg', 'L', 'dozen', 'pack', 'jar', 'pc'];
+  AD.UNITS = ['kg', 'L', 'dozen', 'pack', 'jar', 'pc', 'bunch'];
   AD.GST_SLABS = [0, 5, 12, 18];
 
   /* Bundled photos in img/<SKU>.jpg: the shop's own photos, or freely licensed from Wikimedia Commons (authors and licences in img/CREDITS.md).
      Products not listed here show a generated drawing (js/art.js). The admin can upload a photo for any product. */
   const PHOTOS = ['VEG001', 'VEG002', 'VEG003', 'VEG004', 'VEG005', 'VEG006', 'VEG007', 'VEG008', 'VEG009', 'VEG010',
+    'VEG011', 'VEG012', 'VEG013', 'VEG014', 'VEG015', 'VEG016', 'VEG017', 'VEG018', 'VEG019', 'VEG020', 'VEG021', 'VEG022',
+    'VEG023', 'VEG024', 'VEG025', 'VEG026', 'VEG027', 'VEG028', 'VEG029', 'VEG030', 'VEG031', 'VEG032', 'VEG033',
     'FRT001', 'FRT002', 'FRT003', 'FRT004', 'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
     'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'OIL001', 'OIL002', 'OIL004', 'OIL005',
     'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005', 'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
@@ -46,6 +48,30 @@
     ['VEG008', 'Garlic', 'lehsun lasun', 'veg', 'kg', 200, 240, 0, 25, V.small, '1540148426945-6cf22a6b2383', 0],
     ['VEG009', 'Ginger', 'adrak ale', 'veg', 'kg', 190, 230, 0, 8, V.small, '', 0],
     ['VEG010', 'Green Chilli', 'hari mirch mirchi', 'veg', 'kg', 85, 100, 0, 15, V.small, '', 0],
+    /* added 18 Dec 2026, priced from that day's Pune mandi rates (2× the median modal rate, MRP 1.2× the price) */
+    ['VEG011', 'Carrot', 'gajar', 'veg', 'kg', 30, 36, 0, 40, V.kg, '', 0],
+    ['VEG012', 'Lady Finger (Bhindi)', 'bhindi bhendi okra ladyfinger', 'veg', 'kg', 80, 96, 0, 25, V.half, '', 0],
+    ['VEG013', 'Bottle Gourd (Lauki)', 'lauki dudhi doodhi ghiya', 'veg', 'kg', 33, 40, 0, 30, V.half, '', 0],
+    ['VEG014', 'Bitter Gourd (Karela)', 'karela karle', 'veg', 'kg', 60, 72, 0, 20, V.half, '', 0],
+    ['VEG015', 'Cucumber', 'kheera kakdi kakadi', 'veg', 'kg', 45, 54, 0, 40, V.half, '', 0],
+    ['VEG016', 'Green Peas (Matar)', 'matar vatana peas', 'veg', 'kg', 100, 120, 0, 30, V.kg, '', 0],
+    ['VEG017', 'Beetroot', 'chukandar beet', 'veg', 'kg', 37, 44, 0, 25, V.half, '', 0],
+    ['VEG018', 'Radish (Mooli)', 'mooli mula muli', 'veg', 'pc', 21, 25, 0, 30, [{ l: '1 pc', m: 1 }, { l: '2 pcs', m: 2 }, { l: '4 pcs', m: 4, d: 3 }], '', 0],
+    ['VEG019', 'French Beans', 'beans farasbi fansi', 'veg', 'kg', 62, 74, 0, 25, V.kg, '', 0],
+    ['VEG020', 'Drumstick (Shevga)', 'sahjan shevga shevgyachya moringa', 'veg', 'kg', 93, 112, 0, 15, V.kg, '', 0],
+    ['VEG021', 'Sweet Potato (Ratale)', 'shakarkand ratale ratali', 'veg', 'kg', 50, 60, 0, 30, V.half, '', 0],
+    ['VEG022', 'Lemon (Nimbu)', 'nimbu limbu lime', 'veg', 'kg', 86, 103, 0, 15, V.small, '', 0],
+    ['VEG023', 'Ridge Gourd (Turai)', 'turai dodka tori', 'veg', 'kg', 70, 84, 0, 20, V.half, '', 0],
+    ['VEG024', 'Red Pumpkin (Lal Bhopla)', 'kaddu bhopla pumpkin', 'veg', 'kg', 50, 60, 0, 20, V.half, '', 0],
+    ['VEG025', 'Ivy Gourd (Tondli)', 'tondli tendli kundru', 'veg', 'kg', 47, 56, 0, 20, V.half, '', 0],
+    ['VEG026', 'Cluster Beans (Gavar)', 'gavar guar', 'veg', 'kg', 120, 144, 0, 15, V.small, '', 0],
+    ['VEG027', 'Pointed Gourd (Parval)', 'parwal parval', 'veg', 'kg', 70, 84, 0, 15, V.half, '', 0],
+    ['VEG028', 'Chayote (Chow Chow)', 'chow chow chayote bangalore vangi', 'veg', 'kg', 27, 32, 0, 15, V.half, '', 0],
+    ['VEG029', 'Elephant Yam (Suran)', 'suran jimikand yam', 'veg', 'kg', 50, 60, 0, 15, V.half, '', 0],
+    ['VEG030', 'Spinach (Palak)', 'palak spinach', 'veg', 'bunch', 18, 22, 0, 40, [{ l: '1 bunch', m: 1 }, { l: '2 bunches', m: 2 }, { l: '5 bunches', m: 5, d: 3 }], '', 0],
+    ['VEG031', 'Coriander (Kothimbir)', 'dhaniya kothimbir cilantro', 'veg', 'bunch', 11, 13, 0, 50, [{ l: '1 bunch', m: 1 }, { l: '2 bunches', m: 2 }, { l: '5 bunches', m: 5, d: 3 }], '', 0],
+    ['VEG032', 'Methi (Fenugreek Leaves)', 'methi fenugreek', 'veg', 'bunch', 22, 26, 0, 30, [{ l: '1 bunch', m: 1 }, { l: '2 bunches', m: 2 }, { l: '5 bunches', m: 5, d: 3 }], '', 0],
+    ['VEG033', 'Mint (Pudina)', 'pudina mint', 'veg', 'bunch', 18, 22, 0, 25, [{ l: '1 bunch', m: 1 }, { l: '2 bunches', m: 2 }, { l: '5 bunches', m: 5, d: 3 }], '', 0],
 
     ['FRT001', 'Banana (Robusta)', 'kela keli', 'fruits', 'dozen', 48, 60, 0, 40, [{ l: '6 pcs', m: 0.5 }, { l: '12 pcs', m: 1 }, { l: '24 pcs', m: 2, d: 3 }], '1571771894821-ce9b6c11b08e', 1],
     ['FRT002', 'Fresh Apples (Shimla)', 'seb apple', 'fruits', 'kg', 160, 199, 0, 50, V.half, '1560806887-1e4cd0b6cbd6', 1],
@@ -97,8 +123,9 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 5;   // 4: the shop's own photos · 5: drinking water
+  AD.CATALOG_VERSION = 7;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
+  for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
 
   AD.HERO_IMG = HERO_PHOTO;
 

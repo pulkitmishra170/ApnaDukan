@@ -19,6 +19,11 @@
   const MAP = {
     VEG001: ['Onion'], VEG002: ['Tomato'], VEG003: ['Potato'], VEG004: ['Cauliflower'], VEG005: ['Brinjal'],
     VEG006: ['Cabbage'], VEG007: ['Capsicum', 'Chilly Capsicum'], VEG008: ['Garlic'], VEG009: ['Ginger(Green)'], VEG010: ['Green Chilli'],
+    VEG011: ['Carrot'], VEG012: ['Bhindi(Ladies Finger)'], VEG013: ['Bottle gourd'], VEG014: ['Bitter gourd'], VEG015: ['Cucumbar(Kheera)'],
+    VEG016: ['Green Peas', 'Peas Wet'], VEG017: ['Beetroot'], VEG018: ['Raddish'], VEG019: ['Beans'], VEG020: ['Drumstick'],
+    VEG021: ['Sweet Potato'], VEG022: ['Lime', 'Lemon'], VEG023: ['Ridgeguard(Tori)'], VEG024: ['Pumpkin', 'Sweet Pumpkin'], VEG025: ['Little gourd(Kundru)'],
+    VEG026: ['Guar', 'Cluster beans'], VEG027: ['Pointed gourd(Parval)'], VEG028: ['Chow Chow'], VEG029: ['Elephant Yam(Suran)/Amorphophallus'],
+    VEG030: ['Spinach'], VEG031: ['Coriander(Leaves)'], VEG032: ['Methi(Leaves)'], VEG033: ['Mint(Pudina)'],
     FRT001: ['Banana'], FRT002: ['Apple'], FRT003: ['Pomegranate'], FRT004: ['Orange'],
     GRN001: ['Wheat'], GRN002: ['Rice'], GRN004: ['Bengal Gram(Gram)(Whole)'], GRN005: ['Wheat'], GRN006: ['Jowar(Sorghum)'],
     DAL001: ['Arhar Dal(Tur Dal)', 'Arhar (Tur/Red Gram)(Whole)', 'Red gram/Arhar/Tur(whole)'],
@@ -28,6 +33,10 @@
     DAL005: ['Masur Dal', 'Lentil(Masur)(Whole)'],
     SPC001: ['Sugar'], SPC003: ['Gur(Jaggery)']
   };
+  /* leafy greens and radish are quoted per bunch / piece in the mandi, everything else per quintal */
+  const EACH = { VEG018: 'pc', VEG030: 'bunch', VEG031: 'bunch', VEG032: 'bunch', VEG033: 'bunch' };
+  const per = sku => EACH[sku] || 'kg';
+  const rateOf = (sku, modal) => EACH[sku] ? modal : modal / 100;
   const cfg = () => AD.db.settings();
   const key = () => String(AD.db.get('mandiKey', '') || '').trim() || DEMO_KEY;
   const on = () => cfg().marketPrices !== false;
@@ -91,7 +100,7 @@
         }
         if (!q || (weak && q.n <= weak.n)) q = weak || q;
         if (!q) { log.missing.push(p.name); continue; }
-        const perKg = q.modal / 100;                                              /* the feed is ₹ per quintal */
+        const perKg = rateOf(p.sku, q.modal);                                     /* ₹ per kg (the feed is per quintal), or per bunch / piece */
         const base = { c: q.c, sc: q.sc, modal: q.modal, day: q.day, n: q.n, markets: q.markets, at: now };
         if (!(mk.ratio > 0)) {
           const ratio = p.price / perKg;
@@ -121,7 +130,7 @@
   /* a price typed by hand becomes the item's new margin over the mandi rate */
   function relink(p, price) {
     const mk = p && p.mkt;
-    return mk && mk.modal > 0 ? Object.assign({}, mk, { ratio: price / (mk.modal / 100), at: Date.now() }) : undefined;
+    return mk && mk.modal > 0 ? Object.assign({}, mk, { ratio: price / rateOf(p.sku, mk.modal), at: Date.now() }) : undefined;
   }
   let timer = 0;
   function start(onDone) {
@@ -130,5 +139,5 @@
     clearInterval(timer); timer = setInterval(go, EVERY_MS);
   }
 
-  AD.mandi = { MAP, run, start, relink, on, DEMO_KEY, isDemoKey: () => key() === DEMO_KEY, median, parseDay };
+  AD.mandi = { MAP, EACH, per, rateOf, run, start, relink, on, DEMO_KEY, isDemoKey: () => key() === DEMO_KEY, median, parseDay };
 })();

@@ -40,6 +40,7 @@ On the tracking page, customers can **Cancel this order** until it leaves the sh
 Loose items (vegetables, fruits, atta, rice, besan, suji, jowar, dals, sugar and jaggery) follow the Government of India's daily mandi prices from **Agmarknet** on data.gov.in. The code is in `js/mandi.js`.
 - **When it runs:** when the back office (`admin.html`) is open, it checks once each morning and then every 3 hours. Prices change only while the back office is open on some device, so open it once a day.
 - **Which rate:** today's wholesale "modal" rate from the Pune mandis, or the Maharashtra-wide rate when Pune has no rate or only one market reporting.
+- **Per bunch or piece:** the mandis quote spinach, coriander, methi and mint per bunch, and radish per piece. Those items follow that rate; everything else follows the per-quintal rate.
 - **Your margin is kept:** the first time an item is linked, its current selling price sets its margin over the mandi rate. After that the price moves with the market. If you type a new price yourself, that becomes the new margin.
 - **Safety limits:** a price moves at most ±25% in a day, never goes above MRP, is rounded to whole rupees, and only uses rates from the last 3 days. If the feed is down, nothing changes.
 - **Not covered:** branded and packed goods (oils, dairy, snacks, basmati) keep the prices you set.

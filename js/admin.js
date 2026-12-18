@@ -406,7 +406,7 @@
     const mk = p.mkt || {};
     if (mk.off) return '<small class="mk off">Fixed price (not following the market)</small>';
     if (!mk.ratio) return '<small class="mk">Follows the market from the next update</small>';
-    return '<small class="mk on" title="' + esc(mk.c + ' · ' + mkWhere(mk.sc) + ' · ' + (mk.markets || []).join(', ')) + '">' + ic('trend', 12) + ' Mandi ' + inr(mk.modal / 100, 2) + '/kg · ' + esc(AD.fmtDate(mk.day)) + '</small>';
+    return '<small class="mk on" title="' + esc(mk.c + ' · ' + mkWhere(mk.sc) + ' · ' + (mk.markets || []).join(', ')) + '">' + ic('trend', 12) + ' Mandi ' + inr(AD.mandi.rateOf(p.sku, mk.modal), 2) + '/' + AD.mandi.per(p.sku) + ' · ' + esc(AD.fmtDate(mk.day)) + '</small>';
   }
   function mkBox() {
     const el = $('#mk-box'); if (!el || !AD.mandi) return;
@@ -433,8 +433,8 @@
       body: '<p class="mut sm">Wholesale “modal” rates from the Government of India mandi price feed (Agmarknet, data.gov.in), ' + esc(cfg().city) + ' mandis first, else ' + esc(cfg().state) + '. ' +
         'Each item keeps its margin over the mandi rate; a price you type by hand becomes its new margin. At most ±25 % a day, never above MRP.</p>' +
         (logs.length ? logs.slice(0, 7).map(l => '<h4>' + esc(AD.fmtDT(l.at)) + (l.ok ? '' : ' · <span class="red-t">couldn’t reach the price service</span>') + '</h4>' +
-          (l.changes.length ? '<div class="tbl-w"><table class="t"><thead><tr><th>Item</th><th class="num">Mandi ₹/kg</th><th class="num">Price</th><th>Note</th></tr></thead><tbody>' +
-            l.changes.map(c => row(esc(c.name), inr(c.perKg, 2), inr(c.from) + ' → <b>' + inr(c.to) + '</b>', c.why === 'mrp' ? 'Held at MRP: raise the MRP to follow the market' : c.why === 'step' ? 'Limited to 25 % today; continues tomorrow' : esc(c.c) + ' · ' + esc(mkWhere(c.sc)))).join('') + '</tbody></table></div>' : '<p class="mut sm">No price changes.</p>') +
+          (l.changes.length ? '<div class="tbl-w"><table class="t"><thead><tr><th>Item</th><th class="num">Mandi rate</th><th class="num">Price</th><th>Note</th></tr></thead><tbody>' +
+            l.changes.map(c => row(esc(c.name), inr(c.perKg, 2) + '/' + AD.mandi.per(c.sku), inr(c.from) + ' → <b>' + inr(c.to) + '</b>', c.why === 'mrp' ? 'Held at MRP: raise the MRP to follow the market' : c.why === 'step' ? 'Limited to 25 % today; continues tomorrow' : esc(c.c) + ' · ' + esc(mkWhere(c.sc)))).join('') + '</tbody></table></div>' : '<p class="mut sm">No price changes.</p>') +
           (l.linked.length ? '<p class="mut sm">Linked to the market at today’s price: ' + l.linked.map(x => esc(x.name)).join(', ') + '.</p>' : '') +
           (l.missing.length ? '<p class="mut sm">No recent mandi rate for: ' + l.missing.map(esc).join(', ') + '. Their prices stay as they are.</p>' : '')).join('')
           : '<p>No updates yet.</p>') +

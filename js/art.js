@@ -9,6 +9,17 @@
     VEG001: { t: 'onion' }, VEG002: { t: 'tomato' }, VEG003: { t: 'potato' }, VEG004: { t: 'cauliflower' },
     VEG005: { t: 'brinjal' }, VEG006: { t: 'cabbage' }, VEG007: { t: 'capsicum' }, VEG008: { t: 'garlic' },
     VEG009: { t: 'ginger' }, VEG010: { t: 'chilli' },
+    VEG011: { t: 'long', c: '#f97316', c2: '#c2410c', taper: 1, leaf: 1, ridges: 1 }, VEG012: { t: 'long', c: '#65a30d', c2: '#3f6212', w: 9, taper: 1, ridges: 1 },
+    VEG013: { t: 'long', c: '#a3e635', c2: '#4d7c0f', w: 22 }, VEG014: { t: 'long', c: '#4ade80', c2: '#166534', w: 13, taper: 1, bumps: 1 },
+    VEG015: { t: 'long', c: '#22c55e', c2: '#14532d', w: 15, bumps: 1 }, VEG016: { t: 'peas' }, VEG017: { t: 'fruit', c: '#9f1239', c2: '#4c0519' },
+    VEG018: { t: 'long', c: '#f8fafc', c2: '#cbd5e1', w: 14, taper: 1, leaf: 1 }, VEG019: { t: 'long', c: '#4ade80', c2: '#15803d', w: 6 },
+    VEG020: { t: 'long', c: '#65a30d', c2: '#365314', w: 5, ridges: 1 }, VEG021: { t: 'long', c: '#be185d', c2: '#831843', w: 20, taper: 1 },
+    VEG022: { t: 'fruit', c: '#facc15', c2: '#a16207', dots: 1 }, VEG023: { t: 'long', c: '#4ade80', c2: '#166534', w: 12, taper: 1, ridges: 1 },
+    VEG024: { t: 'fruit', c: '#f97316', c2: '#9a3412' }, VEG025: { t: 'long', c: '#22c55e', c2: '#166534', w: 11, ridges: 1 },
+    VEG026: { t: 'long', c: '#86efac', c2: '#15803d', w: 5, seeds: 1 }, VEG027: { t: 'long', c: '#4ade80', c2: '#14532d', w: 14, taper: 1, ridges: 1 },
+    VEG028: { t: 'fruit', c: '#bef264', c2: '#4d7c0f' }, VEG029: { t: 'potato' },
+    VEG030: { t: 'leafy', c: '#16a34a', c2: '#166534', s: 16, round: 1 }, VEG031: { t: 'leafy', c: '#4ade80', c2: '#15803d', s: 8, n: 40 },
+    VEG032: { t: 'leafy', c: '#22c55e', c2: '#166534', s: 7, n: 50, round: 1 }, VEG033: { t: 'leafy', c: '#34d399', c2: '#047857', s: 10, n: 32 },
     FRT001: { t: 'banana' }, FRT002: { t: 'fruit', c: '#dc2626', c2: '#991b1b' }, FRT003: { t: 'fruit', c: '#be123c', c2: '#881337', crown: 1 },
     FRT004: { t: 'fruit', c: '#f97316', c2: '#c2410c', dots: 1 },
     GRN001: { t: 'bowl', c: '#ead9b8', powder: 1 }, GRN002: { t: 'bowl', c: '#f5f1e8', g: '#ffffff', gs: '#d6cfc0', rx: 4, ry: 2 },
@@ -148,6 +159,39 @@
         '<path d="M66 ' + (y - 3) + 'Q118 ' + (y - 8) + ' 140 ' + (y + 40) + '" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round" fill="none"/>' +
         '<path d="M58 ' + y + 'q-10-2-16-12" stroke="#3f6212" stroke-width="6" stroke-linecap="round" fill="none"/></g>';
       return shadow(66) + c(72, -6, '#15803d') + c(88, 4, '#22c55e') + c(104, 14, '#16a34a');
+    },
+    /* long vegetables (carrot, bhindi, gourds, beans, drumstick…): three of them, shaped by the entry */
+    long(a, r) {
+      const w = a.w || 14, k = a.taper ? .3 : 1, id = 'lg' + (a.c || '').slice(1);
+      const one = (y, rot) => {
+        const x0 = 48, x1 = 156, L = x1 - x0;
+        let s = '<g transform="rotate(' + rot + ' 100 110)"><path d="M' + x0 + ' ' + y + 'C' + (x0 + L * .2) + ' ' + (y - w) + ' ' + (x0 + L * .8) + ' ' + (y - w * k) + ' ' + x1 + ' ' + y +
+          'C' + (x0 + L * .8) + ' ' + (y + w * k) + ' ' + (x0 + L * .2) + ' ' + (y + w) + ' ' + x0 + ' ' + y + 'z" fill="url(#' + id + ')"/>';
+        if (a.ridges) for (let i = -1; i <= 1; i++) s += '<path d="M' + (x0 + 8) + ' ' + (y + i * w * .45) + 'Q100 ' + (y + i * w * .6) + ' ' + (x1 - 6) + ' ' + (y + i * w * .3 * k) + '" stroke="' + a.c2 + '" stroke-opacity=".55" stroke-width="2" fill="none"/>';
+        if (a.bumps) for (let i = 0; i < 16; i++) s += '<circle cx="' + (x0 + 12 + r() * (L - 24)) + '" cy="' + (y + (r() - .5) * w * 1.2 * (a.taper ? .6 : 1)) + '" r="2.2" fill="' + a.c2 + '" opacity=".6"/>';
+        if (a.seeds) for (let i = 0; i < 5; i++) s += '<circle cx="' + (x0 + 18 + i * L * .17) + '" cy="' + y + '" r="' + w * .45 + '" fill="' + shade(a.c, .1) + '" opacity=".7"/>';
+        s += '<path d="M' + (x0 + 12) + ' ' + (y - w * .45) + 'Q100 ' + (y - w * .75) + ' ' + (x1 - 24) + ' ' + (y - w * .3 * k) + '" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        s += a.leaf ? '<path d="M' + x0 + ' ' + y + 'q-14-10-22-26M' + x0 + ' ' + y + 'q-18-2-30-12M' + x0 + ' ' + y + 'q-8-16-8-32" stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round"/>'
+          : '<path d="M' + x0 + ' ' + y + 'q-8-2-12-10" stroke="' + (a.stem || '#3f6212') + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
+        return s + '</g>';
+      };
+      return '<defs>' + grad(id, shade(a.c, .1), a.c2, true) + '</defs>' + shadow(66) + one(76, -8) + one(104, 2) + one(132, 12);
+    },
+    /* a bunch of leafy greens (palak, methi, coriander, mint) */
+    leafy(a, r) {
+      let s = shadow(56) + '<path d="M100 168l-6-60M100 168l6-60M100 168l-22-54M100 168l22-54M100 168l-36-40M100 168l36-40" stroke="#4d7c0f" stroke-width="3"/>';
+      const n = a.n || 22, sz = a.s || 14;
+      for (let i = 0; i < n; i++) {
+        const ang = -150 + r() * 120, d = 36 + r() * 48, x = 100 + Math.cos(ang * Math.PI / 180) * d, y = 122 + Math.sin(ang * Math.PI / 180) * d;
+        s += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (sz * (a.round ? .9 : 1.25)).toFixed(1) + '" ry="' + (sz * .75).toFixed(1) + '" transform="rotate(' + (ang + 90).toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" fill="' + (i % 3 ? a.c : a.c2) + '" stroke="' + a.c2 + '" stroke-width="1"/>';
+      }
+      return s + '<rect x="88" y="138" width="24" height="10" rx="3" fill="#b45309"/>';
+    },
+    peas() {
+      return shadow(66) + '<path d="M44 110q56-50 116-8-58 44-116 8z" fill="#4ade80" stroke="#15803d" stroke-width="2"/>' +
+        [64, 84, 104, 124, 142].map((x, i) => '<circle cx="' + x + '" cy="' + (106 - (i === 4 ? 0 : 2)) + '" r="9" fill="#16a34a"/><circle cx="' + (x - 3) + '" cy="103" r="3" fill="#bbf7d0"/>').join('') +
+        '<path d="M44 110q-8-10-6-22" stroke="#3f6212" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        [[66, 150], [90, 156], [120, 152], [140, 146]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="#22c55e"/>').join('');
     },
     banana() {
       return '<defs>' + grad('bn', '#fde047', '#eab308') + '</defs>' + shadow(66) +
