@@ -470,7 +470,7 @@
   function cardEta(o) {
     const p = trackPlan(o), c = trkCount(o, p);
     if (o.status === 'Delivered') return ic('checkCircle', 16) + ' Delivered ' + c.val;
-    if (o.status === 'Cancelled') return ic('x', 16) + (o.cancelledBy === 'customer' ? ' Cancelled by you' : ' Cancelled by the shop') + ' · nothing to pay';
+    if (o.status === 'Cancelled') return ic('x', 16) + (o.cancelledBy === 'customer' ? ' Cancelled by you' : ' Cancelled by the shop') + (o.cancelReason ? ' · ' + esc(o.cancelReason) : '') + (o.refund ? (o.refund.status === 'Done' ? ' · refunded' : ' · refund due') : ' · nothing to pay');
     return ic(p.r.local ? 'clock' : 'truck', 16) + ' ' + esc(c.lbl) + ' ' + esc(c.val);
   }
   function trackList(d) {
@@ -511,7 +511,7 @@
         '<span class="tk-truck" id="tk-truck" style="left:' + pos + '%">' + ic(p.st === 'Delivered' ? 'checkCircle' : 'truck', 20) + '</span></div><span>' + ic('home', 18) + '</span></div>') +
       '<div class="tk-meta" id="tk-meta">' + trkMeta(o, p) + '</div></div>' +
       (o.status === 'Cancelled' ? '<div class="box tk-late tk-cancelled" role="status">' + ic('x', 20) + '<div><b>Order cancelled</b><small>' +
-        (o.cancelledBy === 'customer' ? 'You cancelled this order' : 'The shop cancelled this order') + (T.hist(o, 'Cancelled') ? ' on ' + esc(when(T.hist(o, 'Cancelled'))) : '') +
+        (o.cancelledBy === 'customer' ? 'You cancelled this order' : 'The shop cancelled this order') + (T.hist(o, 'Cancelled') ? ' on ' + esc(when(T.hist(o, 'Cancelled'))) : '') + (o.cancelReason ? ' (reason: ' + esc(o.cancelReason.charAt(0).toLowerCase() + o.cancelReason.slice(1)) + ')' : '') +
         '. ' + (o.refund ? (o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : 'You paid ' + inr(o.refund.amount) + ' online: the shop will refund it to you.') : 'You haven’t been charged anything.') + '</small></div></div>' : '') +
       (T.lateFree(o) ? '<div class="box tk-free" role="status">' + ic('tag', 20) + '<div><b>This order is free</b><small>Sorry, we took longer than ' + esc((o.promise || {}).freeAfterMins || T.lateMins()) + ' minutes. ' +
         (o.refund && o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : o.refund ? 'We will refund ' + inr(o.refund.amount) + ' to you.' : 'You don’t pay anything: please don’t give the rider any money.') + '</small></div></div>'

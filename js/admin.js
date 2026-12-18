@@ -541,6 +541,7 @@
     return (x.state === 'est' ? '~' : 'by ') + short(x.est);
   }
   /* online UPI: what the money side of the order looks like, and the buttons to confirm it */
+  const CANCEL_WHY = ['Late delivery', 'Customer changed their mind', 'Out of stock', 'Can’t deliver to this address', 'Customer not reachable', 'Other'];
   function upiBox(o) {
     const P = o.payment || {}, rf = o.refund, U = AD.upi;
     let h = '';
@@ -573,7 +574,7 @@
       (rf && rf.status !== 'Done' ? ' <button type="button" class="btn sm" data-act="ord-refund" data-no="' + esc(o.no) + '">' + ic('check', 14) + ' Mark refunded</button>' : '') + '</div>';
   }
   function trackBox(o) {
-    if (o.status === 'Cancelled') { const c = TK.hist(o, 'Cancelled'); return '<div class="atk cancel">' + ic('x', 16) + ' <b>' + (o.cancelledBy === 'customer' ? 'Cancelled by the customer' : 'Cancelled by the shop') + '</b>' + (c ? ' ' + esc(short(c)) : '') + '. Items went back into stock; nothing to collect.</div>'; }
+    if (o.status === 'Cancelled') { const c = TK.hist(o, 'Cancelled'); return '<div class="atk cancel">' + ic('x', 16) + ' <b>' + (o.cancelledBy === 'customer' ? 'Cancelled by the customer' : 'Cancelled by the shop') + '</b>' + (o.cancelReason ? ' (' + esc(o.cancelReason) + ')' : '') + (c ? ' ' + esc(short(c)) : '') + '. Items went back into stock; nothing to collect.</div>'; }
     const p = TK.plan(o), sg = stageOf(o, p);
     return '<div class="atk ' + (o.status === 'Delivered' ? 'fin' : p.late ? 'late' : '') + '" data-atk="' + esc(o.no) + '" data-key="' + esc(p.key) + '">' +
       '<div class="atk-h"><span class="atk-now">' + ic(sg[0], 16) + ' ' + esc(sg[1]) + '</span><b class="atk-eta" data-atk-eta>' + esc(etaText(o, p)) + '</b></div>' +
@@ -1245,17 +1246,33 @@
       vOrders();
       if (set.size === o.t.rows.length) AD.ui.toast('All ' + set.size + ' items packed for ' + o.no + '. Click “Mark packed”.');
     },
-    'ord-cancel': async el => {
-      const o = AD.db.getOrder(el.dataset.no); if (!o) return;
-      const paid = o.refund ? 0 : paidAmount(o);
-      if (await AD.ui.confirm('Cancel order ' + o.no + ' for ' + o.customer.name + '? Its items go back into stock.' + (paid ? ' The customer paid ' + inr(paid) + ' online, so that is marked to refund.' : ''), { ok: 'Cancel order', danger: true })) {
-        AD.db.adjustStock(o.lines, 1);
-        const patch = { status: 'Cancelled', cancelledBy: 'shop', history: (o.history || []).concat({ s: 'Cancelled', at: Date.now(), by: 'shop' }) };
-        if (paid) patch.refund = { amount: paid, status: 'Due', at: Date.now() };
-        AD.db.updateOrder(o.no, patch);
-        AD.ui.toast(o.no + ' cancelled, stock returned' + (paid ? '. Refund ' + inr(paid) + ' to the customer.' : ''));
+    'ord-cancel': el => {
+      const o = AD.db.getOrder(el.dataset.no); if (!o || o.status === 'Cancelled') return;
+      const paid = o.refund ? 0 : paidAmount(o), late = TK.isLive(o) && TK.plan(o).late;
+      const opt = (v, t, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(t) + '</option>';
+      const m = AD.ui.modal({
+        title: 'Cancel ' + o.no,
+        body: '<p>Order for <b>' + esc(o.customer.name) + '</b> · ' + inr(o.t.total) + '. Its items go back into stock.' + (paid ? ' The customer paid <b>' + inr(paid) + '</b> online, so that is marked to refund.' : '') + '</p>' +
+          '<label class="f">Who asked to cancel?<select class="in" id="cx-by">' + opt('customer', 'The customer', late) + opt('shop', 'The shop', !late) + '</select></label>' +
+          '<label class="f">Reason<select class="in" id="cx-why">' + CANCEL_WHY.map(w => opt(w, w, late && w === 'Late delivery')).join('') + '</select></label>' +
+          '<label class="f" id="cx-ow" hidden>Other reason<input class="in" id="cx-other" maxlength="120" placeholder="Short reason the customer will see"></label>',
+        foot: '<button type="button" class="btn ghost" data-close>Keep order</button><button type="button" class="btn danger" id="cx-go">Cancel order</button>'
+      });
+      const $m = s => m.el.querySelector(s);
+      $m('#cx-why').addEventListener('change', () => { $m('#cx-ow').hidden = $m('#cx-why').value !== 'Other'; });
+      $m('#cx-go').addEventListener('click', () => {
+        const cur = AD.db.getOrder(o.no); if (!cur || cur.status === 'Cancelled') { m.close(); return; }
+        const by = $m('#cx-by').value === 'customer' ? 'customer' : 'shop';
+        let why = $m('#cx-why').value; if (why === 'Other') why = $m('#cx-other').value.trim();
+        if (!why) { $m('#cx-other').setAttribute('aria-invalid', 'true'); $m('#cx-other').focus(); return; }
+        AD.db.adjustStock(cur.lines, 1);
+        const now = Date.now(), patch = { status: 'Cancelled', cancelledBy: by, cancelReason: why, history: (cur.history || []).concat({ s: 'Cancelled', at: now, by, why }) };
+        if (paid) patch.refund = { amount: paid, status: 'Due', at: now };
+        AD.db.updateOrder(cur.no, patch);
+        m.close();
+        AD.ui.toast(cur.no + ' cancelled (' + (by === 'customer' ? 'by the customer' : 'by the shop') + ': ' + why + '), stock returned' + (paid ? '. Refund ' + inr(paid) + ' to the customer.' : '.'));
         render('orders');
-      }
+      });
     },
     'ord-bill': el => orderToBill(el.dataset.no),
     'ord-upi-ok': async el => {
