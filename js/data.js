@@ -23,7 +23,7 @@
     'FRT001', 'FRT002', 'FRT003', 'FRT004', 'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
     'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'OIL001', 'OIL002', 'OIL004', 'OIL005',
     'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005', 'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
-    'SNK001', 'SNK002', 'SNK003', 'SNK005'];
+    'SNK001', 'SNK002', 'SNK003', 'SNK004', 'SNK005'];
   const HERO_PHOTO = 'img/hero.jpg';
   const V = {
     kg: [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }],
