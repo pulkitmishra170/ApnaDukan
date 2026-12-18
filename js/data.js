@@ -124,6 +124,7 @@
     indiaFreeAbove: 1999,
     perishLocal: true,        // vegetables go only to the shop's own city
     upiId: 'ApnaDukan@okaxis', // the shop's UPI ID for online payment at checkout; empty = pay at the door only
+    marketPrices: true,       // follow the daily mandi rates for loose items (js/mandi.js)
     upiName: '',              // name shown in the customer's UPI app (defaults to the shop name)
     lateFreeMins: 30,         // a city order that takes longer than this is free (nothing collected, refund if billed); 0 = off
     lowStock: 10,

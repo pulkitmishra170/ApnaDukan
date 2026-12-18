@@ -83,6 +83,7 @@
     document.body.className = 'admin';
     const s = cfg();
     sweepLate();
+    if (!mkStarted && AD.mandi) { mkStarted = true; AD.mandi.start(mkDone); }   /* today's mandi rates, then every 3 hours */
     /* badge: orders to pack, plus packed ones that are overdue (easy to forget to mark delivered) */
     const pend = AD.db.orders().filter(o => o.status === 'Pending' || (o.status === 'Packed' && TK.plan(o).late)).length, openC = AD.db.complaints().filter(c => c.status !== 'Resolved').length;
     const nav = NAV.map(n => '<a class="nav-i ' + (n[0] === t ? 'on' : '') + '" href="' + hashFor(n[0]) + '"' + (n[0] === t ? ' aria-current="page"' : '') + '>' + ic(n[2], 18) + '<span>' + n[1] + '</span>' +
@@ -366,7 +367,7 @@
   /* ======================= INVENTORY ======================= */
   function vInventory() {
     const s = cfg();
-    $('#aview').innerHTML = '<div class="mini" id="inv-stats"></div>' +
+    $('#aview').innerHTML = '<div class="mini" id="inv-stats"></div><div id="mk-box"></div>' +
       '<div class="toolbar"><div class="search-in">' + ic('search', 18) + '<input id="inv-q" class="in" type="search" placeholder="Search name or SKU" value="' + esc(F.inv.q) + '" data-input="inv-q" aria-label="Search inventory"></div>' +
       '<select id="inv-cat" class="in" data-change="inv-cat" aria-label="Category"><option value="all">All categories</option>' + AD.CATEGORIES.map(c => '<option value="' + c.id + '"' + (F.inv.cat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>' +
       '<label class="toggle"><input type="checkbox" id="inv-low" data-change="inv-low"' + (F.inv.low ? ' checked' : '') + '><span>Low stock only</span></label><span class="grow"></span>' +
@@ -374,7 +375,52 @@
       '<button type="button" class="btn" data-act="inv-new">' + ic('plus', 18) + ' Add product</button></div>' +
       '<p class="hint">' + ic('zap', 16) + ' Type a new MRP, price, GST or stock straight into the table. Changes go live on the storefront the moment you leave the box. Red rows are below ' + s.lowStock + ' units. Price, MRP and stock are per unit; pack sizes are worked out from them.</p>' +
       '<div class="tbl-w"><table class="t inv-t"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th class="num">MRP ₹</th><th class="num">Price ₹</th><th>GST</th><th class="num">Stock</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="inv-body"></tbody></table></div>';
-    invStats(); invRows();
+    invStats(); invRows(); mkBox();
+  }
+  /* ---------- daily mandi prices (js/mandi.js) ---------- */
+  let mkStarted = false;
+  const mkWhere = sc => sc === 'd' ? cfg().city + ' mandis' : cfg().state;
+  function mkTag(p) {
+    if (!AD.mandi || !AD.mandi.MAP[p.sku]) return '';
+    const mk = p.mkt || {};
+    if (mk.off) return '<small class="mk off">Fixed price (not following the market)</small>';
+    if (!mk.ratio) return '<small class="mk">Follows the market from the next update</small>';
+    return '<small class="mk on" title="' + esc(mk.c + ' · ' + mkWhere(mk.sc) + ' · ' + (mk.markets || []).join(', ')) + '">' + ic('trend', 12) + ' Mandi ' + inr(mk.modal / 100, 2) + '/kg · ' + esc(AD.fmtDate(mk.day)) + '</small>';
+  }
+  function mkBox() {
+    const el = $('#mk-box'); if (!el || !AD.mandi) return;
+    const s = cfg(), run = AD.db.get('mandiRun', {}), log = (AD.db.get('mandiLog', []) || [])[0];
+    const n = AD.db.products().filter(p => AD.mandi.MAP[p.sku] && p.mkt && p.mkt.ratio && !p.mkt.off).length;
+    const st = !AD.mandi.on() ? 'Switched off in Shop settings. Prices change only when you edit them.'
+      : !log ? 'Checking today’s ' + esc(s.city) + ' mandi rates…'
+      : (log.ok ? 'Updated ' + esc(AD.fmtDT(log.at)) + (log.errors ? ' (some rates didn’t load; it tries again in 3 hours)' : '') : 'Couldn’t reach the mandi price service ' + esc(AD.fmtDT(log.at)) + '. It tries again every 3 hours.') +
+        ' · ' + log.changes.length + ' price' + (log.changes.length === 1 ? '' : 's') + ' changed' + (log.linked.length ? ' · ' + log.linked.length + ' newly linked' : '');
+    el.innerHTML = '<div class="mk-box">' + ic('trend', 20) + '<div><b>Daily market prices</b><small>' + n + ' loose items follow the ' + esc(s.city) + ' mandi rates (Agmarknet), keeping your margin. ' + st + '</small></div>' +
+      '<div class="mk-b"><button type="button" class="btn ghost sm" data-act="mk-log">' + ic('list', 16) + ' Changes</button>' +
+      '<button type="button" class="btn sm" data-act="mk-run">' + ic('refresh', 16) + ' Check now</button></div></div>';
+  }
+  function mkDone(log) {
+    if (log.changes.length) AD.ui.toast('Today’s mandi rates: ' + log.changes.length + ' price' + (log.changes.length === 1 ? '' : 's') + ' updated. See Inventory → Changes.');
+    else if (log.linked.length) AD.ui.toast(log.linked.length + ' items now follow the daily mandi rates. Prices start moving from the next market day.');
+    if (tab === 'inventory') { invRows(); invStats(); mkBox(); }
+  }
+  function mkLog() {
+    const logs = AD.db.get('mandiLog', []) || [], row = (a, b, c, d) => '<tr><td>' + a + '</td><td class="num">' + b + '</td><td class="num">' + c + '</td><td>' + d + '</td></tr>';
+    const items = AD.db.products().filter(p => AD.mandi.MAP[p.sku]);
+    const m = AD.ui.modal({
+      title: 'Daily market prices', wide: true,
+      body: '<p class="mut sm">Wholesale “modal” rates from the Government of India mandi price feed (Agmarknet, data.gov.in), ' + esc(cfg().city) + ' mandis first, else ' + esc(cfg().state) + '. ' +
+        'Each item keeps its margin over the mandi rate; a price you type by hand becomes its new margin. At most ±25 % a day, never above MRP.</p>' +
+        (logs.length ? logs.slice(0, 7).map(l => '<h4>' + esc(AD.fmtDT(l.at)) + (l.ok ? '' : ' · <span class="red-t">couldn’t reach the price service</span>') + '</h4>' +
+          (l.changes.length ? '<div class="tbl-w"><table class="t"><thead><tr><th>Item</th><th class="num">Mandi ₹/kg</th><th class="num">Price</th><th>Note</th></tr></thead><tbody>' +
+            l.changes.map(c => row(esc(c.name), inr(c.perKg, 2), inr(c.from) + ' → <b>' + inr(c.to) + '</b>', c.why === 'mrp' ? 'Held at MRP: raise the MRP to follow the market' : c.why === 'step' ? 'Limited to 25 % today; continues tomorrow' : esc(c.c) + ' · ' + esc(mkWhere(c.sc)))).join('') + '</tbody></table></div>' : '<p class="mut sm">No price changes.</p>') +
+          (l.linked.length ? '<p class="mut sm">Linked to the market at today’s price: ' + l.linked.map(x => esc(x.name)).join(', ') + '.</p>' : '') +
+          (l.missing.length ? '<p class="mut sm">No recent mandi rate for: ' + l.missing.map(esc).join(', ') + '. Their prices stay as they are.</p>' : '')).join('')
+          : '<p>No updates yet.</p>') +
+        '<h4>Which items follow the market</h4><div class="mk-items">' + items.map(p => '<label class="toggle"><input type="checkbox" data-change="mk-off" data-id="' + p.id + '"' + (p.mkt && p.mkt.off ? '' : ' checked') + '><span>' + esc(p.name) + '</span></label>').join('') + '</div>',
+      foot: '<button type="button" class="btn" data-close>Close</button>'
+    });
+    return m;
   }
   function invStats() {
     const el = $('#inv-stats'); if (!el) return;
@@ -390,7 +436,7 @@
     const inp = (f, step) => '<input class="cell-in' + (f === 'stock' ? ' stock-in' : '') + '" type="number" min="0" step="' + step + '" value="' + p[f] + '" data-change="inv-f" data-id="' + p.id + '" data-f="' + f + '" aria-label="' + f + ' of ' + esc(p.name) + '">';
     return '<tr id="ir-' + p.id + '" class="' + (low ? 'low' : '') + '"><td><div class="pcell">' +
       '<label class="ph-up" title="Upload a photo for ' + esc(p.name) + '">' + AD.img(p) + '<span>' + ic('upload', 14) + '</span>' +
-      '<input type="file" accept="image/png,image/jpeg,image/webp" data-change="inv-photo" data-id="' + p.id + '" aria-label="Upload photo for ' + esc(p.name) + '"></label><div><b>' + esc(p.name) + '</b><small>per ' + esc(p.unit) + ' · ' + AD.variants(p).map(v => esc(v.l)).join(', ') + '</small></div></div></td>' +
+      '<input type="file" accept="image/png,image/jpeg,image/webp" data-change="inv-photo" data-id="' + p.id + '" aria-label="Upload photo for ' + esc(p.name) + '"></label><div><b>' + esc(p.name) + '</b><small>per ' + esc(p.unit) + ' · ' + AD.variants(p).map(v => esc(v.l)).join(', ') + '</small>' + mkTag(p) + '</div></div></td>' +
       '<td><code>' + esc(p.sku) + '</code></td><td>' + esc(c.short) + '</td>' +
       '<td class="num">' + inp('mrp', '0.5') + '</td><td class="num">' + inp('price', '0.5') + '</td>' +
       '<td><select class="cell-sel" data-change="inv-f" data-id="' + p.id + '" data-f="gst" aria-label="GST slab of ' + esc(p.name) + '">' + AD.GST_SLABS.map(g => '<option value="' + g + '"' + (+p.gst === g ? ' selected' : '') + '>' + g + '%</option>').join('') + '</select></td>' +
@@ -416,7 +462,9 @@
     if (f === 'mrp' && v < p.price) { AD.ui.toast('MRP can’t be below the selling price (' + inr(p.price) + ')', 'err'); el.value = p.mrp; return; }
     const val = f === 'stock' ? r3(v) : f === 'gst' ? v : r2(v);
     if (val === p[f]) return;
-    AD.db.updateProduct(id, { [f]: val });
+    const patch = { [f]: val };
+    if (f === 'price' && p.mkt && AD.mandi) patch.mkt = AD.mandi.relink(p, val);   /* a hand-set price is the new margin over the mandi rate */
+    AD.db.updateProduct(id, patch);
     const msg = { price: p.name + ' now ' + inr(val, 2) + '/' + p.unit + ', live on the storefront', mrp: p.name + ' MRP set to ' + inr(val, 2), stock: p.name + ' stock set to ' + num(val) + ' ' + p.unit, gst: p.name + ' GST slab set to ' + val + '%' };
     AD.ui.toast(msg[f]);
     const row = document.getElementById('ir-' + id);
@@ -503,7 +551,7 @@
       if (probs.length) { err.textContent = 'Please give ' + probs.join(', ') + '.'; return; }
       d.variants = vv;
       if (isNew) { d.id = p.id; d.order = 900 + AD.db.products().length; AD.db.addProduct(d); }
-      else AD.db.updateProduct(p.id, d);
+      else { if (p.mkt && AD.mandi && d.price !== p.price) d.mkt = AD.mandi.relink(p, d.price); AD.db.updateProduct(p.id, d); }
       m.close();
       AD.ui.toast(isNew ? d.name + ' added, now live on the storefront' : d.name + ' updated');
       invRows(); invStats();
@@ -855,6 +903,11 @@
       fld('lateFreeMins', 'Free order if a ' + esc(s.city) + ' delivery takes longer than (minutes, 0 = off)', 'number', ' min="0" step="1"') +
       '<p class="mut sm">A late ' + esc(s.city) + ' order costs the customer nothing: the rider collects no money, and a bill already made is refunded. It applies to orders placed while this is on.</p>' +
       '<div class="err" id="dlv-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save delivery settings</button></form>' +
+      '<form class="panel" data-submit="settings" novalidate><h3>' + ic('trend', 20) + ' Daily market prices</h3>' +
+      '<label class="tgl"><input type="checkbox" id="set-marketPrices"' + (s.marketPrices !== false ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
+      '<span><b>Follow the daily ' + esc(s.city) + ' mandi rates</b><small>Vegetables, fruits, grains, dals, sugar and jaggery move with the government’s daily mandi prices (Agmarknet), keeping each item’s margin. At most ±25 % a day, never above MRP. It updates when this back office is open: every morning, and every 3 hours. Branded and packed goods keep the prices you set.</small></span></label>' +
+      '<label class="f">Your data.gov.in API key <small>(optional; without one the public demo key is used)</small><input id="mk-key" class="in" autocomplete="off" spellcheck="false" value="' + esc(AD.db.get('mandiKey', '')) + '" placeholder="Free from data.gov.in → Sign up → My account → API key"></label>' +
+      '<div class="dtools"><button class="btn" type="submit">' + ic('check', 18) + ' Save</button><button type="button" class="btn ghost" data-act="mk-log">' + ic('list', 18) + ' See price changes</button></div></form>' +
       '<form class="panel" data-submit="settings" novalidate><h3>' + ic('qr', 20) + ' Online UPI payment</h3>' +
       '<p class="mut sm">Give your shop’s UPI ID and customers can pay at checkout with GPay, PhonePe, Paytm or any UPI app, straight to your account with no fees. ' +
       'They enter the UPI reference after paying; check it arrived in your UPI app, then click <b>Payment received</b> on the order. Leave it empty to take payment only at the door.</p>' +
@@ -891,7 +944,11 @@
     ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'lateFreeMins'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
     s.autoSend = $('#set-autoSend').checked;
-    const probs = [];
+    s.marketPrices = $('#set-marketPrices').checked;
+    const mkKey = $('#mk-key').value.trim();
+    const keyBad = !!mkKey && !/^[0-9a-f]{20,80}$/i.test(mkKey);
+    if (!keyBad) AD.db.set('mandiKey', mkKey);         /* kept on this device only, never in the shared settings */
+    const probs = keyBad ? ['a data.gov.in API key (letters a–f and digits), or leave it empty'] : [];
     if (!s.shopName) probs.push('a shop name');
     if (!AD.pinState(s.pincode)) probs.push('a valid 6-digit Indian pincode');
     if (!(s.etaMins >= 1)) probs.push('a delivery time in ' + (s.city || 'your city') + ' of at least 1 minute');
@@ -1275,6 +1332,21 @@
       });
     },
     'ord-bill': el => orderToBill(el.dataset.no),
+    'mk-run': async el => {
+      if (!AD.mandi) return;
+      el.disabled = true; el.textContent = 'Checking…';
+      const l = await AD.mandi.run({ force: true });
+      if (l) { mkDone(l); if (!l.changes.length && !l.linked.length) AD.ui.toast(l.ok ? 'Prices are already up to date with today’s mandi rates.' : 'Couldn’t reach the mandi price service. Check the internet connection and try again.', l.ok ? 'ok' : 'err'); }
+      if (tab === 'inventory') { invRows(); invStats(); mkBox(); }
+    },
+    'mk-log': () => mkLog(),
+    'mk-off': el => {
+      const p = AD.db.getProduct(el.dataset.id); if (!p) return;
+      /* switching it back on re-links the item at its current price */
+      AD.db.updateProduct(p.id, { mkt: Object.assign({}, p.mkt || {}, el.checked ? { off: false, ratio: 0 } : { off: true }) });
+      AD.ui.toast(p.name + (el.checked ? ' follows the daily mandi rates again.' : ' keeps the price you set; it no longer follows the market.'));
+      if (tab === 'inventory') { invRows(); mkBox(); }
+    },
     'ord-upi-ok': async el => {
       const o = AD.db.getOrder(el.dataset.no); if (!o || !AD.upi.isOnline(o)) return;
       const amt = o.payment.amount != null ? o.payment.amount : o.t.total;

@@ -36,6 +36,16 @@ If an order in the shop's own city (Pune by default) takes longer than **30 minu
 ### Cancelling an order
 On the tracking page, customers can **Cancel this order** until it leaves the shop. It's free if they haven't paid; if they paid online, the order card shows **Refund ₹X**. Once it is shipped, out for delivery, delivered or billed, they are asked to call the shop. The stock goes back. Both the customer and the back office see who cancelled it and when.
 
+### Daily market prices
+Loose items (vegetables, fruits, atta, rice, besan, suji, jowar, dals, sugar and jaggery) follow the Government of India's daily mandi prices from **Agmarknet** on data.gov.in. The code is in `js/mandi.js`.
+- **When it runs:** when the back office (`admin.html`) is open, it checks once each morning and then every 3 hours. Prices change only while the back office is open on some device, so open it once a day.
+- **Which rate:** today's wholesale "modal" rate from the Pune mandis, or the Maharashtra-wide rate when Pune has no rate or only one market reporting.
+- **Your margin is kept:** the first time an item is linked, its current selling price sets its margin over the mandi rate. After that the price moves with the market. If you type a new price yourself, that becomes the new margin.
+- **Safety limits:** a price moves at most ±25% in a day, never goes above MRP, is rounded to whole rupees, and only uses rates from the last 3 days. If the feed is down, nothing changes.
+- **Not covered:** branded and packed goods (oils, dairy, snacks, basmati) keep the prices you set.
+- **Where to see it:** Inventory → **Daily market prices** shows the last update, with **Check now** and **Changes**. Changes is a log of every price that moved, plus switches to keep an item at a fixed price.
+- **Settings:** switch it off, or add your own free data.gov.in API key, in Shop settings → *Daily market prices*. Without a key, the shop uses data.gov.in's public demo key. Your key stays on that device only.
+
 ### Online UPI payment
 Turn it on by entering your shop's **UPI ID** (e.g. `apnadukan@okaxis`) in Admin → Shop settings → *Online UPI payment*. Leave it empty to take payment only at the door. The settings page then shows a test QR code: scan it with your phone to check it opens a ₹1 payment to your shop (you don't have to pay it).
 - **How customers pay:** at checkout they pick **Pay now by UPI**. After ordering they see **Pay with a UPI app**, which opens GPay, PhonePe or Paytm on a phone with the amount and order number filled in, and a QR code to scan from a computer.

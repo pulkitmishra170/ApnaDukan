@@ -851,3 +851,13 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .atk.upi .mono{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em}
 .upi-test{display:flex;gap:12px;align-items:center;margin:4px 0 10px}
 .upi-test .qr{border:1px solid var(--line);border-radius:8px;flex:none}
+/* daily market prices (js/mandi.js) */
+.mk-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #bbf7d0;background:#f0fdf4;color:#14532d;border-radius:12px;padding:10px 14px;margin:0 0 12px}
+.mk-box>div:first-of-type{flex:1;min-width:220px}
+.mk-box small{display:block;color:#166534;opacity:.9}
+.mk-b{display:flex;gap:8px}
+small.mk{display:block;font-size:11.5px;color:#64748b;margin-top:2px}
+small.mk.on{color:#15803d}
+small.mk.off{color:#b45309}
+.mk-items{display:flex;flex-wrap:wrap;gap:0 18px}
+.red-t{color:#b91c1c}
