@@ -446,7 +446,7 @@
     const mine = myOrders().slice(0, 4);
     if (!mine.length) return '';
     return '<div class="box"><h3>Your recent orders</h3>' + mine.map(o =>
-      '<button type="button" class="ro" data-act="trk-open" data-no="' + esc(o.no) + '" aria-label="Track order ' + esc(o.no) + '"><div><b>' + esc(o.no) + '</b><small>' + esc(AD.fmtDT(o.date)) + ' · ' + inr(o.t.total) + '</small>' +
+      '<button type="button" class="ro" data-act="trk-open" data-no="' + esc(o.no) + '" aria-label="Track order ' + esc(o.no) + '"><div><b>' + esc(o.no) + '</b><small>' + esc(AD.fmtDT(o.date)) + ' · ' + inr(T.payable(o).total) + '</small>' +
       (function () { const L = AD.orderLoc(o); return L.state ? '<small class="ro-loc">' + ic('pin', 12) + ' ' + esc([L.area, L.city, L.state].filter(Boolean).join(', ')) + '</small>' : ''; })() + '</div>' +
       '<span class="ro-r"><span class="pill ' + esc(o.status) + '">' + esc(o.status) + '</span><small class="ro-t">Track ' + ic('arrowRight', 12) + '</small></span></button>').join('') + '</div>';
   }
@@ -470,7 +470,7 @@
   function cardEta(o) {
     const p = trackPlan(o), c = trkCount(o, p);
     if (o.status === 'Delivered') return ic('checkCircle', 16) + ' Delivered ' + c.val;
-    if (o.status === 'Cancelled') return ic('x', 16) + ' Cancelled';
+    if (o.status === 'Cancelled') return ic('x', 16) + (o.cancelledBy === 'customer' ? ' Cancelled by you' : ' Cancelled by the shop') + ' · nothing to pay';
     return ic(p.r.local ? 'clock' : 'truck', 16) + ' ' + esc(c.lbl) + ' ' + esc(c.val);
   }
   function trackList(d) {
@@ -481,7 +481,7 @@
         const p = trackPlan(o), n = o.lines.reduce((a, l) => a + l.qty, 0);
         return '<button type="button" class="tk-card ' + (p.late ? 'late' : '') + '" data-act="trk-open" data-no="' + esc(o.no) + '">' +
           '<span class="tk-c-h"><b>' + esc(o.no) + '</b><span class="pill ' + esc(o.status) + '">' + esc(o.status) + '</span></span>' +
-          '<small>Ordered ' + esc(when(p.t0)) + ' · ' + n + ' item' + (n > 1 ? 's' : '') + ' · ' + inr(o.t.total) + '</small>' +
+          '<small>Ordered ' + esc(when(p.t0)) + ' · ' + n + ' item' + (n > 1 ? 's' : '') + ' · ' + inr(T.payable(o).total) + '</small>' +
           (o.status === 'Cancelled' ? '' : '<span class="tk-mini"><i data-tk-bar="' + esc(o.no) + '" style="width:' + (p.prog * 100).toFixed(1) + '%"></i></span>') +
           '<span class="tk-c-eta" data-tk-eta="' + esc(o.no) + '">' + cardEta(o) + '</span></button>';
       }).join('') : '<div class="box empty-c">' + ic('package', 44) + '<h3>No orders yet</h3><p>Orders you place from your account show up here with live delivery tracking.</p><button type="button" class="btn" data-act="close-drawer">Start shopping</button></div>') +
@@ -510,14 +510,25 @@
       (o.status === 'Cancelled' ? '' : '<div class="tk-road" aria-hidden="true"><span>' + ic('store', 18) + '</span><div class="tk-line"><i id="tk-fill" style="width:' + (p.prog * 100).toFixed(1) + '%"></i>' +
         '<span class="tk-truck" id="tk-truck" style="left:' + pos + '%">' + ic(p.st === 'Delivered' ? 'checkCircle' : 'truck', 20) + '</span></div><span>' + ic('home', 18) + '</span></div>') +
       '<div class="tk-meta" id="tk-meta">' + trkMeta(o, p) + '</div></div>' +
-      (p.late ? '<div class="box tk-late" role="status">' + ic('alert', 20) + '<div><b>Running a little late</b><small>It was expected by ' + esc(when(p.due)) + '. It should reach you shortly. Call the shop on ' + esc(cfg().phone) + ' if you need help.</small></div></div>' : '') +
+      (o.status === 'Cancelled' ? '<div class="box tk-late tk-cancelled" role="status">' + ic('x', 20) + '<div><b>Order cancelled</b><small>' +
+        (o.cancelledBy === 'customer' ? 'You cancelled this order' : 'The shop cancelled this order') + (T.hist(o, 'Cancelled') ? ' on ' + esc(when(T.hist(o, 'Cancelled'))) : '') +
+        '. You haven’t been charged anything' + (o.refund && o.refund.status !== 'Done' ? ', and ' + inr(o.refund.amount) + ' will be refunded to you' : '') + '.</small></div></div>' : '') +
+      (T.lateFree(o) ? '<div class="box tk-free" role="status">' + ic('tag', 20) + '<div><b>This order is free</b><small>Sorry, we took longer than ' + esc((o.promise || {}).freeAfterMins || T.lateMins()) + ' minutes. ' +
+        (o.refund && o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : o.refund ? 'We will refund ' + inr(o.refund.amount) + ' to you.' : 'You don’t pay anything: please don’t give the rider any money.') + '</small></div></div>'
+        : p.late ? '<div class="box tk-late" role="status">' + ic('alert', 20) + '<div><b>Running late</b><small>It was expected by ' + esc(when(p.due)) + ' and the shop hasn’t marked it delivered yet. Call the shop on ' + esc(cfg().phone) + ' if you need help.</small></div></div>' : '') +
       (o.status === 'Cancelled' ? '' : '<div class="box"><h3>Delivery progress</h3><ol class="tk-steps">' + p.list.map(x =>
         '<li class="k-' + x.state + '"><span class="tk-dot">' + ic(x.state === 'done' ? 'check' : x.icon, 16) + '</span><span><b>' + esc(x.label) + '</b><small>' + esc(stepTxt(x)) + '</small></span></li>').join('') + '</ol>' +
         '<p class="mut sm">The shop confirms packing and delivery. Other times are estimates based on when you ordered.</p></div>') +
       '<div class="box"><h3>Items (' + o.lines.reduce((a, l) => a + l.qty, 0) + ')</h3><div class="tk-items">' + o.lines.map(l => {
         const pr = AD.db.getProduct(l.pid) || { name: l.name, cat: '', sku: l.sku, img: '' };
         return '<div class="tk-it">' + AD.img(pr) + '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + esc(l.qty) + '</small></span><b>' + inr(l.price * l.qty) + '</b></div>';
-      }).join('') + '</div><div class="r grand"><span>Total</span><span>' + inr(o.t.total) + '</span></div></div>' +
+      }).join('') + '</div>' + (function () {
+        const pay = T.payable(o);
+        return pay.total !== o.t.total || o.lateFree ? '<div class="r"><span>Order value</span><span><s>' + inr(T.waived(o)) + '</s></span></div><div class="r grand"><span>You pay</span><span>' + inr(pay.total) + ' <b class="green">FREE</b></span></div>'
+          : '<div class="r grand"><span>Total</span><span>' + inr(o.t.total) + '</span></div>';
+      })() + '</div>' +
+      (canCancel(o) ? '<button type="button" class="ac-row tk-cancel" data-act="cust-cancel" data-no="' + esc(o.no) + '"><span class="ac-ri red">' + ic('x', 20) + '</span><span><b>Cancel this order</b><small>Free: you haven’t paid anything, so there is nothing to pay or refund</small></span>' + ic('arrowRight', 18) + '</button>'
+        : isLive(o) ? '<p class="mut sm tk-nocancel">' + ic('phone', 14) + ' ' + (o.invoiceNo ? 'This order is already billed' : 'This order is already on its way') + '. To cancel it, call the shop on ' + esc(cfg().phone) + '.</p>' : '') +
       (o.status === 'Cancelled' ? '' : '<button type="button" class="ac-row" data-act="help-new" data-no="' + esc(o.no) + '"><span class="ac-ri amb">' + ic('alert', 20) + '</span><span><b>Problem with this order?</b><small>Report damaged, expired, wrong or missing items</small></span>' + ic('arrowRight', 18) + '</button>') +
       '<div class="box tk-addr">' + ic('pin', 18) + '<div><b>Delivering to ' + esc(o.customer.name) + '</b><small>' + esc(o.customer.address) + '</small><small>' + esc(o.customer.phone) + ' · ' + esc(AD.invoice.modeName(o.payment.mode)) + ' on delivery</small></div></div>' +
       '</div><div class="dr-f row2"><button type="button" class="btn ghost" data-act="print-order" data-no="' + esc(o.no) + '">' + ic('printer', 18) + ' Receipt</button>' +
@@ -562,6 +573,27 @@
     openTrack(o.no);
   }
   function liveCount() { return myOrders().filter(isLive).length; }
+  /* a customer can cancel their own order, free of charge (they pay only on delivery), until it leaves the shop:
+     not once it is shipped / out for delivery, delivered, or already turned into a GST bill */
+  const canCancel = o => !!o && (o.status === 'Pending' || o.status === 'Packed') && !o.invoiceNo &&
+    !T.hist(o, 'Shipped') && !T.hist(o, 'Out for delivery') && !!AD.acct.me();
+  let cancelBusy = false;
+  async function custCancel(no) {
+    const o = AD.db.getOrder(no);
+    if (!canCancel(o) || cancelBusy) { if (o && !canCancel(o)) AD.ui.toast('This order can’t be cancelled any more. Please call the shop on ' + cfg().phone, 'warn'); return; }
+    if (!(await AD.ui.confirm('Cancel order ' + o.no + ' (' + inr(T.payable(o).total) + ')? You won’t be charged anything.', { title: 'Cancel order?', ok: 'Yes, cancel it', danger: true }))) return;
+    cancelBusy = true;
+    try {
+      if (AD.cloud.on) await AD.cloud.cancelOrder(o);
+      else {
+        AD.db.adjustStock(o.lines, 1);
+        AD.db.updateOrder(o.no, { status: 'Cancelled', cancelledBy: 'customer', history: (o.history || []).concat({ s: 'Cancelled', at: Date.now(), by: 'customer' }) });
+      }
+      AD.ui.toast('Order ' + o.no + ' cancelled. You won’t be charged anything.');
+      renderDrawer(); renderGrid(); updateCartUI();
+    } catch (e) { AD.ui.toast(e.message || 'Could not cancel the order. Please call the shop.', 'err'); }
+    finally { cancelBusy = false; }
+  }
 
   /* ---------------- customer accounts: log in / register to buy ---------------- */
   const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -652,7 +684,7 @@
   function accountDrawer(d) {
     const me = AD.acct.me();
     if (!me) { closeDrawer(); return; }
-    const mine = myOrders(), live = mine.filter(isLive).length, spent = mine.filter(o => o.status !== 'Cancelled').reduce((a, o) => a + ((o.t && o.t.total) || 0), 0);
+    const mine = myOrders(), live = mine.filter(isLive).length, spent = mine.filter(o => o.status !== 'Cancelled').reduce((a, o) => a + ((o.t && T.payable(o).total) || 0), 0);
     const a = me.addr;
     d.innerHTML = '<div class="dr-h"><h2>My account</h2>' + closeBtn + '</div><div class="dr-b">' +
       '<div class="ac-hero"><span class="av big">' + esc(initials(me.name)) + '</span><div><b>' + esc(me.name) + '</b><small>+91 ' + esc(me.mobile) + '</small>' + (me.email ? '<small>' + esc(me.email) + '</small>' : '') +
@@ -901,7 +933,7 @@
     }
     const z = tt.z, left = Math.max(0, z.freeAbove - tt.sub), pct = z.freeAbove > 0 ? Math.min(100, tt.sub / z.freeAbove * 100) : 100;
     d.innerHTML = '<div class="dr-h"><h2>My cart</h2>' + closeBtn + '</div><div class="dr-b">' +
-      '<div class="box eta-b">' + ic(z.zone === 'local' ? 'clock' : 'truck', 22) + '<div><b>Delivery in ' + esc(z.eta) + '</b><small>To ' + esc(where(z)) + ' ' + esc(z.pin) + ' · ' + tt.lines.reduce((a, l) => a + l.qty, 0) + ' items</small></div>' +
+      '<div class="box eta-b">' + ic(z.zone === 'local' ? 'clock' : 'truck', 22) + '<div><b>Delivery in ' + esc(z.eta) + '</b><small>To ' + esc(where(z)) + ' ' + esc(z.pin) + ' · ' + tt.lines.reduce((a, l) => a + l.qty, 0) + ' items</small>' + promiseTxt(z) + '</div>' +
       '<button type="button" class="btn ghost sm" data-act="loc">Change</button></div>' +
       heldBox(tt) +
       '<div class="box fd"><div>' + (left > 0 ? 'Add <b>' + inr(left) + '</b> more for <b>free delivery</b>' : ic('check', 16) + ' <b>Yay! You get free delivery</b>') + '</div>' +
@@ -920,10 +952,15 @@
       '<small>Fresh vegetables are delivered only within ' + esc(cfg().city) + ': ' + esc(tt.held.map(l => l.name).join(', ')) + '.</small>' +
       '<button type="button" class="btn sm" data-act="drop-held">Remove ' + (tt.held.length > 1 ? 'them' : 'it') + ' and continue</button></div></div>';
   }
+  /* the shop's promise for its own city: late = free (js/track.js) */
+  function promiseTxt(z) {
+    const n = T.lateMins();
+    return z.zone === 'local' && n ? '<small class="green promise">' + ic('tag', 12) + ' Not with you in ' + n + ' minutes? The whole order is free.</small>' : '';
+  }
   function zoneNote(tt) {
     const z = tt.z;
     return '<span class="zn ' + z.zone + '">' + ic('pin', 14) + ' <span><b>' + esc(where(z)) + '</b><br>' + (z.zone === 'local' ? 'Express delivery' : esc(z.label)) +
-      ' · arrives ' + esc(z.etaLong) + ' · ' + (tt.fee ? inr(tt.fee) + ' delivery' : 'free delivery') + '</span></span>';
+      ' · arrives ' + esc(z.etaLong) + ' · ' + (tt.fee ? inr(tt.fee) + ' delivery' : 'free delivery') + promiseTxt(z) + '</span></span>';
   }
   function coSum(tt) {
     const t = tt.t;
@@ -1025,6 +1062,7 @@
       id: AD.uid(), no: AD.cloud.on ? null : AD.db.nextNo('ORD'), date: new Date().toISOString(), kind: 'order', source: 'Online',
       customer: { name, phone, email, address: address + ', ' + area + ', ' + city + ', ' + z.state + ', India – ' + pin, pincode: pin, area, city, state: z.state, street: address, account: AD.acct.me().mobile }, lines: tt.plain, t: tt.t, payment: { mode: S.pay },
       delivery: { zone: z.zone, label: z.zone === 'local' ? 'Express · ' + cfg().city : z.label, eta: z.eta, etaLong: z.etaLong },
+      promise: z.zone === 'local' && T.lateMins() ? { freeAfterMins: T.lateMins() } : undefined,   /* late city order = free order (js/track.js) */
       status: 'Pending', history: [{ s: 'Pending', at: Date.now() }], invoiceNo: null
     };
     if (AD.cloud.on) {
@@ -1185,7 +1223,7 @@
       if (!AD.acct.me()) { needLogin('checkout', 'Log in or create a free account to place your order. Your cart is saved.'); return; }
       S.step = 'checkout'; renderDrawer(); setTimeout(() => { const f = $('#co-name'); if (f && !f.value) f.focus(); }, 30); },
     'to-cart': () => { S.step = 'cart'; renderDrawer(); },
-    'print-order': el => { const o = AD.db.getOrder((el && el.dataset.no) || S.lastOrder); if (o) AD.invoice.print(o, 'thermal'); },
+    'print-order': el => { const o = AD.db.getOrder((el && el.dataset.no) || S.lastOrder); if (o) AD.invoice.print(Object.assign({}, o, { t: T.payable(o) }), 'thermal'); },
     'open-track': () => openTrack(null),
     'open-track-list': () => { S.trackNo = null; if (S.drawer === 'track') renderDrawer(); else openDrawer('track'); },
     /* customer accounts */
@@ -1244,6 +1282,7 @@
     },
     'cp-photo-x': () => { S.cpPhoto = ''; const im = $('#cp-prev'); im.hidden = true; im.removeAttribute('src'); $('#cp-ph-x').hidden = true; $('#cp-ph-t').textContent = 'Add a photo'; },
     'trk-open': el => openTrack(el.dataset.no),
+    'cust-cancel': el => { custCancel(el.dataset.no); },
     'trk-list': () => { S.trackNo = null; renderDrawer(); },
     'trk-find': findOrder,
     'place-order': placeOrder,

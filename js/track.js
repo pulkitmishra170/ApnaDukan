@@ -75,7 +75,7 @@
     }
     const cur = list.find(x => x.state === 'now');
     let head;
-    if (st === 'Cancelled') head = 'This order was cancelled';
+    if (st === 'Cancelled') { const ca = hist(o, 'Cancelled'); head = (o.cancelledBy === 'customer' ? 'You cancelled this order' : 'The shop cancelled this order') + (ca ? ' · ' + when(ca) : ''); }
     else if (st === 'Delivered') head = 'Delivered ' + (delAt ? when(delAt) : '') + (delAt && delAt <= due + 5 * 60e3 ? ' · on time' : '');
     else if (st === 'Pending') head = r.local ? 'We’re packing your order' : 'We’re preparing your order';
     else if (outAt) head = 'Out for delivery, almost there';
@@ -113,5 +113,25 @@
     return { s: 'Delivered', label: 'Mark delivered', icon: 'home' };
   }
 
-  AD.track = { HOUR, DAY, isLive, tOf, sameDay, fTime, fDate, when, ago, span, etaRange, plan, count, nextStep, hist };
+  /* The shop's promise for city orders: if one takes longer than Settings → "free if late" minutes (30 by default),
+     the whole order is free: nothing is collected, and anything already billed is refunded.
+     The promise is stamped on the order when it is placed (o.promise), so changing the setting never touches older orders.
+     Once the back office has applied it, the order carries lateFree {was, at} and its bill is already ₹0. */
+  const lateMins = () => Math.max(0, +cfg().lateFreeMins || 0);
+  function lateFree(o) {
+    if (!o || !o.t || o.status === 'Cancelled') return false;
+    if (o.lateFree) return true;
+    const lim = +((o.promise || {}).freeAfterMins) || 0;
+    if (!lim) return false;
+    const end = o.status === 'Delivered' ? hist(o, 'Delivered') : Date.now();
+    return !!end && end - tOf(o) > lim * 60e3;
+  }
+  /* a ₹0 bill for the same items: a 100% discount, so GST is nil too */
+  const freeBill = o => AD.computeBill(o.lines, { type: '%', val: 100 }, 0, !!o.t.inter);
+  /* the bill the customer actually pays */
+  const payable = o => (o.lateFree || !lateFree(o)) ? o.t : freeBill(o);
+  /* how much the customer is spared */
+  const waived = o => o.lateFree ? +o.lateFree.was || 0 : lateFree(o) ? +o.t.total || 0 : 0;
+
+  AD.track = { HOUR, DAY, isLive, tOf, sameDay, fTime, fDate, when, ago, span, etaRange, plan, count, nextStep, hist, lateMins, lateFree, freeBill, payable, waived };
 })();

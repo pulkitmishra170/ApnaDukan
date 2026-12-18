@@ -24,6 +24,18 @@ Every online order shows a live tracker in **Admin → Online orders**. It has t
   - Orders outside the city: Mark packed → Mark shipped → Out for delivery → Mark delivered.
 - **Customer view:** the customer's tracker in the shop uses the same data (`js/track.js`), so it shows exactly what the shop confirmed. Steps the shop hasn't confirmed yet are estimated from the order time and the delivery zone.
 
+### Late city orders are free
+If an order in the shop's own city (Pune by default) takes longer than **30 minutes**, the whole order is free.
+- **Not billed yet:** the order's bill becomes ₹0 and the order card says *Don't collect any money*.
+- **Already turned into a GST bill:** the bill stays as issued, and the card shows *Refund ₹X* with a **Mark refunded** button.
+- **What the customer sees:** "Not with you in 30 minutes? The whole order is free." in the cart and at checkout. Their tracking page shows *This order is free*, and the refund once it is made.
+- **When it counts:** the time runs until staff click **Mark delivered**, so click it as soon as the order is handed over.
+- **Which orders:** the promise is saved on each order when it is placed, so only orders placed while it is switched on are covered.
+- **Change or switch it off:** Admin → Shop settings → *Free order if a city delivery takes longer than* (0 = off).
+
+### Cancelling an order
+On the tracking page, customers can **Cancel this order** for free (they pay only on delivery) until it leaves the shop. Once it is shipped, out for delivery, delivered or billed, they are asked to call the shop. The stock goes back. Both the customer and the back office see who cancelled it and when.
+
 ### Help & complaints
 Customers can report a problem with an order: a damaged or expired item, a wrong or missing item, poor quality, late delivery or a billing problem.
 - **Where customers find it:** the "Something wrong with your order?" section on the home page, the **Help** button in the header, **Help & complaints** in the footer and in My account, and **Problem with this order?** on every order's tracking page.

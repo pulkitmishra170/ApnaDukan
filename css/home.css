@@ -555,3 +555,12 @@ button.ro:hover{background:var(--g50)}
 .cp-pk-note{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:12px;background:#eff6ff;color:#1d4ed8;font-size:14px}
 .cp-pk-note[hidden]{display:none}
 .cp-pk-note .ic{flex:none;margin-top:2px}
+
+/* late city order = free order; customer cancel (tracking page) */
+.tk-free{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.tk-free b{color:#14532d;display:block}
+.tk-free small{display:block;margin-top:2px}
+.ac-ri.red{background:#fef2f2;color:#b91c1c}
+.tk-cancel b{color:#b91c1c}
+.tk-nocancel{display:flex;gap:6px;align-items:center;margin:4px 2px 12px}
+.promise{display:flex!important;gap:4px;align-items:center;font-weight:600;margin-top:2px}

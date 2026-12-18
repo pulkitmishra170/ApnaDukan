@@ -82,7 +82,9 @@
     tab = t;
     document.body.className = 'admin';
     const s = cfg();
-    const pend = AD.db.orders().filter(o => o.status === 'Pending').length, openC = AD.db.complaints().filter(c => c.status !== 'Resolved').length;
+    sweepLate();
+    /* badge: orders to pack, plus packed ones that are overdue (easy to forget to mark delivered) */
+    const pend = AD.db.orders().filter(o => o.status === 'Pending' || (o.status === 'Packed' && TK.plan(o).late)).length, openC = AD.db.complaints().filter(c => c.status !== 'Resolved').length;
     const nav = NAV.map(n => '<a class="nav-i ' + (n[0] === t ? 'on' : '') + '" href="' + hashFor(n[0]) + '"' + (n[0] === t ? ' aria-current="page"' : '') + '>' + ic(n[2], 18) + '<span>' + n[1] + '</span>' +
       (n[0] === 'orders' && pend ? '<i class="bd">' + pend + '</i>' : n[0] === 'complaints' && openC ? '<i class="bd hot">' + openC + '</i>' : '') + '</a>').join('');
     const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -128,7 +130,7 @@
     $('#aview').innerHTML = '<div class="kpis">' +
       kpi('wallet', 'k-g', inr(sales), 'Today’s total sales', todays.length + ' bill' + (todays.length === 1 ? '' : 's') + ' today', '#admin-invoices') +
       kpi('receipt', 'k-b', num(inv.length, 0), 'Total bills generated', 'Next: ' + esc(AD.db.peekNo('INV')), '#admin-invoices') +
-      kpi('truck', 'k-a' + (pend.length ? ' hot' : ''), pend.length, 'Pending online orders', packed.length + ' packed, awaiting delivery', '#admin-orders') +
+      kpi('truck', 'k-a' + (pend.length ? ' hot' : ''), pend.length, 'Pending online orders', packed.length + ' packed, awaiting delivery' + (packed.filter(o => TK.plan(o).late).length ? ' · ' + packed.filter(o => TK.plan(o).late).length + ' late' : ''), '#admin-orders') +
       kpi('alert', 'k-r' + (low.length ? ' alert' : ''), low.length, 'Low-stock alerts', 'Items below ' + s.lowStock + ' units', '#admin-inventory') +
       '</div><div class="cols">' +
       '<section class="panel"><h3>Sales, last 7 days <span class="mut">' + inr(week) + '</span></h3><div class="bars">' +
@@ -538,8 +540,17 @@
     if (x.k === 'delivered' && !p.r.local) return 'by ' + TK.fDate(p.due);
     return (x.state === 'est' ? '~' : 'by ') + short(x.est);
   }
+  /* late city order = free: tell staff not to collect, or to refund what was billed */
+  function lateBox(o) {
+    if (!TK.lateFree(o)) return '';
+    const mins = (o.promise || {}).freeAfterMins || TK.lateMins(), rf = o.refund;
+    return '<div class="atk free">' + ic('tag', 16) + ' <span><b>Free order: took longer than ' + esc(mins) + ' minutes.</b> ' +
+      (rf ? (rf.status === 'Done' ? 'Refunded ' + inr(rf.amount) + ' ' + esc(short(rf.doneAt)) + '.' : 'Refund ' + inr(rf.amount) + ' to the customer (the GST bill stays as issued).') :
+        'Don’t collect any money (was ' + inr(TK.waived(o)) + ').') + '</span>' +
+      (rf && rf.status !== 'Done' ? ' <button type="button" class="btn sm" data-act="ord-refund" data-no="' + esc(o.no) + '">' + ic('check', 14) + ' Mark refunded</button>' : '') + '</div>';
+  }
   function trackBox(o) {
-    if (o.status === 'Cancelled') { const c = TK.hist(o, 'Cancelled'); return '<div class="atk cancel">' + ic('x', 16) + ' Cancelled' + (c ? ' ' + esc(short(c)) : '') + '. Items went back into stock.</div>'; }
+    if (o.status === 'Cancelled') { const c = TK.hist(o, 'Cancelled'); return '<div class="atk cancel">' + ic('x', 16) + ' <b>' + (o.cancelledBy === 'customer' ? 'Cancelled by the customer' : 'Cancelled by the shop') + '</b>' + (c ? ' ' + esc(short(c)) : '') + '. Items went back into stock; nothing to collect.</div>'; }
     const p = TK.plan(o), sg = stageOf(o, p);
     return '<div class="atk ' + (o.status === 'Delivered' ? 'fin' : p.late ? 'late' : '') + '" data-atk="' + esc(o.no) + '" data-key="' + esc(p.key) + '">' +
       '<div class="atk-h"><span class="atk-now">' + ic(sg[0], 16) + ' ' + esc(sg[1]) + '</span><b class="atk-eta" data-atk-eta>' + esc(etaText(o, p)) + '</b></div>' +
@@ -574,6 +585,7 @@
       if (f) f.style.width = (p.prog * 100).toFixed(1) + '%';
       if (t) t.style.left = (p.prog * 100).toFixed(1) + '%';
     });
+    if (sweepLate()) redraw = true;
     if (redraw) vOrders();
   }
   function orderCard(o) {
@@ -592,7 +604,7 @@
         return '<div class="oc-loc">' + ic('pin', 14) + chip('area', L.area, '<b>Area</b> ') + chip('city', L.city) + chip('st', L.state) + (L.pin ? '<span class="mut">PIN ' + esc(L.pin) + '</span>' : '') + '</div>';
       })() +
       itemRows(o) +
-      '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + esc(o.t.count) + ' products</span><b>' + inr(o.t.total) + '</b></div>' +
+      lateBox(o) + '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + esc(o.t.count) + ' products' + (o.status === 'Cancelled' ? ' · cancelled' : o.lateFree ? ' · free order' : '') + '</span><b>' + (o.status === 'Cancelled' ? '<s>' + inr(o.t.total) + '</s>' : inr(o.t.total)) + '</b></div>' +
       '<div class="oc-a">' + (nx ? '<button type="button" class="btn sm" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + esc(nx.s) + '">' + ic(nx.icon, 16) + ' ' + esc(nx.label) + '</button>' : '') +
       (o.invoiceNo ? '<button type="button" class="btn ghost sm" data-act="iv-view" data-no="' + esc(o.invoiceNo) + '">' + ic('printer', 16) + ' ' + esc(o.invoiceNo) + '</button>'
         : o.status !== 'Cancelled' ? '<button type="button" class="btn ghost sm" data-act="ord-bill" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Convert to GST bill</button>' : '') +
@@ -717,7 +729,25 @@
       vOrders();
     });
   }
+  /* late city order = free order (the promise is in js/track.js). Saves it on the order once:
+     not billed yet → the order's bill becomes ₹0 (the rider collects nothing);
+     already billed → the GST bill stays as issued and a refund of its total is due, until marked refunded. */
+  function applyLate(o) {
+    if (!o || o.lateFree || !TK.lateFree(o)) return false;
+    const now = Date.now(), patch = { lateFree: { was: o.t.total, at: now } };
+    if (o.invoiceNo) { const inv = AD.db.getInvoice(o.invoiceNo); patch.refund = { amount: inv ? inv.t.total : o.t.total, status: 'Due', at: now }; }
+    else patch.t = TK.freeBill(o);
+    AD.db.updateOrder(o.no, patch);
+    return true;
+  }
+  function sweepLate() {
+    let n = 0;
+    AD.db.orders().forEach(o => { if (!o.lateFree && o.promise && applyLate(o)) n++; });
+    if (n) AD.ui.toast(n === 1 ? 'An order took too long, so it is now free. See Online orders.' : n + ' orders took too long, so they are now free. See Online orders.', 'warn');
+    return n;
+  }
   function orderToBill(no) {
+    applyLate(AD.db.getOrder(no));
     const o = AD.db.getOrder(no); if (!o) return;
     if (o.invoiceNo) { const i = AD.db.getInvoice(o.invoiceNo); if (i) AD.invoice.open(i); return; }
     const inv = {
@@ -795,6 +825,8 @@
       '<b>' + esc(s.city) + ' (same pincode area)</b>' + fld('etaMins', '<span class="sr">' + esc(s.city) + ' </span>Time (minutes)', 'number', ' min="5" step="1"') + fld('deliveryFee', '<span class="sr">' + esc(s.city) + ' </span>Charge', 'number', ' min="0" step="1"') + fld('freeAbove', '<span class="sr">' + esc(s.city) + ' </span>Free above', 'number', ' min="0" step="1"') +
       '<b>Rest of ' + esc(s.state) + '</b>' + fld('stateEta', '<span class="sr">State </span>Time') + fld('stateFee', '<span class="sr">State </span>Charge', 'number', ' min="0" step="1"') + fld('stateFreeAbove', '<span class="sr">State </span>Free above', 'number', ' min="0" step="1"') +
       '<b>Rest of India</b>' + fld('indiaEta', '<span class="sr">India </span>Time') + fld('indiaFee', '<span class="sr">India </span>Charge', 'number', ' min="0" step="1"') + fld('indiaFreeAbove', '<span class="sr">India </span>Free above', 'number', ' min="0" step="1"') + '</div>' +
+      fld('lateFreeMins', 'Free order if a ' + esc(s.city) + ' delivery takes longer than (minutes, 0 = off)', 'number', ' min="0" step="1"') +
+      '<p class="mut sm">A late ' + esc(s.city) + ' order costs the customer nothing: the rider collects no money, and a bill already made is refunded. It applies to orders placed while this is on.</p>' +
       '<div class="err" id="dlv-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save delivery settings</button></form>' +
       '<form class="panel" data-submit="settings" novalidate><h3>' + ic('send', 20) + ' Send bills to customers</h3>' +
       '<label class="tgl"><input type="checkbox" id="set-autoSend"' + (s.autoSend !== false ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
@@ -823,7 +855,7 @@
   function saveSettings() {
     const s = Object.assign({}, cfg());
     ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
-    ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
+    ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'lateFreeMins'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
     s.autoSend = $('#set-autoSend').checked;
     const probs = [];
@@ -1168,6 +1200,7 @@
       const s = el.dataset.s, history = (o.history || []).concat({ s, at: Date.now() });
       /* Shipped / Out for delivery are tracking steps: the status stays "Packed" */
       AD.db.updateOrder(o.no, s === 'Shipped' || s === 'Out for delivery' ? { history } : { status: s, history });
+      if (s === 'Delivered' && applyLate(AD.db.getOrder(o.no))) AD.ui.toast(o.no + ' took longer than ' + ((o.promise || {}).freeAfterMins || TK.lateMins()) + ' minutes, so it is free: don’t collect any money' + (o.invoiceNo ? ', refund ' + inr(AD.db.getOrder(o.no).refund.amount) : '') + '.', 'warn');
       AD.ui.toast(o.no + (s === 'Out for delivery' ? ' is out for delivery' : ' marked ' + s.toLowerCase()));
       render(tab);
     },
@@ -1189,6 +1222,13 @@
       }
     },
     'ord-bill': el => orderToBill(el.dataset.no),
+    'ord-refund': async el => {
+      const o = AD.db.getOrder(el.dataset.no); if (!o || !o.refund) return;
+      if (!(await AD.ui.confirm('Mark ' + inr(o.refund.amount) + ' as refunded to ' + o.customer.name + ' for ' + o.no + '?', { ok: 'Mark refunded' }))) return;
+      AD.db.updateOrder(o.no, { refund: Object.assign({}, o.refund, { status: 'Done', doneAt: Date.now() }) });
+      AD.ui.toast('Refund for ' + o.no + ' recorded. The customer sees it in their order.');
+      vOrders();
+    },
     /* invoices */
     'iv-view': el => { const i = AD.db.getInvoice(el.dataset.no); if (i) AD.invoice.open(i); },
     'iv-print': el => { const i = AD.db.getInvoice(el.dataset.no); if (i) AD.invoice.print(i, el.dataset.f); },

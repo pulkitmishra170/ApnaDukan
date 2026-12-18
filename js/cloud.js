@@ -225,6 +225,21 @@
       db.put('products', l);
       return saved;
     },
+    /* the customer cancels their own order: the database checks the order's private key and that it hasn't left the shop,
+       then puts the stock back. Nothing was paid (payment is on delivery), so there is nothing to refund. */
+    async cancelOrder(order) {
+      const r = await sb.rpc('cancel_my_order', { p_no: order.no, p_key: order.key || '' });
+      if (r.error) {
+        const m = /CANT_CANCEL: (.*)/.exec(r.error.message || '');
+        throw new Error(m ? m[1].trim() : 'Could not cancel the order (' + r.error.message + '). Check your internet and try again.');
+      }
+      const saved = r.data;
+      db.put('orders', byDate([saved].concat((db.get('orders', []) || []).filter(o => o.no !== saved.no))));
+      const l = db.products();
+      (saved.lines || []).forEach(x => { const p = l.find(y => y.id === x.pid); if (p) { p.stock = AD.r3(p.stock + x.qty * (x.m || 1)); snap[keyOf('products', p.id)] = canon(p); } });
+      db.put('products', l);
+      return saved;
+    },
     /* email + SMS the bill to the customer automatically (netlify/functions/send-bill.mjs).
        Returns { email: {status, to}, sms: {status, to} }; status: sent | off | no_address | already_sent | failed */
     async sendBill(coll, no, key, force) {

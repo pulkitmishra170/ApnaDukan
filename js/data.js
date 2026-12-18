@@ -123,6 +123,7 @@
     indiaFee: 99,
     indiaFreeAbove: 1999,
     perishLocal: true,        // vegetables go only to the shop's own city
+    lateFreeMins: 30,         // a city order that takes longer than this is free (nothing collected, refund if billed); 0 = off
     lowStock: 10,
     printFmt: 'thermal',
     footerNote: 'Thank you for shopping with us! Please check your items before leaving the counter.'

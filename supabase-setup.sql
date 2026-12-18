@@ -176,11 +176,40 @@ begin
     'delivery', jsonb_build_object('zone', dz, 'eta', eta,
       'label', case dz when 'local' then 'Express · ' || coalesce(s ->> 'city', 'Pune') when 'state' then 'Across ' || left(coalesce(c ->> 'state', ''), 60) else 'All India' end,
       'etaLong', case dz when 'local' then 'in about ' || coalesce(s ->> 'etaMins', '15') || ' minutes' else 'in ' || eta end),
+    -- the shop's promise for its own city: a late order is free (js/track.js). Stamped now, so later setting changes don't touch it
+    'promise', case when dz = 'local' and coalesce((s ->> 'lateFreeMins')::numeric, 30) > 0
+                    then jsonb_build_object('freeAfterMins', coalesce((s ->> 'lateFreeMins')::numeric, 30)) else null end,
     'status', 'Pending', 'invoiceNo', null,
     'history', jsonb_build_array(jsonb_build_object('s', 'Pending', 'at', (extract(epoch from now()) * 1000)::bigint)));
   insert into ad_docs (coll, id, data) values ('orders', no, o);
   return o;
 end $$;
+
+-- 4b. A shopper cancels their own order (checked with its private key), free of charge, until it leaves the shop:
+--     not once it is shipped / out for delivery / delivered, or turned into a GST bill. The stock goes back.
+create or replace function public.cancel_my_order(p_no text, p_key text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  o jsonb;
+  l jsonb;
+begin
+  select data into o from ad_docs where coll = 'orders' and id = p_no for update;
+  if o is null or coalesce(o ->> 'key', '') = '' or o ->> 'key' <> coalesce(p_key, '') then raise exception 'CANT_CANCEL: we could not find that order'; end if;
+  if o ->> 'status' not in ('Pending', 'Packed') or coalesce(o ->> 'invoiceNo', '') <> ''
+     or exists (select 1 from jsonb_array_elements(coalesce(o -> 'history', '[]'::jsonb)) h where h ->> 's' in ('Shipped', 'Out for delivery')) then
+    raise exception 'CANT_CANCEL: this order has already left the shop. Please call the shop to cancel it';
+  end if;
+  for l in select * from jsonb_array_elements(coalesce(o -> 'lines', '[]'::jsonb)) loop
+    update ad_docs set data = jsonb_set(data, '{stock}', to_jsonb(round((data ->> 'stock')::numeric + (l ->> 'qty')::numeric * coalesce((l ->> 'm')::numeric, 1), 3))), updated_at = now()
+      where coll = 'products' and id = l ->> 'pid';
+  end loop;
+  o := o || jsonb_build_object('status', 'Cancelled', 'cancelledBy', 'customer',
+    'history', coalesce(o -> 'history', '[]'::jsonb) || jsonb_build_array(jsonb_build_object('s', 'Cancelled', 'at', (extract(epoch from now()) * 1000)::bigint, 'by', 'customer')));
+  update ad_docs set data = o, updated_at = now() where coll = 'orders' and id = p_no;
+  return o;
+end $$;
+revoke all on function public.cancel_my_order(text, text) from public;
+grant execute on function public.cancel_my_order(text, text) to anon, authenticated;
 
 -- 5. A shopper reads back only their own orders, using the private key saved on their phone
 create or replace function public.my_orders(keys text[]) returns setof jsonb
