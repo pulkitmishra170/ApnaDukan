@@ -73,7 +73,8 @@
     },
 
     /* settings */
-    settings() { return get('settings', AD.DEFAULT_SETTINGS); },
+    /* saved settings, with any setting added in a later version filled in from the defaults */
+    settings() { return Object.assign({}, AD.DEFAULT_SETTINGS, get('settings', null) || {}); },
     saveSettings(s) { set('settings', s); },
 
     /* products */
