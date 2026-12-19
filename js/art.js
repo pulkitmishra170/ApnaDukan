@@ -63,6 +63,7 @@
     SPC019: { t: 'bowl', c: '#f2b8b0', g: '#f8cfc8', gs: '#d88e84', rx: 3.4, ry: 3, n: 70 },
     SPC020: { t: 'jar', c: '#5a3420', lid: '#7c2d12', label: 'COFFEE' }, SPC021: { t: 'bowl', c: '#6f7a3a', g: '#808b48', gs: '#4a5424', rx: 4, ry: 1.2, n: 90 },
     SPC022: { t: 'bowl', c: '#5a1e2a', g: '#6a2836', gs: '#3a0e18', rx: 4, ry: 3, n: 60 }, SPC023: { t: 'jar', c: '#e8a326', lid: '#92400e', label: 'HONEY' },
+    SPC032: { t: 'bowl', c: '#e6cf86', powder: 1 },
     SNK001: { t: 'biscuits' }, SNK002: { t: 'pouch', c: '#ea580c', label: 'NOODLES' }, SNK003: { t: 'box', c: '#2563eb', label: 'DETERGENT' },
     SNK004: { t: 'gel', c: '#16a34a' }, SNK005: { t: 'soap' }
   };

@@ -35,7 +35,7 @@
     'OIL013', 'OIL014',
     'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005',
     'DRY006', 'DRY007', 'DRY008', 'DRY009', 'DRY010', 'DRY011', 'DRY012', 'DRY013', 'DRY014', 'DRY015', 'DRY016', 'DRY017',
-    'DRY018', 'DRY019', 'DRY020',
+    'DRY018', 'DRY019', 'DRY020', 'DRY021', 'DRY022',
     'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
     'SPC008', 'SPC009', 'SPC010', 'SPC011', 'SPC012', 'SPC013', 'SPC014', 'SPC015', 'SPC016', 'SPC017', 'SPC018', 'SPC019', 'SPC020', 'SPC021', 'SPC022', 'SPC023',
     'SPC024', 'SPC025', 'SPC026', 'SPC027', 'SPC028', 'SPC029', 'SPC030', 'SPC031',
@@ -212,6 +212,8 @@
     ['DRY018', 'Plum Cake', 'plum cake fruit cake christmas cake', 'dairy', 'pack', 200, 240, 5, 20, [{ l: '400 g', m: 1 }, { l: '800 g', m: 2, d: 4 }], '', 1],
     ['DRY019', 'Milk Powder', 'milk powder doodh powder dudh bhukti', 'dairy', 'pack', 230, 260, 5, 20, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
     ['DRY020', 'Burger Buns', 'burger bun buns sesame bun', 'dairy', 'pack', 40, 45, 0, 25, [{ l: '4 buns', m: 1 }, { l: '8 buns', m: 2, d: 3 }], '', 0],
+    ['DRY021', 'Sweetened Condensed Milk', 'condensed milk milkmaid mithai doodh', 'dairy', 'pack', 140, 160, 5, 20, [{ l: '400 g', m: 1 }, { l: '800 g', m: 2, d: 3 }], '', 0],
+    ['DRY022', 'Ice Cream Tub', 'ice cream icecream vanilla chocolate', 'dairy', 'pack', 160, 190, 5, 15, [{ l: 'Vanilla, 500 ml', m: 1 }, { l: 'Chocolate, 500 ml', m: 1 }, { l: 'Vanilla, 1 L', m: 2, d: 5 }], '', 1],
 
     ['SPC001', 'Refined Sugar', 'cheeni sakhar shakkar sugar', 'spices', 'kg', 61, 70, 5, 100, [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 3 }], '', 0],
     ['SPC002', 'Iodised Salt', 'namak mith salt', 'spices', 'pack', 23, 28, 0, 90, [{ l: '1 kg', m: 1 }], '', 0],
@@ -246,6 +248,7 @@
     ['SPC029', 'Saffron (Kesar)', 'kesar keshar zafran saffron', 'spices', 'pack', 350, 400, 5, 10, [{ l: '1 g', m: 1 }, { l: '2 g', m: 2, d: 3 }], '', 0],
     ['SPC030', 'Sesame Seeds (Til)', 'til teel safed til sesame seeds', 'spices', 'kg', 220, 260, 5, 15, SEED, '', 0],
     ['SPC031', 'Poppy Seeds (Khus Khus)', 'khus khus khaskhas posto poppy seeds', 'spices', 'kg', 1800, 2200, 5, 5, SP, '', 0],
+    ['SPC032', 'Hing (Asafoetida)', 'hing heeng asafoetida', 'spices', 'pack', 60, 75, 5, 25, [{ l: '50 g', m: 1 }, { l: '100 g', m: 2, d: 3 }], '', 0],
 
     ['SNK001', 'Cream & Digestive Biscuits', 'biscuit cookies', 'snacks', 'pack', 35, 40, 5, 120, [{ l: '1 pack', m: 1 }, { l: 'Pack of 3', m: 3, d: 5 }], '1558961363-fa8fdf82db35', 0],
     ['SNK002', 'Instant Noodles (Pack of 4)', 'noodles maggi', 'snacks', 'pack', 60, 64, 5, 70, [{ l: 'Pack of 4', m: 1 }, { l: 'Pack of 8', m: 2, d: 4 }], '', 1],
@@ -291,7 +294,7 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 17;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category
+  AD.CATALOG_VERSION = 18;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
@@ -305,6 +308,7 @@
   ['VEG034', 'VEG035', 'VEG036', 'VEG037', 'VEG038', 'VEG039', 'VEG040', 'VEG041', 'FRT015', 'FRT016', 'FRT017', 'FRT018', 'FRT019', 'FRT020', 'FRT021',
     'GRN021', 'GRN022', 'GRN023', 'GRN024', 'GRN025', 'DAL015', 'DAL016', 'DAL017', 'OIL013', 'OIL014', 'DRY018', 'DRY019', 'DRY020',
     'SPC024', 'SPC025', 'SPC026', 'SPC027', 'SPC028', 'SPC029', 'SPC030', 'SPC031', 'SNK032', 'SNK033', 'SNK034'].forEach(s => { AD.SEED_ADDED[s] = 17; });   // 17: 39 more across every category
+  ['DRY021', 'DRY022', 'SPC032'].forEach(s => { AD.SEED_ADDED[s] = 18; });   // 18: condensed milk, ice cream & hing
 
   AD.HERO_IMG = HERO_PHOTO;
 
