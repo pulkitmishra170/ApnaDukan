@@ -175,7 +175,10 @@
 
   Object.assign(AD.cloud, {
     async start() {
-      if (!window.supabase) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+      /* a pinned copy served from this site, never a CDN's "latest": a new or tampered release can't reach the back office.
+         supabase-js 2.120.1 (dist/umd/supabase.js), SHA-256 cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246,
+         identical on jsDelivr and unpkg. To update: download the new version's dist/umd/supabase.js, check it, rename, change this line. */
+      if (!window.supabase) await loadScript('js/vendor/supabase-js-2.120.1.js');
       sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: true, storageKey: 'apnadukan-auth' } });
       db.useCloud({ shared: k => !!SHARED[k], push, init: initCloud });
       patchDb();
@@ -208,6 +211,11 @@
         const m = hit(/NO_STOCK:(.*)/), g = hit(/PRODUCT_GONE:(.*)/), pc = hit(/PRICE_CHANGED:(.*)/), lo = hit(/LOCAL_ONLY:(.*)/), bad = hit(/BAD_ORDER: (.*)/);
         /* the database prices every order itself: a stale page gets a fresh copy of the prices */
         if (pc != null || /TOTAL_CHANGED/.test(msg)) fetchAll().then(() => AD.store.refresh(), () => {});
+        if (/TOO_MANY:/.test(msg)) {   /* abuse limits in supabase-setup.sql (3b) */
+          const ph = AD.db.settings().phone;
+          throw new Error('Too many orders were placed from this ' + (/order-mobile/.test(msg) ? 'mobile number' : 'connection') +
+            ' in the last hour. Please try again later' + (ph ? ', or call the shop on ' + ph : '') + '.');
+        }
         throw new Error(m ? 'Sorry, ' + m + ' just ran short of stock. Please update your cart.' :
           g ? 'Sorry, ' + g + ' is no longer sold. Please remove it from your cart.' :
           pc != null ? 'The price of ' + pc + ' just changed. Please check your cart and place the order again.' :
@@ -277,6 +285,10 @@
       const r = await sb.rpc('raise_complaint', { c });
       if (r.error) {
         const m = /BAD_COMPLAINT: (.*)/.exec(r.error.message || '');
+        if (/TOO_MANY:/.test(r.error.message || '')) {
+          const ph = AD.db.settings().phone;
+          throw new Error('Too many complaints were sent from this connection in the last hour. Please try again later' + (ph ? ', or call the shop on ' + ph : '') + '.');
+        }
         throw new Error(m ? 'Could not send the complaint: ' + m[1].trim() + '.' : 'Could not send the complaint (' + r.error.message + '). Check your internet and try again.');
       }
       const saved = r.data;

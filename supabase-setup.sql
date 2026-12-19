@@ -36,6 +36,46 @@ create policy "admins do everything" on public.ad_docs for all to authenticated
 grant select on public.ad_docs to anon;
 grant select, insert, update, delete on public.ad_docs to authenticated;
 
+-- 3b. Abuse limits: nobody can flood the shop with fake orders or complaints from a script.
+--     Each attempt is counted per internet connection (IP) and per mobile number for an hour. Only a scrambled
+--     (md5) form of the IP or mobile is kept, and only for a day. Admins are never limited.
+--     The ad_rate table has row level security and no policies, so only the functions below can touch it.
+create table if not exists public.ad_rate (
+  bucket text        not null,
+  at     timestamptz not null default now()
+);
+create index if not exists ad_rate_bucket_at on public.ad_rate (bucket, at);
+alter table public.ad_rate enable row level security;
+revoke all on public.ad_rate from anon, authenticated;
+
+-- the shopper's IP, as Supabase's gateway reports it ('' when unknown, e.g. in the SQL Editor)
+create or replace function public.client_ip() returns text
+language sql stable set search_path = public as $$
+  select trim(coalesce(
+    nullif((nullif(current_setting('request.headers', true), '')::json) ->> 'cf-connecting-ip', ''),
+    split_part(coalesce((nullif(current_setting('request.headers', true), '')::json) ->> 'x-forwarded-for', ''), ',', 1)));
+$$;
+
+-- refuses with TOO_MANY:<action> once p_ident has done p_action p_max times within p_window
+create or replace function public.rate_check(p_action text, p_ident text, p_max int, p_window interval) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  b text;
+  n int;
+begin
+  if coalesce(p_ident, '') = '' or public.is_admin() then return; end if;
+  b := p_action || ':' || md5(p_action || ':' || p_ident);
+  perform pg_advisory_xact_lock(hashtext(b));             -- two attempts at the same moment are counted one after the other
+  if random() < 0.02 then delete from ad_rate where at < now() - interval '1 day'; end if;
+  select count(*) into n from ad_rate where bucket = b and at > now() - p_window;
+  if n >= p_max then raise exception 'TOO_MANY:%', p_action; end if;
+  insert into ad_rate (bucket) values (b);
+end $$;
+
+-- internal helpers: shoppers can't call them directly (Supabase grants new functions to anon by default)
+revoke all on function public.client_ip() from public, anon, authenticated;
+revoke all on function public.rate_check(text, text, int, interval) from public, anon, authenticated;
+
 -- 4. Placing an order: next ORD number + stock taken off in one safe step.
 --    The bill is worked out HERE from the catalogue and the shop's delivery settings: prices, pack sizes, GST,
 --    delivery charge and total are never taken from the shopper's browser, and only known fields are kept,
@@ -88,6 +128,10 @@ begin
   if coalesce(c ->> 'pincode', '') !~ '^[1-8][0-9]{5}$' then raise exception 'BAD_ORDER: pincode'; end if;
   if coalesce(o #>> '{payment,mode}', '') not in ('UPI', 'COD', 'Card', 'UPI-Online') then raise exception 'BAD_ORDER: payment mode'; end if;
   if dz not in ('local', 'state', 'india') then raise exception 'BAD_ORDER: delivery zone'; end if;
+  -- abuse limits (3b): at most 20 orders an hour from one connection and 5 an hour for one mobile number.
+  -- An order that fails later is rolled back with its count, so only placed orders count.
+  perform public.rate_check('order-ip', public.client_ip(), 20, interval '1 hour');
+  perform public.rate_check('order-mobile', c ->> 'phone', 5, interval '1 hour');
   select data into s from ad_docs where coll = 'settings' and id = 'settings';
   s := coalesce(s, '{}'::jsonb);
   if o #>> '{payment,mode}' = 'UPI-Online' and coalesce(s ->> 'upiId', '') !~ '^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$' then
@@ -282,6 +326,8 @@ begin
   if jsonb_typeof(coalesce(c -> 'items', '[]')) is distinct from 'array' or jsonb_array_length(coalesce(c -> 'items', '[]')) > 100 then
     raise exception 'BAD_COMPLAINT: items';
   end if;
+  -- abuse limits (3b): at most 10 complaints an hour from one connection
+  perform public.rate_check('complaint-ip', public.client_ip(), 10, interval '1 hour');
 
   select data into o from ad_docs where coll = 'orders' and id = c ->> 'orderNo';
   if o is null or coalesce(o ->> 'key', '') = '' or o ->> 'key' <> coalesce(c ->> 'orderKey', '') then

@@ -1,8 +1,30 @@
 # Netlify: deploys automatically on every push to main.
-# Plain HTML/CSS/JS, so there is nothing to build: publish the repo folder as-is.
+# Plain HTML/CSS/JS, so nothing is compiled. The build step only copies the website's own files into site/,
+# so the database script, the guides, the .bat files and the function source are never published.
 [build]
-  publish = "."
-  command = ""
+  command = "rm -rf site && mkdir site && cp -r index.html admin.html 404.html css js img site/"
+  publish = "site"
+
+# Serverless function that emails / SMSes bills (netlify/functions/send-bill.mjs). Its keys go in
+# Netlify → Site configuration → Environment variables, never in these files.
+[functions]
+  directory = "netlify/functions"
+
+# ---------- Security headers on every page ----------
+# Content-Security-Policy: scripts only from this site (no inline scripts, no CDNs), data only to this site,
+# Supabase and the government mandi feed, and other sites can't show these pages in a frame (clickjacking).
+# Photos may come from any https:// address, because the admin can paste a photo link for a product.
+# If you move Supabase to your own domain, add it to connect-src (both https:// and wss://).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.data.gov.in; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()"
+    Strict-Transport-Security = "max-age=31536000"
+    Cross-Origin-Opener-Policy = "same-origin"
 
 # Keep the back office out of search engines
 [[headers]]
@@ -24,7 +46,30 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
-# Serverless function that emails / SMSes bills (netlify/functions/send-bill.mjs). Its keys go in
-# Netlify → Site configuration → Environment variables, never in these files.
-[functions]
-  directory = "netlify/functions"
+# ---------- Never serve internal files ----------
+# A backstop for deploys that skip the build step (such as dragging the folder onto Netlify Drop).
+[[redirects]]
+  from = "/supabase-setup.sql"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/DEPLOY.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.git/*"
+  to = "/404.html"
+  status = 404
+  force = true

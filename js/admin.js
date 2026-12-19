@@ -41,15 +41,50 @@
       '<button class="btn block big" type="submit">' + ic('lock', 18) + (setup ? ' Create admin login' : ' Log in') + '</button></form></div></div>';
     setTimeout(() => { const e = $('#lg-email'); if (e) e.focus(); }, 30);
   }
+  /* ---- login safety on this device ----
+     After 5 wrong passwords in a row the login waits 1 minute, then 2, 4, 8… (at most 30) after each further miss.
+     In live mode Supabase also limits sign-in attempts on its side. */
+  const LOCK_AFTER = 5, LOCK_BASE = 60e3, LOCK_MAX = 30 * 60e3;
+  const lockLeft = () => { const f = AD.db.get('loginFail', null); return f && f.until > Date.now() ? f.until - Date.now() : 0; };
+  function noteFail() {
+    const f = AD.db.get('loginFail', null) || { n: 0 };
+    f.n++;
+    if (f.n >= LOCK_AFTER) f.until = Date.now() + Math.min(LOCK_MAX, LOCK_BASE * Math.pow(2, f.n - LOCK_AFTER));
+    AD.db.set('loginFail', f);
+  }
+  const clearFails = () => AD.db.del('loginFail');
+  const lockMsg = ms => 'Too many wrong passwords. Please wait ' + (ms > 90e3 ? Math.ceil(ms / 60e3) + ' minutes' : Math.ceil(ms / 1e3) + ' seconds') + ' and try again.';
+
+  /* ---- automatic log-out after 60 seconds without use (a shared counter computer stays safe) ----
+     The last activity is kept outside the app's storage prefix, so other tabs don't re-render on every click. */
+  const IDLE_MS = 60e3, SEEN = 'apnadukan-admin-seen';
+  let seenAt = 0;
+  const seen = () => { const t = Date.now(); if (t - seenAt > 5e3) { seenAt = t; try { localStorage.setItem(SEEN, String(t)); } catch (e) { /* ignore */ } } };
+  const lastSeen = () => { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return seenAt; } };
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, seen, { capture: true, passive: true }));
+  if (!lastSeen()) seen();                                   /* first run of this version: start counting from now */
+  /* true when the session has been idle too long; then it logs out and shows the login */
+  function idleOut() {
+    if (!AD.db.session() || Date.now() - Math.max(lastSeen(), seenAt) < IDLE_MS) return false;
+    AD.ui.closeAll();
+    AD.db.logout();
+    location.hash = '#login';
+    AD.ui.toast('You were logged out after 60 seconds without use.');
+    return true;
+  }
+  setInterval(() => { const h = (location.hash || '').slice(1); if (h === 'admin' || h.indexOf('admin-') === 0) idleOut(); }, 5e3);
+
   function doLogin() {
     const email = $('#lg-email').value.trim().toLowerCase(), pw = $('#lg-pw').value, err = $('#lg-err');
     const shake = () => { const card = $('.login-card'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); };
+    const welcome = () => { clearFails(); seenAt = 0; seen(); AD.ui.toast('Welcome back! You are logged in.'); location.hash = '#admin'; };
+    if (!needSetup() && lockLeft()) { err.textContent = lockMsg(lockLeft()); shake(); return; }
     if (AD.cloud.on) {
       const b = $('.login-card button[type=submit]');
       if (!email || !pw) { err.textContent = 'Enter your admin email and password.'; shake(); return; }
       b.disabled = true; err.textContent = '';
-      AD.cloud.login(email, pw).then(() => { AD.ui.toast('Welcome back! You are logged in.'); location.hash = '#admin'; },
-        e => { b.disabled = false; err.textContent = e.message; shake(); });
+      AD.cloud.login(email, pw).then(welcome,
+        e => { b.disabled = false; noteFail(); err.textContent = lockLeft() ? lockMsg(lockLeft()) : e.message; shake(); });
       return;
     }
     const b = $('.login-card button[type=submit]');
@@ -57,15 +92,15 @@
       const bad = credProblem(email, pw, $('#lg-pw2').value);
       if (bad) { err.textContent = bad; shake(); return; }
       b.disabled = true;
-      storeCred(email, pw).then(() => { AD.db.login(email); AD.ui.toast('Admin login created. Use it next time you open the back office.'); location.hash = '#admin'; },
+      storeCred(email, pw).then(() => { AD.db.login(email); clearFails(); seenAt = 0; seen(); AD.ui.toast('Admin login created. Use it next time you open the back office.'); location.hash = '#admin'; },
         e => { b.disabled = false; err.textContent = e.message; shake(); });
       return;
     }
     b.disabled = true;
     adminOk(email, pw).then(ok => {
       b.disabled = false;
-      if (ok) { AD.db.login(email); AD.ui.toast('Welcome back! You are logged in.'); location.hash = '#admin'; }
-      else { err.textContent = 'Email or password is incorrect.'; shake(); }
+      if (ok) { AD.db.login(email); welcome(); }
+      else { noteFail(); err.textContent = lockLeft() ? lockMsg(lockLeft()) : 'Email or password is incorrect.'; shake(); }
     }, e => { b.disabled = false; err.textContent = e.message; shake(); });
   }
   /* admin login (offline mode): only the email + password saved on this device (as a salted hash) */
@@ -97,6 +132,7 @@
 
   /* ======================= LAYOUT ======================= */
   function render(t) {
+    if (idleOut()) return;
     const sess = AD.db.session();
     if (!sess || needSetup()) { location.hash = '#login'; return; }
     if (!VIEWS[t]) t = 'dashboard';

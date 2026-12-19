@@ -27,8 +27,10 @@ The anon key is meant to be public: the database rules in `supabase-setup.sql` d
 The first time you log in to `admin.html`, an empty database is filled with the starting catalogue and the default shop settings. Go to **Shop settings** and enter your real shop name, address, pincode, phone and GSTIN.
 
 ## 3. Put it online (Netlify)
-- **Quick:** drag the whole `ApnaDukan` folder onto [app.netlify.com/drop](https://app.netlify.com/drop).
-- **Automatic:** in Netlify, choose **Add new site → Import an existing project**, then pick this GitHub repository. `netlify.toml` is already set up: there is nothing to build, and every push to `main` deploys.
+- **Automatic (recommended):** in Netlify, choose **Add new site → Import an existing project**, then pick this GitHub repository. `netlify.toml` is already set up and every push to `main` deploys. Its build step copies only the website's files (`index.html`, `admin.html`, `404.html`, `css/`, `js/`, `img/`) into `site/` and publishes that, so `supabase-setup.sql`, the guides and the `.bat` files are never online.
+- **Quick:** drag the whole `ApnaDukan` folder onto [app.netlify.com/drop](https://app.netlify.com/drop). This skips the build step and uploads every file; `netlify.toml` still blocks the SQL script and the guides.
+
+`netlify.toml` also sends security headers with every page (see **Security** in `README.md`). Its Content-Security-Policy lets pages talk only to the site itself, `*.supabase.co` and the government mandi feed. If you ever put Supabase on your own domain, add that domain to `connect-src`, both as `https://` and `wss://`, or the live database will be blocked.
 
 The shop is at `https://<your-site>.netlify.app/` and the back office at `https://<your-site>.netlify.app/admin.html`.
 
@@ -40,7 +42,8 @@ See **Sending bills by email and SMS** in `README.md`. In short, add `SUPABASE_U
 - **Orders are priced by the database.** `place_order` works out every price, pack size, GST amount, the delivery charge and the total from the catalogue and your settings. It refuses the order if the shopper's page showed a different total, and asks them to check their cart. Stock is taken off in the same step, so two shoppers can never buy the last packet twice.
 - Only admins can change products, stock, prices, orders, bills or settings.
 - **Online UPI payments.** A shopper can only send the UPI reference for their own order, using its private key, through `upi_submit`. The same reference can't be used for two orders. Only staff can mark a payment as received, after checking the shop's UPI app. Online UPI is accepted only while a UPI ID is set in Shop settings.
-- **Run `supabase-setup.sql` again after updating the site.** It is safe to re-run, and it adds new functions such as `cancel_my_order` and `upi_submit`.
+- **Abuse limits.** `place_order` accepts at most 20 orders an hour from one internet connection and 5 an hour for one mobile number, and `raise_complaint` at most 10 complaints an hour from one connection, so a script can't flood the shop with fake orders or tie up its stock. The counts are kept for a day in `ad_rate`, as scrambled (md5) values, not raw IPs or numbers. Admins are never limited.
+- **Run `supabase-setup.sql` again after updating the site.** It is safe to re-run, and it adds new functions such as `cancel_my_order`, `upi_submit` and the abuse limits.
 
 ## Good to know
 - Customer accounts (name, mobile, password) are still kept on each shopper's device, and so is the private key that lets a phone read its own orders. A customer who switches phones can't see orders placed on the old one. The shop can still see every order in the back office.

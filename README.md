@@ -83,6 +83,14 @@ Customers can report a problem with an order: a damaged or expired item, a wrong
 - Accounts live in this browser's storage, like the rest of the offline data. "Reset everything" keeps logins and accounts.
 - In live Supabase mode, admins still sign in with Supabase accounts. Customer accounts are still kept per device, so for an online shop move them to Supabase Auth.
 
+### Security
+- **Admin login:** after 5 wrong passwords in a row, the login on that device waits 1 minute, then 2, 4, 8… (up to 30) after each further miss. In live mode Supabase also limits sign-in attempts.
+- **Automatic log-out:** the back office logs out after 60 seconds without any mouse movement, click, scroll or key press, so a shared counter computer isn't left open.
+- **Security headers** (`netlify.toml`): a Content-Security-Policy allows scripts only from the site itself, and the pages can't be framed by other sites. The headers also switch off camera, microphone and location access and always use HTTPS.
+- **No outside scripts:** the Supabase library is a pinned copy in `js/vendor/` (version and SHA-256 noted in `js/cloud.js`), not loaded from a CDN.
+- **Only the website is published:** Netlify's build step copies `index.html`, `admin.html`, `404.html`, `css/`, `js/` and `img/` into `site/`, so the SQL script, guides and `.bat` files are never online.
+- **Abuse limits (live mode):** the database accepts at most 20 orders an hour from one internet connection, 5 an hour for one mobile number and 10 complaints an hour from one connection. Admins are never limited.
+
 The app works fully offline. Only the Google font loads from the internet, and the app falls back to Segoe UI without it.
 
 ## Delivery all over India
@@ -111,6 +119,8 @@ The app works fully offline. Only the Google font loads from the internet, and t
 | `js/admin.js` | Login, dashboard, POS billing, inventory & live prices, online orders, invoice history, settings |
 | `js/invoice.js` | Thermal 80 mm and A4 GST invoice layouts + `window.print()` |
 | `js/app.js` | Hash router, event delegation, live refresh across tabs |
+| `js/vendor/` | Pinned copy of the Supabase library, used only in live mode |
+| `404.html` | "Page not found", also shown for files that are never published |
 
 ## How the numbers work
 - Price, MRP and stock are stored **per unit** (kg, L, dozen, pack…). Pack sizes multiply them, and can take an extra % off for bulk packs (atta 5 kg = ₹195).

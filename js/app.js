@@ -78,13 +78,19 @@
       route();
     } catch (err) {
       console.error(err);
-      document.getElementById('app').innerHTML = '<div style="padding:24px;font:16px system-ui"><h2>ApnaDukan could not start</h2><p>' + AD.esc(err.message) + '</p><p>Try “Reset” below. This clears saved data in this browser.</p><button onclick="Object.keys(localStorage).filter(k=>k.indexOf(\'apnadukan.\')===0).forEach(k=>localStorage.removeItem(k));location.reload()">Reset</button></div>';
+      document.getElementById('app').innerHTML = '<div style="padding:24px;font:16px system-ui"><h2>ApnaDukan could not start</h2><p>' + AD.esc(err.message) + '</p><p>Try “Reset” below. This clears saved data in this browser.</p><button type="button" id="boot-reset">Reset</button></div>';
+      /* listeners, not onclick="…": the Content-Security-Policy in netlify.toml blocks inline scripts */
+      document.getElementById('boot-reset').addEventListener('click', () => {
+        Object.keys(localStorage).filter(k => k.indexOf('apnadukan.') === 0).forEach(k => localStorage.removeItem(k));
+        location.reload();
+      });
     }
   }
   if (AD.cloud && AD.cloud.on) {
     AD.cloud.start().then(boot, err => {
       console.error(err);
-      document.getElementById('app').innerHTML = '<div style="padding:24px;font:16px system-ui;max-width:560px"><h2>Can’t reach the shop right now</h2><p>Please check your internet connection and try again.</p><p style="color:#64748b;font-size:13px">' + AD.esc(err.message || String(err)) + '</p><button onclick="location.reload()" style="padding:10px 18px;border-radius:10px;border:0;background:#15803D;color:#fff;font:inherit">Try again</button></div>';
+      document.getElementById('app').innerHTML = '<div style="padding:24px;font:16px system-ui;max-width:560px"><h2>Can’t reach the shop right now</h2><p>Please check your internet connection and try again.</p><p style="color:#64748b;font-size:13px">' + AD.esc(err.message || String(err)) + '</p><button type="button" id="boot-retry" style="padding:10px 18px;border-radius:10px;border:0;background:#15803D;color:#fff;font:inherit">Try again</button></div>';
+      document.getElementById('boot-retry').addEventListener('click', () => location.reload());
     });
   } else boot();
 })();
