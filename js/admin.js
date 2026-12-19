@@ -996,7 +996,7 @@
     });
   }
   function vInvoices() {
-    $('#aview').innerHTML = '<div class="toolbar"><div class="search-in">' + ic('search', 18) + '<input id="ih-q" class="in" type="search" placeholder="Invoice no., customer or phone" value="' + esc(F.ih.q) + '" data-input="ih-q" aria-label="Search invoices"></div>' +
+    $('#aview').innerHTML = auPanel() + '<div class="toolbar"><div class="search-in">' + ic('search', 18) + '<input id="ih-q" class="in" type="search" placeholder="Invoice no., customer or phone" value="' + esc(F.ih.q) + '" data-input="ih-q" aria-label="Search invoices"></div>' +
       '<label class="f inline">From<input id="ih-from" class="in" type="date" value="' + esc(F.ih.from) + '" data-change="ih-date" data-k="from"></label>' +
       '<label class="f inline">To<input id="ih-to" class="in" type="date" value="' + esc(F.ih.to) + '" data-change="ih-date" data-k="to"></label>' +
       '<select id="ih-src" class="in" data-change="ih-src" aria-label="Channel">' + [['all', 'All channels'], ['POS', 'Counter (POS)'], ['Online', 'Online orders']].map(o => '<option value="' + o[0] + '"' + (F.ih.src === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
@@ -1026,6 +1026,116 @@
     AD.csv(rows, 'apnadukan-invoices-' + AD.dayKey() + '.csv');
     AD.ui.toast(list.length + ' invoices exported');
   }
+
+  /* ======================= AUDIT EXPORT (for the accountant) =======================
+     Three CSV files for a date range, made from the records the shop already keeps:
+       1. Money ledger: every rupee in or out, and every amount still owed, one row per event:
+          counter bills, online UPI payments confirmed by the shop, money collected at the door, refunds,
+          late-delivery waivers and repayments to delivery boys for nearby-store purchases.
+       2. Sales register: every GST bill (the same columns as the bill history export).
+       3. GST summary: taxable value and CGST / SGST / IGST per GST rate.
+     TEST records (demo mode, sample data) are left out unless "Include TEST records" is ticked, and are labelled when included. */
+  const auKey = d => AD.dayKey(new Date(d));
+  const auNow = () => AD.dayKey(new Date());
+  function auRange(kind) {
+    const d = new Date(), y = d.getFullYear(), m = d.getMonth(), k = (yy, mm, dd) => AD.dayKey(new Date(yy, mm, dd));
+    if (kind === 'last') return { from: k(y, m - 1, 1), to: k(y, m, 0) };
+    if (kind === 'fy') { const fy = m >= 3 ? y : y - 1; return { from: k(fy, 3, 1), to: auNow() }; }   /* Indian financial year: 1 April */
+    return { from: k(y, m, 1), to: auNow() };
+  }
+  if (!F.au) F.au = Object.assign({ test: false }, auRange('month'));
+  const auIn = d => { if (!d) return false; const k = auKey(d); return k >= F.au.from && k <= F.au.to; };
+  const auOk = x => F.au.test || !x.demo;
+  const deliveredAt = o => { const h = (o.history || []).filter(x => x.s === 'Delivered').pop(); return h ? h.at : null; };
+  /* money ledger rows: [date, type, reference, linked, party, mode, txn ref, in, out, pending in, pending out, waived, status, note, test] */
+  function auLedger() {
+    const L = [], add = (at, type, ref, link, party, mode, txn, inn, out, pin, pout, waived, status, note, test) => {
+      if (auIn(at)) L.push({ at: new Date(at).getTime(), cells: [type, ref, link || '', party || '', mode || '', txn || '', inn || 0, out || 0, pin || 0, pout || 0, waived || 0, status, note || '', test ? 'TEST (not real)' : ''] });
+    };
+    const who = c => (c && c.name ? c.name : 'Walk-in Customer') + (c && c.phone ? ' (' + c.phone + ')' : '');
+    AD.db.invoices().filter(auOk).forEach(i => {
+      if (i.source !== 'POS') return;   /* online bills are paid online or at the door: those payments are listed from the order */
+      add(i.date, 'Counter sale', i.no, '', who(i.customer), AD.invoice.modeName(i.payment.mode), i.payment.ref, i.t.total, 0, 0, 0, 0, 'Received', 'Counter bill (GST included)', i.demo);
+    });
+    AD.db.orders().filter(auOk).forEach(o => {
+      const P = o.payment || {}, party = who(o.customer), bill = o.invoiceNo || '', online = P.mode === 'UPI-Online';
+      if (online && P.status === 'Paid') add(P.paidAt || o.date, 'Online UPI payment', o.no, bill, party, 'Online UPI', P.utr, P.amount != null ? P.amount : o.t.total, 0, 0, 0, 0, 'Confirmed by the shop', '', o.demo);
+      else if (online && P.status === 'Submitted') add(P.at || o.date, 'Online UPI payment', o.no, bill, party, 'Online UPI', P.utr, 0, 0, P.amount != null ? P.amount : o.t.total, 0, 0, 'Not confirmed yet', 'The customer says they paid: check it in the UPI account', o.demo);
+      const dAt = deliveredAt(o);
+      if (o.status === 'Delivered' && dAt && !(online && (P.status === 'Paid' || P.status === 'Submitted')) && o.t.total > 0)
+        add(dAt, 'Collected at the door', o.no, bill, party, AD.invoice.modeName(online ? 'UPI' : P.mode), '', o.t.total, 0, 0, 0, 0, 'Received on delivery', o.rider ? 'Delivered by ' + o.rider.name : '', o.demo);
+      if (o.lateFree) add(o.lateFree.at, 'Late-delivery waiver', o.no, bill, party, '', '', 0, 0, 0, 0, TK.waived(o), 'Not charged', 'Free up to the promised limit: delivery took longer than promised', o.demo);
+      const R = o.refund;
+      if (R && R.amount > 0) {
+        const why = o.status === 'Cancelled' ? 'Order cancelled' + (o.cancelReason ? ': ' + o.cancelReason : '') : o.lateFree ? 'Late delivery' : '';
+        if (R.status === 'Done') add(R.doneAt || R.at, 'Refund to customer', o.no, bill, party, '', '', 0, R.amount, 0, 0, 0, 'Refunded', why, o.demo);
+        else add(R.at, 'Refund to customer', o.no, bill, party, '', '', 0, 0, 0, R.amount, 0, 'Owed: not refunded yet', why, o.demo);
+      }
+      const nb = o.nearby;
+      if (nb && nb.paid > 0) {
+        const diff = r2(nb.paid - (nb.shopValue || 0)), note = 'Bought at a nearby store for this order; shop price ' + inr(nb.shopValue || 0) + (diff > 0 ? ', shop lost ' + inr(diff) : diff < 0 ? ', shop gained ' + inr(-diff) : '');
+        if (nb.status === 'Repaid') add(nb.repaidAt || nb.at, 'Repaid to delivery boy', o.no, bill, nb.boy.name + (nb.boy.phone ? ' (' + nb.boy.phone + ')' : ''), '', '', 0, nb.paid, 0, 0, 0, 'Repaid', note, o.demo);
+        else add(nb.at, 'Owed to delivery boy', o.no, bill, nb.boy.name + (nb.boy.phone ? ' (' + nb.boy.phone + ')' : ''), '', '', 0, 0, 0, nb.paid, 0, 'Owed: not repaid yet', note, o.demo);
+      }
+    });
+    return L.sort((a, b) => a.at - b.at);
+  }
+  const auBills = () => AD.db.invoices().filter(i => auOk(i) && auIn(i.date)).slice().reverse();
+  function auTotals() {
+    const L = auLedger(), s = k => r2(L.reduce((a, r) => a + r.cells[k], 0)), bills = auBills();
+    return { L, bills, inn: s(6), out: s(7), pin: s(8), pout: s(9), waived: s(10), sales: r2(bills.reduce((a, i) => a + i.t.total, 0)), tax: r2(bills.reduce((a, i) => a + (+i.t.cgst || 0) + (+i.t.sgst || 0) + (+i.t.igst || 0), 0)), tests: L.some(r => r.cells[13]) || bills.some(i => i.demo) };
+  }
+  const auName = kind => 'apnadukan-' + kind + '-' + F.au.from + '_to_' + F.au.to + '.csv';
+  function auExport(kind) {
+    if (!F.au.from || !F.au.to || F.au.from > F.au.to) { AD.ui.toast('Choose a From date on or before the To date', 'err'); return; }
+    const T = auTotals(), head = ['ApnaDukan ' + (kind === 'ledger' ? 'money ledger' : kind === 'sales' ? 'sales register' : 'GST summary') + ', ' + AD.fmtDate(F.au.from + 'T00:00') + ' to ' + AD.fmtDate(F.au.to + 'T00:00') + (F.au.test ? ', TEST records included and labelled' : ', TEST records left out') + ', exported ' + AD.fmtDT(new Date().toISOString())];
+    const shop = cfg();
+    let rows;
+    if (kind === 'ledger') {
+      if (!T.L.length) { AD.ui.toast('No money movements in these dates', 'warn'); return; }
+      rows = [head, ['Shop: ' + shop.shopName + (shop.gstin ? ' · GSTIN ' + shop.gstin : '')], [],
+        ['Date', 'Time', 'Type', 'Reference', 'Linked Bill', 'Party', 'Payment Mode', 'UPI / Txn Ref', 'Money In', 'Money Out', 'Pending In', 'Pending Out', 'Waived (not charged)', 'Status', 'Note', 'Test Record']];
+      T.L.forEach(r => rows.push([AD.fmtDate(new Date(r.at).toISOString()), AD.fmtTime(new Date(r.at).toISOString())].concat(r.cells)));
+      rows.push([], ['', '', 'TOTAL', '', '', '', '', '', T.inn, T.out, T.pin, T.pout, T.waived, '', 'Net money in = ' + r2(T.inn - T.out), '']);
+    } else if (kind === 'sales') {
+      if (!T.bills.length) { AD.ui.toast('No bills in these dates', 'warn'); return; }
+      rows = [head, [], ['Invoice No', 'Date', 'Time', 'Channel', 'Online Order', 'Customer', 'Phone', 'Items', 'Gross', 'Discount', 'Taxable', 'CGST', 'SGST', 'IGST', 'Place of Supply', 'Delivery', 'Round Off', 'Total', 'Payment Mode', 'Test Record']];
+      T.bills.forEach(i => rows.push([i.no, AD.fmtDate(i.date), AD.fmtTime(i.date), i.source === 'POS' ? 'Counter' : 'Online', i.orderNo || '', i.customer.name, i.customer.phone, i.t.count, i.t.gross, r2(i.t.itemDisc + i.t.billDisc), i.t.taxable, i.t.cgst, i.t.sgst, i.t.igst || 0, i.customer.state || shop.state, i.t.extra || 0, i.t.roundOff, i.t.total, AD.invoice.modeName(i.payment.mode), i.demo ? 'TEST (not a real sale)' : '']));
+      const s = k => r2(T.bills.reduce((a, i) => a + (+i.t[k] || 0), 0));
+      rows.push([], ['TOTAL', '', '', '', '', '', '', '', s('gross'), r2(s('itemDisc') + s('billDisc')), s('taxable'), s('cgst'), s('sgst'), s('igst'), '', s('extra'), s('roundOff'), s('total'), '', '']);
+    } else {
+      if (!T.bills.length) { AD.ui.toast('No bills in these dates', 'warn'); return; }
+      const by = {};
+      T.bills.forEach(i => (i.t.slabs || []).forEach(sl => {
+        const k = sl.rate + (i.t.inter ? '|inter' : '|intra'), b = by[k] || (by[k] = { rate: sl.rate, inter: !!i.t.inter, bills: new Set(), taxable: 0, cgst: 0, sgst: 0, igst: 0 });
+        b.bills.add(i.no); b.taxable += sl.taxable; b.cgst += sl.cgst; b.sgst += sl.sgst; b.igst += sl.igst;
+      }));
+      const list = Object.values(by).sort((a, b) => a.rate - b.rate || a.inter - b.inter);
+      rows = [head, ['Shop: ' + shop.shopName + (shop.gstin ? ' · GSTIN ' + shop.gstin : '') + ' · ' + shop.state], [],
+        ['GST Rate %', 'Supply', 'Bills', 'Taxable Value', 'CGST', 'SGST', 'IGST', 'Total Tax', 'Value incl. GST']];
+      list.forEach(b => { const tax = r2(b.cgst + b.sgst + b.igst); rows.push([b.rate, b.inter ? 'Inter-state (IGST)' : 'Within ' + shop.state + ' (CGST + SGST)', b.bills.size, r2(b.taxable), r2(b.cgst), r2(b.sgst), r2(b.igst), tax, r2(b.taxable + tax)]); });
+      const s = k => r2(list.reduce((a, b) => a + b[k], 0));
+      rows.push([], ['TOTAL', '', T.bills.length, s('taxable'), s('cgst'), s('sgst'), s('igst'), r2(s('cgst') + s('sgst') + s('igst')), r2(s('taxable') + s('cgst') + s('sgst') + s('igst'))]);
+      rows.push([], ['Bill totals include delivery charges and round-off, which are not part of the taxable value above.']);
+    }
+    AD.csv(rows, auName(kind === 'ledger' ? 'money-ledger' : kind === 'sales' ? 'sales-register' : 'gst-summary'));
+    AD.ui.toast((kind === 'ledger' ? 'Money ledger' : kind === 'sales' ? 'Sales register' : 'GST summary') + ' exported');
+  }
+  function auPanel() {
+    const T = auTotals(), cell = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>';
+    return '<section class="panel au"><h3>' + ic('file', 20) + ' Audit export for your accountant</h3>' +
+      '<p class="mut sm">Every rupee in and out for the dates you choose, ready to match against your bank and UPI statements: counter bills, online UPI payments, money collected at the door, refunds, late-delivery waivers and repayments to delivery boys. Amounts still owed are listed separately.</p>' +
+      '<div class="toolbar"><label class="f inline">From<input id="au-from" class="in" type="date" value="' + esc(F.au.from) + '" data-change="au-date" data-k="from"></label>' +
+      '<label class="f inline">To<input id="au-to" class="in" type="date" value="' + esc(F.au.to) + '" data-change="au-date" data-k="to"></label>' +
+      '<button type="button" class="btn ghost sm" data-act="au-range" data-r="month">This month</button><button type="button" class="btn ghost sm" data-act="au-range" data-r="last">Last month</button><button type="button" class="btn ghost sm" data-act="au-range" data-r="fy">This financial year</button>' +
+      '<label class="toggle"><input type="checkbox" id="au-test" data-change="au-test"' + (F.au.test ? ' checked' : '') + '><span>Include TEST records</span></label></div>' +
+      '<div class="mini" id="au-sum">' + cell(inr(T.sales), 'Sales billed') + cell(inr(T.tax, 2), 'GST on bills') + cell(inr(T.inn), 'Money in') + cell(inr(T.out), 'Money out') + cell(inr(r2(T.inn - T.out)), 'Net money in') + cell(inr(T.pout), 'Still owed out') + cell(inr(T.pin), 'Unconfirmed in') + cell(inr(T.waived), 'Waived') + '</div>' +
+      (T.tests ? '<p class="mut sm demo-note">These figures include TEST records, labelled “TEST (not real)” in the files.</p>' : '') +
+      '<div class="dtools"><button type="button" class="btn" data-act="au-csv" data-k="ledger">' + ic('download', 18) + ' Money ledger CSV</button>' +
+      '<button type="button" class="btn ghost" data-act="au-csv" data-k="sales">' + ic('download', 18) + ' Sales register CSV</button>' +
+      '<button type="button" class="btn ghost" data-act="au-csv" data-k="gst">' + ic('download', 18) + ' GST summary CSV</button></div></section>';
+  }
+  function auRefresh() { const el = document.querySelector('.panel.au'); if (el) el.outerHTML = auPanel(); }
 
   /* ======================= SETTINGS ======================= */
   function vSettings() {
@@ -1569,6 +1679,10 @@
     'ih-date': el => { F.ih[el.dataset.k] = el.value; ihRows(); },
     'ih-src': el => { F.ih.src = el.value; ihRows(); },
     'ih-today': () => { F.ih.from = F.ih.to = AD.dayKey(); vInvoices(); },
+    'au-csv': el => auExport(el.dataset.k),
+    'au-range': el => { Object.assign(F.au, auRange(el.dataset.r)); auRefresh(); },
+    'au-date': el => { F.au[el.dataset.k] = el.value; auRefresh(); },
+    'au-test': el => { F.au.test = el.checked; auRefresh(); },
     'ih-clear': () => { F.ih = { q: '', from: '', to: '', src: 'all' }; vInvoices(); },
     'ih-csv': ihCsv,
     /* settings */

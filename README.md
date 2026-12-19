@@ -38,6 +38,14 @@ If an order in the shop's own city (Pune by default) takes longer than **30 minu
 - **Assign one to every city order:** on the order card, open *Assign a delivery boy* and enter his name and mobile. Names he has used before are suggested, along with his number. A city order can't be marked **Out for delivery** until a delivery boy is assigned. **Change delivery boy** swaps him while the order is on its way.
 - **The customer sees him live:** their tracking page shows *Your delivery boy: Raju* with a button to call him, and *Delivered by Raju* afterwards. In live mode a shopper's phone checks for changes every 15 seconds while an order is on its way.
 
+### Audit export for your accountant
+Admin → Invoice history → *Audit export for your accountant*. Pick the dates (or *This month*, *Last month*, *This financial year* from 1 April) and download:
+- **Money ledger CSV:** every rupee in and out, one row per event, in date order: counter bills, online UPI payments the shop confirmed (with the UPI reference), money collected at the door (with the delivery boy), refunds, late-delivery waivers and repayments to delivery boys for nearby-store purchases (with the shop's loss or gain). Amounts still owed (refunds not yet paid, delivery boys not yet repaid) and UPI payments not yet confirmed are in their own *Pending* columns, so they never mix with money that really moved. Totals and net money in are on the last line.
+- **Sales register CSV:** every GST bill with taxable value, CGST, SGST, IGST, place of supply, delivery charge, round-off and payment mode, with totals.
+- **GST summary CSV:** taxable value and tax per GST rate, split into within-state (CGST + SGST) and inter-state (IGST) supplies, for GST returns.
+
+The same figures show on screen above the buttons. TEST records (demo mode, sample data) are left out unless *Include TEST records* is ticked; when included they are labelled "TEST (not real)". The files open in Excel or Google Sheets with ₹ and Hindi or Marathi names intact.
+
 ### Demo mode (TEST)
 For showing or testing the shop without real money. Switch it on in Admin → Shop settings → *Demo mode (TEST)*.
 - **Everyone can see it:** a striped **TEST** bar sits on top of every page of the shop and admin, and a *TEST MODE* badge stays in the corner.
