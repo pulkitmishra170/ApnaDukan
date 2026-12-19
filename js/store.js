@@ -689,14 +689,13 @@
         '<button type="submit" class="btn block big">' + ic('user', 18) + ' Create account</button>' +
         '<p class="mut sm auth-alt">Already have an account? <button type="button" class="link" data-act="auth-tab" data-m="login">Log in</button></p></form></div>'
     });
-    m.el.querySelector('.modal').classList.add('auth-m');
-    /* glass look + sounds (js/fx.js): the backdrop gets its own class, and a sound on/off button sits by the close button */
-    m.el.classList.add('auth-w');
-    m.el.querySelector('[data-close]').insertAdjacentHTML('beforebegin', sfxBtn());
+    m.el.querySelector('.modal').classList.add('auth-m', 'glass-card');
+    /* glass look + sounds (js/glass.js, css/styles.css), with a sound on/off button by the close button */
+    m.el.classList.add('auth-w', 'glass-ui', 'glass-bg');
+    if (AD.sfx) m.el.querySelector('[data-close]').insertAdjacentHTML('beforebegin', AD.sfx.button());
     authTab(mode || 'login', m.el);
     return m;
   }
-  const sfxBtn = () => { const on = !AD.sfx || AD.sfx.on(); return '<button type="button" class="icon-btn sfx-btn" data-act="auth-sfx" aria-pressed="' + on + '" aria-label="' + (on ? 'Turn sounds off' : 'Turn sounds on') + '" title="' + (on ? 'Sounds on' : 'Sounds off') + '">' + ic(on ? 'volume' : 'volumeX') + '</button>'; };
   function authTab(mode, root) {
     root = root || document;
     const tabs = root.querySelectorAll('.auth-tabs [data-m]');
@@ -710,7 +709,7 @@
   async function custLogin(form) {
     const id = $('#al-id').value.trim(), pw = $('#al-pw').value, err = $('#al-err');
     err.textContent = '';
-    if (!id || !pw) { err.textContent = 'Enter your mobile number or email, and your password.'; if (AD.sfx) AD.sfx.play('error'); return; }
+    if (!id || !pw) { err.textContent = 'Enter your mobile number or email, and your password.'; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); if (AD.sfx) AD.sfx.play('error'); return; }
     authBusy(form, true);
     try { afterAuth(await AD.acct.login(id, pw), false); }
     catch (e) { err.textContent = e.message; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); if (AD.sfx) AD.sfx.play('error'); }
@@ -1292,13 +1291,6 @@
     'acct': () => { if (AD.acct.me()) openDrawer('account'); else authModal('login'); },
     'acct-orders': () => needLogin('orders', 'Log in to see your orders and track deliveries.'),
     'auth-tab': el => authTab(el.dataset.m, el.closest('.modal-w')),
-    'auth-sfx': el => {
-      if (!AD.sfx) return;
-      const on = !AD.sfx.on(); AD.sfx.set(on);
-      el.innerHTML = ic(on ? 'volume' : 'volumeX'); el.setAttribute('aria-pressed', on);
-      el.setAttribute('aria-label', on ? 'Turn sounds off' : 'Turn sounds on'); el.title = on ? 'Sounds on' : 'Sounds off';
-      if (on) AD.sfx.play('tab');
-    },
     'cust-login': form => { custLogin(form); },
     'cust-register': form => { custRegister(form); },
     'pw-eye': el => { const i = el.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; el.setAttribute('aria-label', i.type === 'password' ? 'Show password' : 'Hide password'); },
