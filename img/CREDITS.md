@@ -189,4 +189,31 @@ The photos for DAL001, DAL002, DAL003, DAL005, DRY001, DRY002, DRY003, DRY004, D
 | SNK032.jpg | Nutrition, Food Safety & Health | CC0 | https://commons.wikimedia.org/wiki/File:Home-canned_strawberry_jam.jpg |
 | SNK033.jpg | Shisma | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Peanut_butter_glass_2.jpg |
 | SNK034.jpg | Sandy0009 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Soan_papdi.JPG |
+| DRK001.jpg | Miansari66 | CC0 | https://commons.wikimedia.org/wiki/File:Jal_Jeera.JPG |
+| DRK002.jpg | Rahul Patil | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Aam_Panna_(Kairi_cha_Panha).JPG |
+| DRK003.jpg | Prajna Prabhu | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kokum_or_Punarpuli_sharbat.jpg |
+| DRK004.jpg | REVATHY | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Rose_milk.jpg |
+| DRK005.jpg | Nithyascorner | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Thandai_Drink.JPG |
+| DRK006.jpg | Fgnievinski | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Glass_of_sugarcane_juice.jpg |
+| DRK007.jpg | Bhagyashree1501 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Sol_kadhi.jpg |
+| DRK008.jpg | Firoz B | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Goli_soda_with_lemon.jpg |
+| DRK009.jpg | Eric Polk | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Fresh_lemonade_and_lemons.jpg |
+| DRK010.jpg | Sowmiyachandru | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Jigarthanda_drink.jpg |
+| DRK011.jpg | W.carter | CC0 | https://commons.wikimedia.org/wiki/File:Blue_glass_with_carbonated_water.jpg |
+| DRK012.jpg | Lisa Pinehill | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Glass_of_Mango_Juice.jpg |
+| DRK013.jpg | Agency of the United States Department of Agriculture Edited Version by: Arad | Public domain | https://commons.wikimedia.org/wiki/File:Orange_juice_1_edit1.jpg |
+| DRK014.jpg | JeanBono | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Apple_juice_glass.jpg |
+| DRK015.jpg | Roenashy | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Mixed_fruit_juice_chilled.jpg |
+| DRK016.jpg | Augustus Binu : flickr | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Pomegranate_juice_with_slice.jpg |
+| DRK017.jpg | Uthman salma | CC0 | https://commons.wikimedia.org/wiki/File:A_glass_of_pineapple_juice.jpg |
+| DRK018.jpg | pic_p_ter | Public domain | https://commons.wikimedia.org/wiki/File:Glass_cola.jpg |
+| DRK019.jpg | Corn cheese | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Lime_tonic_water.jpg |
+| DRK020.jpg | Corn cheese | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Some_ginger_ale.jpg |
+| DRK021.jpg | Editor at Large | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Iced_tea_with_ice_cubes.jpg |
+| DRK022.jpg | Sannidhishetty | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Cold_Coffee_2026.jpg |
+| DRK023.jpg | Kjokkenutstyr | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:004-almondmilk.jpg |
+| DRK024.jpg | Mx. Granger | CC0 | https://commons.wikimedia.org/wiki/File:Oatmilk_1.jpg |
+| DRK025.jpg | John Beans | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Matcha_tea_art.jpg |
+| DRK026.jpg | Funknendai | CC0 | https://commons.wikimedia.org/wiki/File:Hot_cocoa_in_holly_teacup.png |
+| DRK027.jpg | stevepb | CC0 | https://commons.wikimedia.org/wiki/File:Chocolate_milk.JPG |
 | hero.jpg | Timothy A. Gonsalves | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Onions_Veg_Stall_Ooty_Market_Nilgiris_Aug25_A7CR_07102.jpg |

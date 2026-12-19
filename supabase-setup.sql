@@ -126,6 +126,10 @@ begin
   if coalesce(length(trim(c ->> 'name')), 0) < 2 or coalesce(c ->> 'phone', '') !~ '^[6-9][0-9]{9}$' then
     raise exception 'BAD_ORDER: name and mobile number are needed';
   end if;
+  -- a real name, as AD.personName() checks it in the browser: no digits, and no symbols other than . ' and -
+  if trim(c ->> 'name') ~ '[[:digit:]]' or regexp_replace(trim(c ->> 'name'), '[.'' -]', '', 'g') ~ '[[:punct:]]' or length(trim(c ->> 'name')) > 60 then
+    raise exception 'BAD_ORDER: name (letters only, no numbers or symbols)';
+  end if;
   if coalesce(c ->> 'pincode', '') !~ '^[1-8][0-9]{5}$' then raise exception 'BAD_ORDER: pincode'; end if;
   if coalesce(o #>> '{payment,mode}', '') not in ('UPI', 'COD', 'Card', 'UPI-Online') then raise exception 'BAD_ORDER: payment mode'; end if;
   if dz not in ('local', 'state', 'india') then raise exception 'BAD_ORDER: delivery zone'; end if;
@@ -229,7 +233,10 @@ begin
       'etaLong', case dz when 'local' then 'in about ' || coalesce(s ->> 'etaMins', '15') || ' minutes' else 'in ' || eta end),
     -- the shop's promise for its own city: a late order is free (js/track.js). Stamped now, so later setting changes don't touch it
     'promise', case when dz = 'local' and coalesce((s ->> 'lateFreeMins')::numeric, 30) > 0
-                    then jsonb_build_object('freeAfterMins', coalesce((s ->> 'lateFreeMins')::numeric, 30)) else null end,
+                    then jsonb_build_object('freeAfterMins', coalesce((s ->> 'lateFreeMins')::numeric, 30))
+                         || case when coalesce((s ->> 'lateFreeMax')::numeric, 600) > 0   -- free up to this many rupees (0 = no limit)
+                                 then jsonb_build_object('freeUpTo', coalesce((s ->> 'lateFreeMax')::numeric, 600)) else '{}'::jsonb end
+                    else null end,
     'status', 'Pending', 'invoiceNo', null,
     'history', jsonb_build_array(jsonb_build_object('s', 'Pending', 'at', (extract(epoch from now()) * 1000)::bigint)));
   insert into ad_docs (coll, id, data) values ('orders', no, o);

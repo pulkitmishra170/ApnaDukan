@@ -119,6 +119,7 @@
      The promise is stamped on the order when it is placed (o.promise), so changing the setting never touches older orders.
      Once the back office has applied it, the order carries lateFree {was, at} and its bill is already ₹0. */
   const lateMins = () => Math.max(0, +cfg().lateFreeMins || 0);
+  const lateMax = () => { const v = cfg().lateFreeMax; return v == null || v === '' ? 600 : Math.max(0, +v || 0); };   // 0 = no limit
   function lateFree(o) {
     if (!o || !o.t || o.status === 'Cancelled') return false;
     if (o.lateFree) return true;
@@ -127,12 +128,25 @@
     const end = o.status === 'Delivered' ? hist(o, 'Delivered') : Date.now();
     return !!end && end - tOf(o) > lim * 60e3;
   }
-  /* a ₹0 bill for the same items: a 100% discount, so GST is nil too */
-  const freeBill = o => AD.computeBill(o.lines, { type: '%', val: 100 }, 0, !!o.t.inter);
+  /* how much of a late order the shop waives: all of it, up to the limit stamped on the order when it was placed
+     (Settings → "most a late order can be free", ₹600 by default). Orders placed before the limit existed have none. */
+  const lateCap = o => Math.max(0, +((o && o.promise) || {}).freeUpTo || 0);
+  const capped = o => { const cap = lateCap(o); return cap > 0 && (+o.t.total || 0) > cap; };
+  /* the late order's new bill. Within the limit: ₹0 (a 100% discount, so GST is nil too).
+     Over it: the delivery charge is dropped and the rest of the limit comes off the items as a bill discount,
+     so GST is worked out on what the customer still pays. */
+  const freeBill = o => {
+    if (!capped(o)) return AD.computeBill(o.lines, { type: '%', val: 100 }, 0, !!o.t.inter);
+    const off = Math.max(0, lateCap(o) - (+o.t.extra || 0));
+    return AD.computeBill(o.lines, { type: '₹', val: off }, 0, !!o.t.inter);
+  };
   /* the bill the customer actually pays */
   const payable = o => (o.lateFree || !lateFree(o)) ? o.t : freeBill(o);
   /* how much the customer is spared */
-  const waived = o => o.lateFree ? +o.lateFree.was || 0 : lateFree(o) ? +o.t.total || 0 : 0;
+  const waived = o => o.lateFree ? +(o.lateFree.off != null ? o.lateFree.off : o.lateFree.was) || 0
+    : lateFree(o) ? Math.max(0, (+o.t.total || 0) - freeBill(o).total) : 0;
+  /* is the late order completely free (rather than ₹X off)? */
+  const allFree = o => o.lateFree ? (o.lateFree.off == null || +o.lateFree.off >= +o.lateFree.was) : !capped(o);
 
-  AD.track = { HOUR, DAY, isLive, tOf, sameDay, fTime, fDate, when, ago, span, etaRange, plan, count, nextStep, hist, lateMins, lateFree, freeBill, payable, waived };
+  AD.track = { HOUR, DAY, isLive, tOf, sameDay, fTime, fDate, when, ago, span, etaRange, plan, count, nextStep, hist, lateMins, lateMax, lateCap, lateFree, freeBill, payable, waived, allFree };
 })();

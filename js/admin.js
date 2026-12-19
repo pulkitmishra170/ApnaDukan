@@ -383,6 +383,7 @@
   function posSave() {
     const lines = billLines();
     if (!lines.length) { AD.ui.toast('Add at least one item to the bill', 'warn'); return; }
+    if (P.cust.name.trim() && !AD.personName(P.cust.name)) { AD.ui.toast('Customer name must be ' + AD.NAME_HELP + ', or leave it empty for a walk-in customer', 'err'); $('#pos-cname').focus(); return; }
     const phone = P.cust.phone.replace(/\D/g, '');
     if (phone && !/^[6-9]\d{9}$/.test(phone)) { AD.ui.toast('Customer phone must be a 10-digit mobile number, or leave it empty', 'err'); $('#pos-cphone').focus(); return; }
     const email = (P.cust.email || '').trim();
@@ -399,7 +400,7 @@
     const inv = {
       id: AD.uid(), no: AD.db.nextNo('INV'), date: new Date().toISOString(), kind: 'invoice', source: 'POS',
       /* counter sale: GST stays CGST + SGST (place of supply is the shop), the customer's state + city are kept for records */
-      customer: { name: P.cust.name.trim() || 'Walk-in Customer', phone, email, city: P.cust.city.trim(), state: P.cust.state,
+      customer: { name: AD.personName(P.cust.name) || 'Walk-in Customer', phone, email, city: P.cust.city.trim(), state: P.cust.state,
         pincode: /^\d{6}$/.test(P.cust.pin || '') ? P.cust.pin : '',
         area: (P.cust.area || '').trim(), address: [(P.cust.area || '').trim(), P.cust.city.trim(), P.cust.state].filter(Boolean).join(', ') + (P.cust.state ? ', India' : '') + (/^\d{6}$/.test(P.cust.pin || '') ? ' – ' + P.cust.pin : '') },
       lines: lines.map(l => { const o = Object.assign({}, l); delete o.key; return o; }),
@@ -530,7 +531,7 @@
     invStats();
   }
   function nextSku(cat) {
-    const pre = { veg: 'VEG', fruits: 'FRT', grains: 'GRN', dals: 'DAL', oils: 'OIL', dairy: 'DRY', spices: 'SPC', snacks: 'SNK' }[cat] || 'GEN';
+    const pre = { veg: 'VEG', fruits: 'FRT', grains: 'GRN', dals: 'DAL', oils: 'OIL', dairy: 'DRY', spices: 'SPC', drinks: 'DRK', snacks: 'SNK' }[cat] || 'GEN';
     const n = AD.db.products().filter(p => p.sku.startsWith(pre)).map(p => parseInt(p.sku.slice(pre.length), 10) || 0);
     return pre + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, '0');
   }
@@ -673,12 +674,90 @@
   /* late city order = free: tell staff not to collect, or to refund what was paid or billed */
   function lateBox(o) {
     if (!TK.lateFree(o)) return '';
-    const mins = (o.promise || {}).freeAfterMins || TK.lateMins(), rf = o.refund;
-    return '<div class="atk free">' + ic('tag', 16) + ' <span><b>Free order: took longer than ' + esc(mins) + ' minutes.</b> ' +
+    const mins = (o.promise || {}).freeAfterMins || TK.lateMins(), rf = o.refund, all = TK.allFree(o), pay = TK.payable(o);
+    return '<div class="atk free">' + ic('tag', 16) + ' <span><b>' + (all ? 'Free order' : inr(TK.waived(o)) + ' off (free up to ' + inr(TK.lateCap(o)) + ')') + ': took longer than ' + esc(mins) + ' minutes.</b> ' +
       (rf ? (rf.status === 'Done' ? 'Refunded ' + inr(rf.amount) + ' ' + esc(short(rf.doneAt)) + '.' : 'Refund ' + inr(rf.amount) + ' to the customer' + (o.invoiceNo ? ' (the GST bill stays as issued).' : '.')) :
-        'Don’t collect any money (was ' + inr(TK.waived(o)) + ').') + '</span>' +
+        all ? 'Don’t collect any money (was ' + inr(TK.waived(o)) + ').' : 'Collect only ' + inr(pay.total) + ' (was ' + inr(o.lateFree ? o.lateFree.was : o.t.total) + ').') + '</span>' +
       (rf && rf.status !== 'Done' ? ' <button type="button" class="btn sm" data-act="ord-refund" data-no="' + esc(o.no) + '">' + ic('check', 14) + ' Mark refunded</button>' : '') + '</div>';
   }
+  /* ---- bought at a nearby store: to deliver on time, the delivery boy buys some of the items at a shop near the
+     customer with his own money, and the shop repays him. The customer still pays the shop's price.
+     o.nearby = { boy {name, phone}, items [{pid, vi, name, label, qty, m, price, paid}], paid, shopValue, status Owed|Repaid, at, repaidAt }.
+     Those items were never taken off the shop's shelf, so their stock goes back when the purchase is recorded. ---- */
+  const nbOpen = o => o.status !== 'Cancelled' && o.status !== 'Delivered' && (o.delivery || {}).zone !== 'state' && (o.delivery || {}).zone !== 'india';
+  function nearbyBox(o) {
+    const nb = o.nearby, n = esc(o.no);
+    if (nb) {
+      const extra = r2(nb.paid - nb.shopValue);
+      return '<div class="pk-box on ' + (nb.status === 'Repaid' ? 'pk-Done' : '') + '"><div class="pk-h"><b>' + ic('cart', 16) + ' Bought at a nearby store by ' + esc(nb.boy.name) + '</b>' +
+        (nb.boy.phone ? '<small class="mut"><a href="tel:' + esc(nb.boy.phone) + '">' + esc(nb.boy.phone) + '</a></small>' : '') + '</div>' +
+        '<small>' + nb.items.map(i => esc(i.name) + ' ' + esc(i.label || '') + ' × ' + esc(i.qty) + ' (' + inr(i.paid) + ')').join(', ') + '</small>' +
+        '<small class="mut">He paid ' + inr(nb.paid) + '; the customer pays your price, ' + inr(nb.shopValue) + (extra > 0 ? ', so the shop loses ' + inr(extra) : extra < 0 ? ', so the shop gains ' + inr(-extra) : '') + '.</small>' +
+        (nb.status === 'Repaid'
+          ? '<small>' + ic('check', 14) + ' Repaid ' + inr(nb.paid) + ' to ' + esc(nb.boy.name) + ' ' + esc(AD.fmtDT(nb.repaidAt)) + '.</small>'
+          : '<div class="oc-a"><b class="danger-t">Repay ' + inr(nb.paid) + ' to ' + esc(nb.boy.name) + '</b>' +
+            '<button type="button" class="btn sm" data-act="nb-repaid" data-no="' + n + '">' + ic('check', 14) + ' Mark repaid</button>' +
+            (nbOpen(o) ? '<button type="button" class="btn ghost sm" data-act="nb-undo" data-no="' + n + '">Undo</button>' : '') + '</div>') + '</div>';
+    }
+    if (!nbOpen(o)) return '';
+    return '<details class="pk-box"><summary>' + ic('cart', 16) + ' <b>Delivery boy buys items at a nearby store</b> <small class="mut">to deliver on time; the shop repays him</small></summary>' +
+      '<div class="pk-its">' + o.lines.map((l, i) => '<div class="pk-it"><label><input type="checkbox" id="nbc-' + n + '-' + i + '"> ' + esc(l.name) + ' <small class="mut">' + esc(l.label || '') + ' × ' + esc(l.qty) + ' · your price ' + inr(l.price * l.qty) + '</small></label>' +
+        '<label class="f">He paid ₹<input class="in" id="nbp-' + n + '-' + i + '" type="number" min="0" step="1" inputmode="decimal" style="width:7em" aria-label="Amount he paid for ' + esc(l.name) + '"></label></div>').join('') + '</div>' +
+      '<div class="row2"><label class="f">Delivery boy’s name<input class="in" id="nbb-' + n + '" list="pk-boys" maxlength="60" autocomplete="off" data-change="nb-boy" data-no="' + n + '"></label>' +
+      '<label class="f">His mobile<input class="in" id="nbm-' + n + '" inputmode="numeric" maxlength="10" autocomplete="off"></label></div>' +
+      '<div class="err" id="nbe-' + n + '" role="alert"></div>' +
+      '<button type="button" class="btn sm" data-act="nb-save" data-no="' + n + '">' + ic('check', 16) + ' Record purchase</button></details>';
+  }
+  function saveNearby(no) {
+    const o = AD.db.getOrder(no); if (!o || o.nearby || !nbOpen(o)) return;
+    const v = id => (document.getElementById(id) || {}).value || '', err = document.getElementById('nbe-' + no);
+    const name = AD.personName(v('nbb-' + no)), phone = v('nbm-' + no).replace(/\D/g, '');
+    const items = o.lines.map((l, i) => (document.getElementById('nbc-' + no + '-' + i) || {}).checked
+      ? { pid: l.pid, vi: l.vi, name: l.name, label: l.label || '', qty: l.qty, m: l.m || 1, price: l.price, paid: r2(parseFloat(v('nbp-' + no + '-' + i)) || 0) } : null).filter(Boolean);
+    const probs = [];
+    if (!items.length) probs.push('tick the items he bought');
+    if (items.some(i => !(i.paid > 0))) probs.push('enter what he paid for each ticked item');
+    if (items.some(i => i.paid > 100000)) probs.push('a sensible amount');
+    if (!name) probs.push('enter the delivery boy’s name (' + AD.NAME_HELP + ')');
+    if (!/^[6-9]\d{9}$/.test(phone)) probs.push('enter his 10-digit mobile number');
+    if (probs.length) { err.textContent = 'Please ' + probs.join(', ') + '.'; return; }
+    const paid = r2(items.reduce((a, i) => a + i.paid, 0)), shopValue = r2(items.reduce((a, i) => a + i.price * i.qty, 0));
+    AD.db.adjustStock(items, 1);   /* not taken from the shop's shelf */
+    AD.db.updateOrder(no, { nearby: { boy: { name, phone }, items, paid, shopValue, status: 'Owed', at: Date.now() } });
+    AD.ui.toast('Recorded: the shop owes ' + name + ' ' + inr(paid) + '. Stock for those items is back on your shelf.');
+    vOrders();
+  }
+  /* ---- the delivery boy taking a city order to the customer: o.rider = { name, phone, at }.
+     The customer sees his name and number on their tracking page. A city order can't go out for delivery without one. ---- */
+  const isCity = o => !((o.delivery || {}).zone === 'state' || (o.delivery || {}).zone === 'india');
+  function riderBox(o) {
+    if (!isCity(o) || o.status === 'Cancelled') return '';
+    const r = o.rider, n = esc(o.no), live = o.status !== 'Delivered';
+    if (r && !live) return '<div class="oc-c">' + ic('truck', 16) + '<div class="mut">Delivered by <b>' + esc(r.name) + '</b> · ' + esc(r.phone) + '</div></div>';
+    if (!live) return '';
+    const form = '<div class="row2"><label class="f">Delivery boy’s name<input class="in" id="rdn-' + n + '" list="pk-boys" maxlength="60" autocomplete="off" data-change="rd-boy" data-no="' + n + '" value="' + esc(r ? r.name : '') + '"></label>' +
+      '<label class="f">His mobile<input class="in" id="rdm-' + n + '" inputmode="numeric" maxlength="10" autocomplete="off" value="' + esc(r ? r.phone : '') + '"></label></div>' +
+      '<div class="err" id="rde-' + n + '" role="alert"></div>' +
+      '<button type="button" class="btn sm" data-act="rd-save" data-no="' + n + '">' + ic('check', 16) + ' ' + (r ? 'Change delivery boy' : 'Assign delivery boy') + '</button>';
+    return r
+      ? '<details class="pk-box on" id="rd-' + n + '"><summary>' + ic('truck', 16) + ' <b>Delivery boy: ' + esc(r.name) + '</b> <small class="mut"><a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + '</a> · the customer can see this · change</small></summary>' + form + '</details>'
+      : '<details class="pk-box" id="rd-' + n + '"><summary>' + ic('truck', 16) + ' <b>Assign a delivery boy</b> <small class="mut">needed before it goes out for delivery</small></summary>' + form + '</details>';
+  }
+  function saveRider(no) {
+    const o = AD.db.getOrder(no); if (!o || o.status === 'Cancelled' || o.status === 'Delivered') return;
+    const v = id => (document.getElementById(id) || {}).value || '', err = document.getElementById('rde-' + no);
+    const name = AD.personName(v('rdn-' + no)), phone = v('rdm-' + no).replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+    const probs = [];
+    if (!name) probs.push('the delivery boy’s name (' + AD.NAME_HELP + ')');
+    if (!/^[6-9]\d{9}$/.test(phone)) probs.push('his 10-digit mobile number');
+    if (phone && phone === String(o.customer.phone || '').replace(/\D/g, '').slice(-10)) probs.push('his own number, not the customer’s');
+    if (probs.length) { err.textContent = 'Please give ' + probs.join(', ') + '.'; return; }
+    AD.db.updateOrder(no, { rider: { name, phone, at: Date.now() } });
+    AD.ui.toast(name + ' is delivering ' + no + '. The customer can see his name and number.');
+    vOrders();
+  }
+  /* total still owed to delivery boys for nearby purchases */
+  const nbOwed = () => AD.db.orders().filter(o => o.nearby && o.nearby.status === 'Owed');
   function trackBox(o) {
     if (o.status === 'Cancelled') { const c = TK.hist(o, 'Cancelled'); return '<div class="atk cancel">' + ic('x', 16) + ' <b>' + (o.cancelledBy === 'customer' ? 'Cancelled by the customer' : 'Cancelled by the shop') + '</b>' + (o.cancelReason ? ' (' + esc(o.cancelReason) + ')' : '') + (c ? ' ' + esc(short(c)) : '') + '. Items went back into stock; nothing to collect.</div>'; }
     const p = TK.plan(o), sg = stageOf(o, p);
@@ -733,8 +812,8 @@
         const chip = (k, v, lbl) => v ? '<button type="button" class="lchip" data-act="ord-loc-pick" data-k="' + k + '" data-st="' + esc(L.state) + '" data-city="' + esc(L.city) + '" data-area="' + esc(L.area) + '" title="Show all orders for ' + esc(v) + '">' + (lbl || '') + esc(v) + '</button>' : '';
         return '<div class="oc-loc">' + ic('pin', 14) + chip('area', L.area, '<b>Area</b> ') + chip('city', L.city) + chip('st', L.state) + (L.pin ? '<span class="mut">PIN ' + esc(L.pin) + '</span>' : '') + '</div>';
       })() +
-      itemRows(o) +
-      lateBox(o) + upiBox(o) + '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + esc(o.t.count) + ' products' + (o.status === 'Cancelled' ? ' · cancelled' : o.lateFree ? ' · free order' : '') + '</span><b>' + (o.status === 'Cancelled' ? '<s>' + inr(o.t.total) + '</s>' : inr(o.t.total)) + '</b></div>' +
+      riderBox(o) + itemRows(o) + nearbyBox(o) +
+      lateBox(o) + upiBox(o) + '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + esc(o.t.count) + ' products' + (o.status === 'Cancelled' ? ' · cancelled' : o.lateFree ? (TK.allFree(o) ? ' · free order' : ' · late: ' + inr(TK.waived(o)) + ' off') : '') + '</span><b>' + (o.status === 'Cancelled' ? '<s>' + inr(o.t.total) + '</s>' : inr(o.t.total)) + '</b></div>' +
       '<div class="oc-a">' + (nx ? '<button type="button" class="btn sm" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + esc(nx.s) + '">' + ic(nx.icon, 16) + ' ' + esc(nx.label) + '</button>' : '') +
       (o.invoiceNo ? '<button type="button" class="btn ghost sm" data-act="iv-view" data-no="' + esc(o.invoiceNo) + '">' + ic('printer', 16) + ' ' + esc(o.invoiceNo) + '</button>'
         : o.status !== 'Cancelled' ? '<button type="button" class="btn ghost sm" data-act="ord-bill" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Convert to GST bill</button>' : '') +
@@ -764,6 +843,8 @@
     $('#aview').innerHTML = '<div class="ftabs scroll">' + ['all'].concat(STEPS, 'Cancelled').map(s => '<button type="button" class="ftab ' + (F.ord === s ? 'on' : '') + '" data-act="ord-filter" data-v="' + s + '">' + (s === 'all' ? 'All orders' : s) + ' <i>' + counts[s] + '</i></button>').join('') + '</div>' +
       locBar(all) +
       '<p class="hint">' + ic('zap', 16) + ' New storefront orders show up here straight away, even from another browser tab. Stock is held back when the order is placed and returned if you cancel it.</p>' +
+      (function () { const ow = nbOwed(); return ow.length ? '<p class="hint warn">' + ic('wallet', 16) + ' <b>' + inr(ow.reduce((a, o) => a + o.nearby.paid, 0)) + ' owed to delivery boys</b> for items they bought at nearby stores (' + ow.map(o => esc(o.nearby.boy.name) + ': ' + inr(o.nearby.paid) + ' for ' + esc(o.no)).join(', ') + '). Repay them and click <b>Mark repaid</b> on the order.</p>' : ''; })() +
+      '<datalist id="pk-boys">' + knownBoys().map(b => '<option value="' + esc(b.name) + '" label="' + esc(b.phone || '') + '">').join('') + '</datalist>' +
       (list.length ? '<div class="ocards">' + list.map(orderCard).join('') + '</div>' : '<div class="empty">' + ic('truck', 36) + '<h3>No ' + (F.ord === 'all' ? '' : F.ord.toLowerCase() + ' ') + 'orders' + (F.loc.st ? ' for ' + esc(F.loc.area || F.loc.city || F.loc.st) : '') + '</h3><p>' + (F.loc.st ? 'Try another area, city or state, or clear the location filter.' : 'Orders placed on the storefront will appear here.') + '</p>' +
         (F.loc.st ? '<button type="button" class="btn ghost" data-act="ord-loc-clear">Clear location</button>' : '<a class="btn ghost" href="index.html">Open storefront</a>') + '</div>');
     if (!tkTimer && document.querySelector('[data-atk]')) tkTimer = setInterval(tkTick, 1000);
@@ -839,9 +920,9 @@
     });
     q('#eo-area').addEventListener('change', () => { const o2 = q('#eo-area').value === '__other'; q('#eo-aow').hidden = !o2; if (o2) q('#eo-ao').focus(); });
     q('#eo-save').addEventListener('click', () => {
-      const name = q('#eo-name').value.trim(), phone = q('#eo-phone').value.replace(/\D/g, ''), pin = q('#eo-pin').value, st = q('#eo-st').value;
+      const name = AD.personName(q('#eo-name').value), phone = q('#eo-phone').value.replace(/\D/g, ''), pin = q('#eo-pin').value, st = q('#eo-st').value;
       const ci = city(), ar = area(), street = q('#eo-street').value.trim(), pv = preview(), errs = [];
-      if (name.length < 2) errs.push('the customer’s name');
+      if (!name) errs.push('the customer’s name (' + AD.NAME_HELP + ')');
       if (!/^[6-9]\d{9}$/.test(phone)) errs.push('a 10-digit mobile number');
       if (!pv) errs.push('a valid 6-digit pincode');
       else if (st !== pv.z.state) errs.push('the right state (pincode ' + pin + ' is in ' + pv.z.state + ')');
@@ -859,16 +940,22 @@
       vOrders();
     });
   }
-  /* late city order = free order (the promise is in js/track.js). Saves it on the order once:
-     not billed yet → the order's bill becomes ₹0 (the rider collects nothing);
-     already billed → the GST bill stays as issued and a refund of its total is due, until marked refunded. */
+  /* late city order = free order, up to the limit stamped on it (the promise is in js/track.js). Saves it on the order once:
+     not billed yet → the order's bill drops by the waived amount (₹0 when it is within the limit), so the rider collects only the rest;
+     already billed → the GST bill stays as issued and the waived amount is refunded, until marked refunded. */
   function applyLate(o) {
     if (!o || o.lateFree || !TK.lateFree(o)) return false;
-    const now = Date.now(), patch = { lateFree: { was: o.t.total, at: now } };
-    if (o.invoiceNo) { const inv = AD.db.getInvoice(o.invoiceNo); patch.refund = { amount: inv ? inv.t.total : o.t.total, status: 'Due', at: now }; }
-    else {
+    const now = Date.now(), cap = TK.lateCap(o) || Infinity, patch = { lateFree: { was: o.t.total, at: now } };
+    if (o.invoiceNo) {
+      const inv = AD.db.getInvoice(o.invoiceNo), off = Math.min(cap, inv ? inv.t.total : o.t.total);
+      patch.lateFree.off = off;
+      patch.refund = { amount: off, status: 'Due', at: now };
+    } else {
       patch.t = TK.freeBill(o);
-      if (paidAmount(o)) patch.refund = { amount: paidAmount(o), status: 'Due', at: now };   /* already paid online: give it back */
+      const off = Math.max(0, r2(o.t.total - patch.t.total));
+      patch.lateFree.off = off;
+      /* already paid online: give back the waived part */
+      if (paidAmount(o)) patch.refund = { amount: Math.min(paidAmount(o), off), status: 'Due', at: now };
     }
     AD.db.updateOrder(o.no, patch);
     return true;
@@ -959,7 +1046,8 @@
       '<b>Rest of ' + esc(s.state) + '</b>' + fld('stateEta', '<span class="sr">State </span>Time') + fld('stateFee', '<span class="sr">State </span>Charge', 'number', ' min="0" step="1"') + fld('stateFreeAbove', '<span class="sr">State </span>Free above', 'number', ' min="0" step="1"') +
       '<b>Rest of India</b>' + fld('indiaEta', '<span class="sr">India </span>Time') + fld('indiaFee', '<span class="sr">India </span>Charge', 'number', ' min="0" step="1"') + fld('indiaFreeAbove', '<span class="sr">India </span>Free above', 'number', ' min="0" step="1"') + '</div>' +
       fld('lateFreeMins', 'Free order if a ' + esc(s.city) + ' delivery takes longer than (minutes, 0 = off)', 'number', ' min="0" step="1"') +
-      '<p class="mut sm">A late ' + esc(s.city) + ' order costs the customer nothing: the rider collects no money, and a bill already made is refunded. It applies to orders placed while this is on.</p>' +
+      fld('lateFreeMax', 'Most a late order can be free (₹, delivery charge included, 0 = no limit)', 'number', ' min="0" step="1"') +
+      '<p class="mut sm">A late ' + esc(s.city) + ' order is free up to this amount: the rider collects only what is above it, and a bill already made is refunded up to it. Both settings apply to orders placed while they are on.</p>' +
       '<div class="err" id="dlv-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save delivery settings</button></form>' +
       '<form class="panel" data-submit="settings" novalidate><h3>' + ic('trend', 20) + ' Daily market prices</h3>' +
       '<label class="tgl"><input type="checkbox" id="set-marketPrices"' + (s.marketPrices !== false ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
@@ -998,7 +1086,7 @@
   function saveSettings() {
     const s = Object.assign({}, cfg());
     ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
-    ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'lateFreeMins'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
+    ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
     s.autoSend = $('#set-autoSend').checked;
     s.marketPrices = $('#set-marketPrices').checked;
@@ -1059,6 +1147,7 @@
   function knownBoys() {
     const seen = {};
     AD.db.complaints().forEach(c => { const b = c.pickup && c.pickup.boy; if (b && b.name && !seen[b.name.toLowerCase()]) seen[b.name.toLowerCase()] = b; });
+    AD.db.orders().forEach(o => [o.rider, o.nearby && o.nearby.boy].forEach(b => { if (b && b.name && !seen[b.name.toLowerCase()]) seen[b.name.toLowerCase()] = b; }));
     return Object.values(seen).slice(0, 20);
   }
   function pickupPanel(c) {
@@ -1101,10 +1190,10 @@
   function assignPickup(no) {
     const c = AD.db.getComplaint(no); if (!c || !PICKUP_TYPES.includes(c.type)) return;
     const err = document.getElementById('pke-' + no), v = id => (document.getElementById(id + no) || {}).value || '';
-    const name = v('pkb-').trim(), phone = v('pkp-').replace(/\D/g, ''), when = v('pkw-'), note = v('pkn-').trim();
+    const name = AD.personName(v('pkb-')), phone = v('pkp-').replace(/\D/g, ''), when = v('pkw-'), note = v('pkn-').trim();
     const items = pickupLines(c).map((l, i) => Object.assign(l, { qty: Math.floor(+(document.getElementById('pkq-' + no + '-' + i) || {}).value || 0) })).filter(l => l.qty > 0);
     const probs = [];
-    if (name.length < 2) probs.push('the delivery boy’s name');
+    if (!name) probs.push('the delivery boy’s name (' + AD.NAME_HELP + ')');
     if (!/^[6-9]\d{9}$/.test(phone)) probs.push('his 10-digit mobile number');
     if (c.type !== 'Billing problem' && !items.length) probs.push('at least one item to replace');
     if (items.some(l => l.qty > l.max)) probs.push('no more items than the customer bought');
@@ -1178,6 +1267,32 @@
     'cmp-reply': el => { setComplaint(el.dataset.no, null); },
     'pk-assign': el => { assignPickup(el.dataset.no); },
     'pk-step': el => { pickupStep(el.dataset.no, el.dataset.s); },
+    'rd-save': el => saveRider(el.dataset.no),
+    'rd-boy': el => {
+      const b = knownBoys().find(x => x.name.toLowerCase() === el.value.trim().toLowerCase()), ph = document.getElementById('rdm-' + el.dataset.no);
+      if (b && ph && !ph.value) ph.value = b.phone || '';
+    },
+    'nb-save': el => saveNearby(el.dataset.no),
+    'nb-boy': el => {
+      const b = knownBoys().find(x => x.name.toLowerCase() === el.value.trim().toLowerCase()), ph = document.getElementById('nbm-' + el.dataset.no);
+      if (b && ph && !ph.value) ph.value = b.phone || '';
+    },
+    'nb-repaid': async el => {
+      const o = AD.db.getOrder(el.dataset.no), nb = o && o.nearby; if (!nb || nb.status !== 'Owed') return;
+      if (!(await AD.ui.confirm('Did you give ' + inr(nb.paid) + ' back to ' + nb.boy.name + ' for ' + o.no + '?', { title: 'Repay delivery boy', ok: 'Yes, repaid' }))) return;
+      AD.db.updateOrder(o.no, { nearby: Object.assign({}, nb, { status: 'Repaid', repaidAt: Date.now() }) });
+      AD.ui.toast('Repaid ' + inr(nb.paid) + ' to ' + nb.boy.name);
+      vOrders();
+    },
+    'nb-undo': async el => {
+      const o = AD.db.getOrder(el.dataset.no), nb = o && o.nearby; if (!nb || nb.status !== 'Owed') return;
+      const short = AD.db.stockShortfall(nb.items);
+      if (short.length) { AD.ui.toast('Not enough stock to take those items from your shelf again: ' + short.map(s => s.name).join(', ') + '.', 'err'); return; }
+      if (!(await AD.ui.confirm('Remove the nearby purchase from ' + o.no + '? The items are taken from your own stock again.', { ok: 'Remove' }))) return;
+      AD.db.adjustStock(nb.items, -1);
+      AD.db.updateOrder(o.no, { nearby: null });
+      vOrders();
+    },
     'pk-boy': el => {
       const b = knownBoys().find(x => x.name.toLowerCase() === el.value.trim().toLowerCase()), ph = document.getElementById('pkp-' + el.dataset.no);
       if (b && ph && !ph.value) ph.value = b.phone || '';
@@ -1346,9 +1461,13 @@
     'ord-status': el => {
       const o = AD.db.getOrder(el.dataset.no); if (!o) return;
       const s = el.dataset.s, history = (o.history || []).concat({ s, at: Date.now() });
+      if (s === 'Out for delivery' && isCity(o) && !o.rider) {
+        const d = document.getElementById('rd-' + o.no); if (d) { d.open = true; const e = document.getElementById('rde-' + o.no); if (e) e.textContent = 'Assign the delivery boy first, so the customer knows who is coming.'; const f = document.getElementById('rdn-' + o.no); if (f) f.focus(); }
+        AD.ui.toast('Assign a delivery boy to ' + o.no + ' before it goes out for delivery', 'warn'); return;
+      }
       /* Shipped / Out for delivery are tracking steps: the status stays "Packed" */
       AD.db.updateOrder(o.no, s === 'Shipped' || s === 'Out for delivery' ? { history } : { status: s, history });
-      if (s === 'Delivered' && applyLate(AD.db.getOrder(o.no))) AD.ui.toast(o.no + ' took longer than ' + ((o.promise || {}).freeAfterMins || TK.lateMins()) + ' minutes, so it is free: don’t collect any money' + (o.invoiceNo ? ', refund ' + inr(AD.db.getOrder(o.no).refund.amount) : '') + '.', 'warn');
+      if (s === 'Delivered' && applyLate(AD.db.getOrder(o.no))) { const lo = AD.db.getOrder(o.no); AD.ui.toast(o.no + ' took longer than ' + ((o.promise || {}).freeAfterMins || TK.lateMins()) + ' minutes, so ' + (TK.allFree(lo) ? 'it is free' : inr(TK.waived(lo)) + ' is waived') + ': ' + (lo.refund ? 'refund ' + inr(lo.refund.amount) : TK.allFree(lo) ? 'don’t collect any money' : 'collect only ' + inr(lo.t.total)) + '.', 'warn'); }
       AD.ui.toast(o.no + (s === 'Out for delivery' ? ' is out for delivery' : ' marked ' + s.toLowerCase()));
       render(tab);
     },

@@ -11,12 +11,13 @@
     { id: 'dals', name: 'Dals & Pulses', short: 'Dals', icon: 'bean', color: '#a16207', tint: '#fef9c3' },
     { id: 'oils', name: 'Cooking Oils & Ghee', short: 'Oils & Ghee', icon: 'droplet', color: '#c2410c', tint: '#ffedd5' },
     { id: 'dairy', name: 'Dairy & Bakery', short: 'Dairy & Bread', icon: 'milk', color: '#1d4ed8', tint: '#dbeafe' },
-    { id: 'spices', name: 'Spices, Sugar & Beverages', short: 'Spices & Tea', icon: 'coffee', color: '#9a3412', tint: '#fde8d7' },
+    { id: 'spices', name: 'Spices, Sugar, Tea & Coffee', short: 'Spices & Tea', icon: 'coffee', color: '#9a3412', tint: '#fde8d7' },
+    { id: 'drinks', name: 'Drinks & Beverages', short: 'Drinks', icon: 'cupSoda', color: '#0e7490', tint: '#cffafe' },
     { id: 'snacks', name: 'Snacks & Household Essentials', short: 'Snacks & Home', icon: 'cookie', color: '#6d28d9', tint: '#ede9fe' }
   ];
   AD.catById = id => AD.CATEGORIES.find(c => c.id === id);
   AD.UNITS = ['kg', 'L', 'dozen', 'pack', 'jar', 'pc', 'bunch'];
-  AD.GST_SLABS = [0, 5, 12, 18];
+  AD.GST_SLABS = [0, 5, 12, 18, 40];   // 40%: soft drinks and other sweetened or caffeinated drinks (GST from 22 Sep 2025)
 
   /* Bundled photos in img/<SKU>.jpg: the shop's own photos, or freely licensed from Wikimedia Commons (authors and licences in img/CREDITS.md).
      Products not listed here show a generated drawing (js/art.js). The admin can upload a photo for any product. */
@@ -43,7 +44,9 @@
     'SNK001', 'SNK002', 'SNK003', 'SNK004', 'SNK005',
     'SNK006', 'SNK007', 'SNK008', 'SNK009', 'SNK010', 'SNK011', 'SNK012', 'SNK013', 'SNK014', 'SNK015', 'SNK016',
     'SNK017', 'SNK018', 'SNK019', 'SNK020', 'SNK021', 'SNK022', 'SNK023', 'SNK024', 'SNK025', 'SNK026', 'SNK027', 'SNK028',
-    'SNK029', 'SNK030', 'SNK031', 'SNK032', 'SNK033', 'SNK034'];
+    'SNK029', 'SNK030', 'SNK031', 'SNK032', 'SNK033', 'SNK034',
+    'DRK001', 'DRK002', 'DRK003', 'DRK004', 'DRK005', 'DRK006', 'DRK007', 'DRK008', 'DRK009', 'DRK010', 'DRK011', 'DRK012', 'DRK013', 'DRK014',
+    'DRK015', 'DRK016', 'DRK017', 'DRK018', 'DRK019', 'DRK020', 'DRK021', 'DRK022', 'DRK023', 'DRK024', 'DRK025', 'DRK026', 'DRK027'];
   const HERO_PHOTO = 'img/hero.jpg';
   const V = {
     kg: [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }],
@@ -222,7 +225,7 @@
     ['SPC004', 'Loose Assam Tea', 'chai patti tea', 'spices', 'pack', 140, 175, 5, 35, [{ l: '250 g', m: 0.5 }, { l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 1],
     ['SPC005', 'Turmeric Powder', 'haldi halad turmeric', 'spices', 'pack', 65, 80, 5, 45, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
     ['SPC006', 'Cumin Seeds (Jeera)', 'jeera jira cumin', 'spices', 'pack', 55, 70, 5, 4, [{ l: '100 g', m: 1 }, { l: '250 g', m: 2.5, d: 4 }], '1596040033229-a9821ebd058d', 0],
-    ['SPC007', 'Packaged Drinking Water', 'paani pani jal bottle mineral water bisleri', 'spices', 'pc', 20, 20, 18, 100, [{ l: '500 ml', m: 0.5 }, { l: '1 L bottle', m: 1 }, { l: 'Pack of 12 (1 L)', m: 12, d: 10 }], '', 0],
+    ['SPC007', 'Packaged Drinking Water', 'paani pani jal bottle mineral water bisleri', 'drinks', 'pc', 20, 20, 5, 100, [{ l: '500 ml', m: 0.5 }, { l: '1 L bottle', m: 1 }, { l: 'Pack of 12 (1 L)', m: 12, d: 10 }], '', 0],
     /* added 19 Dec 2026 at typical Pune shop prices; pepper, mustard, cinnamon, methi and tamarind follow the daily mandi update */
     ['SPC008', 'Red Chilli Powder (Lal Mirchi)', 'lal mirchi mirchi powder tikhat chilli', 'spices', 'pack', 70, 85, 5, 45, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
     ['SPC009', 'Coriander Powder (Dhania)', 'dhania dhane powder coriander', 'spices', 'pack', 55, 65, 5, 45, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
@@ -287,7 +290,39 @@
     /* added 19 Dec 2026 at typical Pune shop prices */
     ['SNK032', 'Strawberry Jam', 'jam strawberry jam fruit jam', 'snacks', 'jar', 160, 190, 5, 25, [{ l: '200 g', m: 0.4 }, { l: '500 g', m: 1 }], '', 0],
     ['SNK033', 'Peanut Butter', 'peanut butter shengdana butter', 'snacks', 'jar', 220, 260, 5, 20, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
-    ['SNK034', 'Soan Papdi', 'soan papdi son papdi patisa sweets mithai', 'snacks', 'pack', 80, 95, 5, 30, [{ l: '250 g', m: 1 }, { l: '500 g', m: 2, d: 3 }], '', 0]
+    ['SNK034', 'Soan Papdi', 'soan papdi son papdi patisa sweets mithai', 'snacks', 'pack', 80, 95, 5, 30, [{ l: '250 g', m: 1 }, { l: '500 g', m: 2, d: 3 }], '', 0],
+    /* Drinks & Beverages, added 19 Dec 2026 at typical Pune shop prices. GST from 22 Sep 2025: fruit-juice, milk and
+       plant-milk drinks 5%; soft drinks and other sweetened, flavoured or caffeinated drinks 40%; plain soda water 5% */
+    // Indian drinks
+    ['DRK001', 'Jaljeera (Ready to Drink)', 'jaljeera jal jeera jaljira zeera pani cumin drink', 'drinks', 'pack', 25, 30, 40, 40, [{ l: '250 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRK002', 'Aam Panna', 'aam panna kairi panha panhe raw mango drink', 'drinks', 'pack', 30, 35, 5, 40, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRK003', 'Kokum Sharbat (Syrup)', 'kokum kokam sharbat amrut sol syrup', 'drinks', 'pack', 160, 200, 5, 25, [{ l: '750 ml', m: 1 }, { l: '2 × 750 ml', m: 2, d: 5 }], '', 1],
+    ['DRK004', 'Rose Milk', 'rose milk gulab doodh flavoured milk', 'drinks', 'pack', 30, 35, 5, 30, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRK005', 'Thandai', 'thandai thandaai holi badam kesar drink', 'drinks', 'pack', 40, 45, 5, 30, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRK006', 'Fresh Sugarcane Juice', 'ganne ka ras oos ras usacha ras sugarcane juice', 'drinks', 'pack', 50, 60, 5, 20, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 5 }], '', 0],
+    ['DRK007', 'Sol Kadhi', 'sol kadhi solkadhi kokum coconut milk drink', 'drinks', 'pack', 60, 70, 5, 20, [{ l: '500 ml', m: 1 }], '', 0],
+    ['DRK008', 'Goli Soda (Lemon)', 'goli soda banta kanche wali soda masala soda lemon soda', 'drinks', 'pc', 20, 20, 40, 48, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRK009', 'Nimbu Pani (Lemonade)', 'nimbu pani limbu sarbat shikanji lemonade lemon juice', 'drinks', 'pack', 25, 30, 5, 40, [{ l: '250 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRK010', 'Jigarthanda', 'jigarthanda jigar thanda madurai milk drink', 'drinks', 'pack', 50, 60, 5, 20, [{ l: '200 ml', m: 1 }], '', 0],
+    ['DRK011', 'Soda Water', 'soda water club soda sparkling carbonated water', 'drinks', 'pc', 20, 20, 5, 60, [{ l: '750 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    // fruit juices
+    ['DRK012', 'Mango Drink', 'mango drink aam ras mango juice', 'drinks', 'L', 95, 110, 5, 40, [{ l: '200 ml', m: 0.2 }, { l: '1 L', m: 1 }, { l: '2 L', m: 2, d: 8 }], '', 1],
+    ['DRK013', 'Orange Juice', 'orange juice santra mosambi juice', 'drinks', 'L', 120, 130, 5, 30, [{ l: '200 ml', m: 0.2 }, { l: '1 L', m: 1 }], '', 0],
+    ['DRK014', 'Apple Juice', 'apple juice seb ka juice', 'drinks', 'L', 125, 140, 5, 30, [{ l: '200 ml', m: 0.2 }, { l: '1 L', m: 1 }], '', 0],
+    ['DRK015', 'Mixed Fruit Juice', 'mixed fruit juice fruit punch', 'drinks', 'L', 110, 120, 5, 30, [{ l: '200 ml', m: 0.2 }, { l: '1 L', m: 1 }], '', 0],
+    ['DRK016', 'Pomegranate Juice', 'pomegranate juice anar dalimb juice', 'drinks', 'L', 150, 170, 5, 25, [{ l: '200 ml', m: 0.2 }, { l: '1 L', m: 1 }], '', 0],
+    ['DRK017', 'Pineapple Juice', 'pineapple juice ananas juice', 'drinks', 'L', 115, 130, 5, 25, [{ l: '200 ml', m: 0.2 }, { l: '1 L', m: 1 }], '', 0],
+    // international drinks
+    ['DRK018', 'Cola Soft Drink', 'cola cold drink soft drink thanda', 'drinks', 'pc', 40, 40, 40, 60, [{ l: '750 ml', m: 1 }, { l: '2.25 L', m: 2.5 }], '', 1],
+    ['DRK019', 'Tonic Water', 'tonic water quinine mixer', 'drinks', 'pc', 55, 60, 40, 24, [{ l: '300 ml', m: 1 }, { l: 'Pack of 4', m: 4, d: 5 }], '', 0],
+    ['DRK020', 'Ginger Ale', 'ginger ale adrak soda mixer', 'drinks', 'pc', 55, 60, 40, 24, [{ l: '300 ml', m: 1 }, { l: 'Pack of 4', m: 4, d: 5 }], '', 0],
+    ['DRK021', 'Lemon Iced Tea', 'iced tea ice tea lemon tea cold tea', 'drinks', 'pack', 45, 50, 40, 30, [{ l: '350 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRK022', 'Cold Coffee', 'cold coffee iced coffee cold brew frappe', 'drinks', 'pack', 45, 50, 5, 30, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    ['DRK023', 'Almond Milk', 'almond milk badam milk vegan plant milk dairy free', 'drinks', 'L', 260, 299, 5, 20, [{ l: '200 ml', m: 0.2 }, { l: '1 L', m: 1 }], '', 0],
+    ['DRK024', 'Oat Milk', 'oat milk oats milk vegan plant milk dairy free', 'drinks', 'L', 250, 290, 5, 20, [{ l: '200 ml', m: 0.2 }, { l: '1 L', m: 1 }], '', 0],
+    ['DRK025', 'Matcha Green Tea Powder', 'matcha green tea powder japanese tea', 'drinks', 'pack', 450, 550, 5, 15, [{ l: '30 g', m: 1 }, { l: '100 g', m: 3, d: 8 }], '', 0],
+    ['DRK026', 'Hot Chocolate Mix', 'hot chocolate cocoa drink mix drinking chocolate', 'drinks', 'pack', 240, 275, 5, 20, [{ l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 6 }], '', 0],
+    ['DRK027', 'Chocolate Milk', 'chocolate milk choco milk flavoured milk shake', 'drinks', 'pack', 35, 40, 5, 40, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0]
   ];
 
   AD.SEED_PRODUCTS = RAW.map((r, i) => ({
@@ -295,7 +330,7 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 18;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
+  AD.CATALOG_VERSION = 19;   // 19: Drinks & Beverages section (water moves there) · 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
@@ -310,6 +345,7 @@
     'GRN021', 'GRN022', 'GRN023', 'GRN024', 'GRN025', 'DAL015', 'DAL016', 'DAL017', 'OIL013', 'OIL014', 'DRY018', 'DRY019', 'DRY020',
     'SPC024', 'SPC025', 'SPC026', 'SPC027', 'SPC028', 'SPC029', 'SPC030', 'SPC031', 'SNK032', 'SNK033', 'SNK034'].forEach(s => { AD.SEED_ADDED[s] = 17; });   // 17: 39 more across every category
   ['DRY021', 'DRY022', 'SPC032'].forEach(s => { AD.SEED_ADDED[s] = 18; });   // 18: condensed milk, ice cream & hing
+  for (let i = 1; i <= 27; i++) AD.SEED_ADDED['DRK' + String(i).padStart(3, '0')] = 19;   // 19: DRK001–DRK027
 
   AD.HERO_IMG = HERO_PHOTO;
 
@@ -338,6 +374,7 @@
     marketPrices: true,       // follow the daily mandi rates for loose items (js/mandi.js)
     upiName: '',              // name shown in the customer's UPI app (defaults to the shop name)
     lateFreeMins: 30,         // a city order that takes longer than this is free (nothing collected, refund if billed); 0 = off
+    lateFreeMax: 600,         // ...free up to this many rupees (delivery charge included); the customer pays the rest. 0 = no limit
     lowStock: 10,
     printFmt: 'thermal',
     footerNote: 'Thank you for shopping with us! Please check your items before leaving the counter.'

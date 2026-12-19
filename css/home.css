@@ -580,3 +580,6 @@ button.ro:hover{background:var(--g50)}
 .upi-wait{background:#fffbeb;border-color:#fde68a;color:#92400e}
 .upi-ok small,.upi-wait small{display:block;color:inherit;opacity:.85}
 @media (pointer:coarse){.upi-or{display:none}}
+.tk-rider{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
+.tk-rider small{display:block;margin-top:2px}
+.tk-rider a{font-weight:700;color:inherit;text-decoration:underline}

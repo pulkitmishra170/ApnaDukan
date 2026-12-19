@@ -25,13 +25,28 @@ Every online order shows a live tracker in **Admin → Online orders**. It has t
 - **Customer view:** the customer's tracker in the shop uses the same data (`js/track.js`), so it shows exactly what the shop confirmed. Steps the shop hasn't confirmed yet are estimated from the order time and the delivery zone.
 
 ### Late city orders are free
-If an order in the shop's own city (Pune by default) takes longer than **30 minutes**, the whole order is free.
-- **Not billed yet:** the order's bill becomes ₹0 and the order card says *Don't collect any money*.
-- **Already turned into a GST bill:** the bill stays as issued, and the card shows *Refund ₹X* with a **Mark refunded** button.
-- **What the customer sees:** "Not with you in 30 minutes? The whole order is free." in the cart and at checkout. Their tracking page shows *This order is free*, and the refund once it is made.
+If an order in the shop's own city (Pune by default) takes longer than **30 minutes**, it is free **up to ₹600**, delivery charge included. A ₹450 order costs the customer nothing; on a ₹900 order they pay ₹300.
+- **Not billed yet:** the order's bill drops by the waived amount. The order card says *Don't collect any money*, or *Collect only ₹X* when the order is over the limit.
+- **Already turned into a GST bill:** the bill stays as issued, and the card shows *Refund ₹X* (up to ₹600) with a **Mark refunded** button.
+- **What the customer sees:** "Not with you in 30 minutes? Your order is free, up to ₹600." in the cart and at checkout. Their tracking page shows *This order is free* or *₹600 off this order*, what to pay the rider, and the refund once it is made.
+- **The limit:** Admin → Shop settings → *Most a late order can be free* (0 = no limit). Like the 30 minutes, it is saved on each order when it is placed, so changing it never touches older orders.
 - **When it counts:** the time runs until staff click **Mark delivered**, so click it as soon as the order is handed over.
 - **Which orders:** the promise is saved on each order when it is placed, so only orders placed while it is switched on are covered.
 - **Change or switch it off:** Admin → Shop settings → *Free order if a city delivery takes longer than* (0 = off).
+
+### Delivery boys
+- **Assign one to every city order:** on the order card, open *Assign a delivery boy* and enter his name and mobile. Names he has used before are suggested, along with his number. A city order can't be marked **Out for delivery** until a delivery boy is assigned. **Change delivery boy** swaps him while the order is on its way.
+- **The customer sees him live:** their tracking page shows *Your delivery boy: Raju* with a button to call him, and *Delivered by Raju* afterwards. In live mode a shopper's phone checks for changes every 15 seconds while an order is on its way.
+
+### Names are checked
+Customer names (checkout, sign-up, profile, POS bills, address edits) and delivery boy names must be real names: letters in any script (Hindi and Marathi work too), spaces, `.`, `'` and `-`, 2–60 characters, with no digits or symbols. In live mode the database refuses orders whose name has digits or symbols, even when the request doesn't come from the shop's own pages. Mobile numbers must be valid 10-digit Indian numbers, and a delivery boy's number can't be the customer's own.
+
+### Delivery boy buys at a nearby store
+To deliver a city order on time, the delivery boy can buy some of its items at a shop near the customer with his own money. The shop then repays him.
+- **Record it:** on the order card in Online orders, open *Delivery boy buys items at a nearby store*. Tick the items he bought, enter what he paid for each, and give his name and mobile. Then click **Record purchase**.
+- **Stock:** those items never left your shelf, so their stock goes back when the purchase is recorded.
+- **The customer** still pays your price, and sees nothing different.
+- **Repaying him:** the card shows *Repay ₹X to <name>*, plus how much the shop lost or gained compared with your price. The Online orders page also shows the total still owed to delivery boys. When you give him the money, click **Mark repaid**. Until then, **Undo** removes the purchase and takes the items from your stock again.
 
 ### Cancelling an order
 On the tracking page, customers can **Cancel this order** until it leaves the shop. It's free if they haven't paid; if they paid online, the order card shows **Refund ₹X**. Once it is shipped, out for delivery, delivered or billed, they are asked to call the shop. The stock goes back. Both the customer and the back office see who cancelled it and when.
@@ -105,14 +120,14 @@ The app works fully offline. Only the Google font loads from the internet, and t
 - Change all of this under Admin → Shop Settings → Delivery across India. Untick the fresh-items box to ship everything everywhere.
 
 ## Product pictures
-- **205 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 20 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
+- **232 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 20 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
 - **Every other product shows a generated drawing** (`js/art.js`): a bowl of dal, a ghee jar, paneer cubes, a milk bottle and so on. A product you add yourself shows its category icon.
 - **To use your own photo:** go to Admin → Inventory and click the product's picture (or Edit → Upload photo). Photos are resized to 480 px and go live on the storefront straight away. Edit → "Remove photo" switches back to the drawing.
 
 ## What's inside
 | File | Purpose |
 |---|---|
-| `js/data.js` | 206 seeded products (Dec 2026 ₹ rates), categories, default shop settings, demo bills/orders |
+| `js/data.js` | 233 seeded products (Dec 2026 ₹ rates), categories, default shop settings, demo bills/orders |
 | `js/db.js` | **The only file that touches storage.** All reads and writes go through `AD.db.*`. Swap its bodies for Supabase/Firebase calls to add a backend. |
 | `js/utils.js` | Pricing, GST maths (`computeBill`), amount-in-words, toasts, modals, CSV |
 | `js/store.js` | Storefront: search + autocomplete, filters, product cards, cart drawer, checkout |
@@ -129,7 +144,7 @@ The app works fully offline. Only the Google font loads from the internet, and t
 - Invoice numbers run per year: `INV-2026-0001`, and online orders use `ORD-2026-0001`.
 
 ## Before going live
-- Check each product's GST slab with your CA. The seeded slabs reflect the rates after the September 2025 GST rationalisation, and 12% is still selectable.
+- Check each product's GST slab with your CA. The seeded slabs reflect the rates after the September 2025 GST rationalisation: fruit-juice, milk and plant-milk drinks 5%, soft drinks and other sweetened or caffeinated drinks 40%, packaged water and plain soda 5%. 12% is still selectable.
 - Delivery charges are added to the bill without GST.
 - Replace the sample GSTIN, address and phone in **Shop settings**. Then use **Clear demo bills & orders**.
 - Without Supabase, both logins are checked in the browser. They stop casual visitors, but anyone with the files can still read the data. For a public website, use live mode (Supabase), where the database enforces the admin login.

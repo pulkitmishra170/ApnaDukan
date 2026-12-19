@@ -67,6 +67,8 @@
         AD.SEED_PRODUCTS.forEach(s => {
           if ((AD.SEED_ADDED || {})[s.sku] > cv && !list.some(p => p.id === s.id || p.sku === s.sku)) list.push(clone(s));
         });
+        /* 19: drinking water moves to the new Drinks section; its GST becomes 5% (from 22 Sep 2025) unless the shop changed it */
+        if (cv < 19) list.forEach(p => { if (p.sku === 'SPC007' && p.cat === 'spices') { p.cat = 'drinks'; if (+p.gst === 18) p.gst = 5; } });
         set('products', list);
         set('catalogVersion', AD.CATALOG_VERSION);
       }

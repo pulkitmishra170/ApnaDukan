@@ -47,8 +47,8 @@
   }
 
   async function register(f) {
-    const name = String(f.name || '').trim().replace(/\s+/g, ' '), mobile = mobileOf(f.mobile), email = norm(f.email);
-    if (name.length < 2) throw new Error('Enter your full name.');
+    const name = AD.personName(f.name), mobile = mobileOf(f.mobile), email = norm(f.email);
+    if (!name) throw new Error('Enter your full name (letters only, no numbers or symbols).');
     if (!MOBILE.test(mobile)) throw new Error('Enter a valid 10-digit mobile number.');
     if (email && !EMAIL.test(email)) throw new Error('Enter a valid email address, or leave it empty.');
     const pe = checkPassword(f.password); if (pe) throw new Error(pe);
@@ -75,7 +75,7 @@
   function update(patch) {
     const me = current(); if (!me) return null;
     const l = list(), c = l.find(x => x.mobile === me.mobile);
-    if (patch.name != null) { const n = String(patch.name).trim().replace(/\s+/g, ' '); if (n.length < 2) throw new Error('Enter your full name.'); c.name = n; }
+    if (patch.name != null) { const n = AD.personName(patch.name); if (!n) throw new Error('Enter your full name (letters only, no numbers or symbols).'); c.name = n; }
     if (patch.email != null) {
       const e = norm(patch.email);
       if (e && !EMAIL.test(e)) throw new Error('Enter a valid email address, or leave it empty.');

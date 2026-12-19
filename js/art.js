@@ -65,6 +65,16 @@
     SPC020: { t: 'jar', c: '#5a3420', lid: '#7c2d12', label: 'COFFEE' }, SPC021: { t: 'bowl', c: '#6f7a3a', g: '#808b48', gs: '#4a5424', rx: 4, ry: 1.2, n: 90 },
     SPC022: { t: 'bowl', c: '#5a1e2a', g: '#6a2836', gs: '#3a0e18', rx: 4, ry: 3, n: 60 }, SPC023: { t: 'jar', c: '#e8a326', lid: '#92400e', label: 'HONEY' },
     SPC032: { t: 'bowl', c: '#e6cf86', powder: 1 },
+    /* Drinks & Beverages (shown only if a photo is missing) */
+    DRK001: { t: 'bottle', c: '#8a6d2e', cap: '#15803d' }, DRK002: { t: 'bottle', c: '#c9d86a', cap: '#15803d' }, DRK003: { t: 'bottle', c: '#7a1f3d', cap: '#4c0519' },
+    DRK004: { t: 'bottle', c: '#f9a8d4', cap: '#be185d' }, DRK005: { t: 'bottle', c: '#f5e6c4', cap: '#b45309' }, DRK006: { t: 'bottle', c: '#c5d68a', cap: '#3f6212' },
+    DRK007: { t: 'bottle', c: '#e9a3c0', cap: '#831843' }, DRK008: { t: 'bottle', c: '#d9f99d', cap: '#1d4ed8' }, DRK009: { t: 'bottle', c: '#fef08a', cap: '#65a30d' },
+    DRK010: { t: 'bottle', c: '#d6b38a', cap: '#7c2d12' }, DRK011: { t: 'bottle', c: '#e0f2fe', cap: '#0369a1' }, DRK012: { t: 'bottle', c: '#fbbf24', cap: '#15803d' },
+    DRK013: { t: 'bottle', c: '#fb923c', cap: '#c2410c' }, DRK014: { t: 'bottle', c: '#fcd34d', cap: '#b91c1c' }, DRK015: { t: 'bottle', c: '#f97316', cap: '#7c2d12' },
+    DRK016: { t: 'bottle', c: '#9f1239', cap: '#4c0519' }, DRK017: { t: 'bottle', c: '#fde047', cap: '#65a30d' }, DRK018: { t: 'bottle', c: '#3b1d10', cap: '#dc2626' },
+    DRK019: { t: 'bottle', c: '#ecfccb', cap: '#facc15' }, DRK020: { t: 'bottle', c: '#e7c873', cap: '#166534' }, DRK021: { t: 'bottle', c: '#b45309', cap: '#facc15' },
+    DRK022: { t: 'bottle', c: '#c8a27a', cap: '#3f2a1d' }, DRK023: { t: 'milk' }, DRK024: { t: 'milk' },
+    DRK025: { t: 'jar', c: '#65a30d', lid: '#14532d', label: 'MATCHA' }, DRK026: { t: 'jar', c: '#5b3a29', lid: '#7c2d12', label: 'COCOA' }, DRK027: { t: 'bottle', c: '#7c4a2d', cap: '#facc15' },
     SNK001: { t: 'biscuits' }, SNK002: { t: 'pouch', c: '#ea580c', label: 'NOODLES' }, SNK003: { t: 'box', c: '#2563eb', label: 'DETERGENT' },
     SNK004: { t: 'gel', c: '#16a34a' }, SNK005: { t: 'soap' }
   };

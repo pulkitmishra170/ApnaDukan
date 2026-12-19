@@ -514,9 +514,11 @@
       (o.status === 'Cancelled' ? '<div class="box tk-late tk-cancelled" role="status">' + ic('x', 20) + '<div><b>Order cancelled</b><small>' +
         (o.cancelledBy === 'customer' ? 'You cancelled this order' : 'The shop cancelled this order') + (T.hist(o, 'Cancelled') ? ' on ' + esc(when(T.hist(o, 'Cancelled'))) : '') + (o.cancelReason ? ' (reason: ' + esc(o.cancelReason.charAt(0).toLowerCase() + o.cancelReason.slice(1)) + ')' : '') +
         '. ' + (o.refund ? (o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : 'You paid ' + inr(o.refund.amount) + ' online: the shop will refund it to you.') : 'You haven’t been charged anything.') + '</small></div></div>' : '') +
-      (T.lateFree(o) ? '<div class="box tk-free" role="status">' + ic('tag', 20) + '<div><b>This order is free</b><small>Sorry, we took longer than ' + esc((o.promise || {}).freeAfterMins || T.lateMins()) + ' minutes. ' +
-        (o.refund && o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : o.refund ? 'We will refund ' + inr(o.refund.amount) + ' to you.' : 'You don’t pay anything: please don’t give the rider any money.') + '</small></div></div>'
+      (T.lateFree(o) ? '<div class="box tk-free" role="status">' + ic('tag', 20) + '<div><b>' + (T.allFree(o) ? 'This order is free' : inr(T.waived(o)) + ' off this order') + '</b><small>Sorry, we took longer than ' + esc((o.promise || {}).freeAfterMins || T.lateMins()) + ' minutes' + (T.allFree(o) ? '. ' : ', so the first ' + inr(T.lateCap(o)) + ' is on us. ') +
+        (o.refund && o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : o.refund ? 'We will refund ' + inr(o.refund.amount) + ' to you.' : T.allFree(o) ? 'You don’t pay anything: please don’t give the rider any money.' : 'Please pay the rider only ' + inr(T.payable(o).total) + '.') + '</small></div></div>'
         : p.late ? '<div class="box tk-late" role="status">' + ic('alert', 20) + '<div><b>Running late</b><small>It was expected by ' + esc(when(p.due)) + ' and the shop hasn’t marked it delivered yet. Call the shop on ' + esc(cfg().phone) + ' if you need help.</small></div></div>' : '') +
+      (o.rider && o.status !== 'Cancelled' ? '<div class="box tk-rider" role="status">' + ic('truck', 20) + '<div><b>' + (o.status === 'Delivered' ? 'Delivered by ' : 'Your delivery boy: ') + esc(o.rider.name) + '</b>' +
+        (o.status === 'Delivered' ? '' : '<small>He is bringing your order. <a href="tel:+91' + esc(o.rider.phone) + '">Call ' + esc(o.rider.name.split(' ')[0]) + ' on ' + esc(o.rider.phone) + '</a></small>') + '</div></div>' : '') +
       payBox(o) +
       (o.status === 'Cancelled' ? '' : '<div class="box"><h3>Delivery progress</h3><ol class="tk-steps">' + p.list.map(x =>
         '<li class="k-' + x.state + '"><span class="tk-dot">' + ic(x.state === 'done' ? 'check' : x.icon, 16) + '</span><span><b>' + esc(x.label) + '</b><small>' + esc(stepTxt(x)) + '</small></span></li>').join('') + '</ol>' +
@@ -526,7 +528,10 @@
         return '<div class="tk-it">' + AD.img(pr) + '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + esc(l.qty) + '</small></span><b>' + inr(l.price * l.qty) + '</b></div>';
       }).join('') + '</div>' + (function () {
         const pay = T.payable(o);
-        return pay.total !== o.t.total || o.lateFree ? '<div class="r"><span>Order value</span><span><s>' + inr(T.waived(o)) + '</s></span></div><div class="r grand"><span>You pay</span><span>' + inr(pay.total) + ' <b class="green">FREE</b></span></div>'
+        const was = o.lateFree ? +o.lateFree.was || 0 : +o.t.total || 0;
+        return pay.total !== o.t.total || o.lateFree ? '<div class="r"><span>Order value</span><span><s>' + inr(was) + '</s></span></div>' +
+          (T.allFree(o) ? '' : '<div class="r"><span>Late delivery: free up to ' + inr(T.lateCap(o)) + '</span><span class="green">−' + inr(T.waived(o)) + '</span></div>') +
+          '<div class="r grand"><span>You pay</span><span>' + inr(pay.total) + (pay.total <= 0 ? ' <b class="green">FREE</b>' : '') + '</span></div>'
           : '<div class="r grand"><span>Total</span><span>' + inr(o.t.total) + '</span></div>';
       })() + '</div>' +
       (canCancel(o) ? '<button type="button" class="ac-row tk-cancel" data-act="cust-cancel" data-no="' + esc(o.no) + '"><span class="ac-ri red">' + ic('x', 20) + '</span><span><b>Cancel this order</b><small>' + (AD.upi.paidOnline(o) ? 'You paid ' + inr(o.payment.amount) + ' online: the shop refunds it to you' : 'Free: you haven’t paid anything, so there is nothing to pay or refund') + '</small></span>' + ic('arrowRight', 18) + '</button>'
@@ -535,7 +540,7 @@
       '<div class="box tk-addr">' + ic('pin', 18) + '<div><b>Delivering to ' + esc(o.customer.name) + '</b><small>' + esc(o.customer.address) + '</small><small>' + esc(o.customer.phone) + ' · ' + esc(AD.invoice.modeName(o.payment.mode) + AD.invoice.whenPaid(o)) + '</small></div></div>' +
       '</div><div class="dr-f row2"><button type="button" class="btn ghost" data-act="print-order" data-no="' + esc(o.no) + '">' + ic('printer', 18) + ' Receipt</button>' +
       '<a class="btn" href="tel:' + esc(String(cfg().phone).replace(/[^\d+]/g, '')) + '">' + ic('phone', 18) + ' Call shop</a></div>';
-    S.tkKey = p.key;
+    S.tkKey = trkKey(o, p);
   }
   function renderTrack(d) {
     const o = S.trackNo && AD.db.getOrder(S.trackNo);
@@ -543,6 +548,8 @@
     clearInterval(S.tkTimer);
     S.tkTimer = setInterval(trkTick, 1000);
   }
+  /* the tracking page redraws when this changes: the stage, or who is delivering it */
+  const trkKey = (o, p) => p.key + '|' + (o.rider ? o.rider.name + ' ' + o.rider.phone : '');
   /* every second: move the countdown and the truck; redraw only when the stage changes */
   function trkTick() {
     if (S.drawer !== 'track') { clearInterval(S.tkTimer); return; }
@@ -553,7 +560,7 @@
     }
     const o = AD.db.getOrder(S.trackNo); if (!o) return;
     const p = trackPlan(o);
-    if (p.key !== S.tkKey) { renderDrawer(); return; }
+    if (trkKey(o, p) !== S.tkKey) { renderDrawer(); return; }
     const c = trkCount(o, p), cn = $('#tk-count'), f = $('#tk-fill'), t = $('#tk-truck'), a = $('#tk-ago');
     if (cn) { cn.textContent = c.val; cn.classList.toggle('sm', !!c.sm); }
     if (f) f.style.width = (p.prog * 100).toFixed(1) + '%';
@@ -1003,7 +1010,8 @@
   /* the shop's promise for its own city: late = free (js/track.js) */
   function promiseTxt(z) {
     const n = T.lateMins();
-    return z.zone === 'local' && n ? '<small class="green promise">' + ic('tag', 12) + ' Not with you in ' + n + ' minutes? The whole order is free.</small>' : '';
+    const cap = T.lateMax();
+    return z.zone === 'local' && n ? '<small class="green promise">' + ic('tag', 12) + ' Not with you in ' + n + ' minutes? ' + (cap ? 'Your order is free, up to ' + inr(cap) + '.' : 'The whole order is free.') + '</small>' : '';
   }
   function zoneNote(tt) {
     const z = tt.z;
@@ -1078,16 +1086,16 @@
 
   function placeOrder() {
     if (!AD.acct.me()) { needLogin('checkout', 'Please log in again to place your order.'); return; }
-    const name =$('#co-name').value.trim(), phone = $('#co-phone').value.replace(/\D/g, ''), address = $('#co-addr').value.trim();
+    const name = AD.personName($('#co-name').value), phone = $('#co-phone').value.replace(/\D/g, ''), address = $('#co-addr').value.trim();
     const pin = $('#co-pin').value.replace(/\D/g, '');
     const email = ($('#co-email') ? $('#co-email').value : '').trim().toLowerCase(), emailBad = !!email && !AD.invoice.EMAIL_RE.test(email);
     const pinOk = /^\d{6}$/.test(pin), z = pinOk ? AD.deliveryZone(pin, cfg()) : null;
     const state = $('#co-state').value, city = coCity(), area = coArea();
     const errs = [];
     const flag = (id, bad) => $(id).setAttribute('aria-invalid', bad ? 'true' : 'false');
-    flag('#co-name', name.length < 2); flag('#co-phone', !/^[6-9]\d{9}$/.test(phone)); flag('#co-pin', !z);
+    flag('#co-name', !name); flag('#co-phone', !/^[6-9]\d{9}$/.test(phone)); flag('#co-pin', !z);
     flag('#co-state', !state || (z && state !== z.state)); flag('#co-city', !city); flag('#co-city-o', $('#co-city').value === '__other' && !city); flag('#co-addr', address.length < 8);
-    if (name.length < 2) errs.push('enter your full name');
+    if (!name) errs.push('enter your full name (' + AD.NAME_HELP + ')');
     if (!/^[6-9]\d{9}$/.test(phone)) errs.push('enter a valid 10-digit mobile number');
     if (emailBad) errs.push('check your email address, or leave it empty');
     if ($('#co-email')) flag('#co-email', emailBad);
@@ -1111,7 +1119,7 @@
       customer: { name, phone, email, address: address + ', ' + area + ', ' + city + ', ' + z.state + ', India – ' + pin, pincode: pin, area, city, state: z.state, street: address, account: AD.acct.me().mobile }, lines: tt.plain, t: tt.t,
       payment: S.pay === 'UPI-Online' && AD.upi.on() ? { mode: 'UPI-Online', status: 'Awaiting', amount: tt.t.total } : { mode: S.pay === 'UPI-Online' ? 'UPI' : S.pay },
       delivery: { zone: z.zone, label: z.zone === 'local' ? 'Express · ' + cfg().city : z.label, eta: z.eta, etaLong: z.etaLong },
-      promise: z.zone === 'local' && T.lateMins() ? { freeAfterMins: T.lateMins() } : undefined,   /* late city order = free order (js/track.js) */
+      promise: z.zone === 'local' && T.lateMins() ? Object.assign({ freeAfterMins: T.lateMins() }, T.lateMax() ? { freeUpTo: T.lateMax() } : {}) : undefined,   /* late city order = free, up to the limit (js/track.js) */
       status: 'Pending', history: [{ s: 'Pending', at: Date.now() }], invoiceNo: null
     };
     if (AD.cloud.on) {

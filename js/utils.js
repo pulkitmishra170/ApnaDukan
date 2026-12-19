@@ -234,9 +234,19 @@
     }
   };
 
+  /* a person's name (customer, delivery boy): letters in any script (Hindi, Marathi…), spaces, . ' and -, 2–60 characters,
+     at least 2 letters, no digits or symbols. Returns the tidied name, or '' when it doesn't look like a name. */
+  function personName(s) {
+    const n = String(s == null ? '' : s).normalize('NFC').trim().replace(/\s+/g, ' ');
+    if (n.length < 2 || n.length > 60) return '';
+    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(n)) return '';
+    return (n.match(/\p{L}/gu) || []).length >= 2 ? n : '';
+  }
+  const NAME_HELP = 'a real name: letters only, no numbers or symbols';
+
   Object.assign(AD, {
     $, $$, r2, r3, esc, inr, num, money, pad, dayKey, fmtDate, fmtTime, fmtDT, uid, debounce, brand,
-    variants, vOf, vPrice, vMrp, offPct, defVi, computeBill, rupeesInWords,
+    variants, vOf, vPrice, vMrp, offPct, defVi, computeBill, rupeesInWords, personName, NAME_HELP,
     downloadFile, csv, resizeImage, fallbackImg, img, failedImgs: failed, ui
   });
 })();

@@ -127,7 +127,9 @@
     }).subscribe();
   }
   /* customers: refresh the status of their own orders and complaints now and then */
+  let lastPoll = 0;
   async function poll() {
+    lastPoll = Date.now();
     if (admin || document.hidden) return;
     let changed = false;
     if (db.get('myOrderKeys', []).length) {
@@ -187,7 +189,8 @@
       if (u) { if (await isAdmin()) admin = { email: u.email }; else await sb.auth.signOut(); }
       await fetchAll();
       subscribe();
-      setInterval(poll, 45000);
+      /* a shopper's own orders: every 15 s while one is on its way (delivery boy, status), otherwise every 45 s */
+      setInterval(() => { const live = (db.get('orders', []) || []).some(o => AD.track && AD.track.isLive(o)); if (live || Date.now() - lastPoll > 44000) poll(); }, 15000);
       document.addEventListener('visibilitychange', poll);
     },
     async login(email, password) {
