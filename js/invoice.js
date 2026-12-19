@@ -14,10 +14,11 @@
     const s = AD.db.settings(), t = doc.t, isOrder = doc.kind === 'order';
     const kv = (a, b, cls) => '<div class="kv ' + (cls || '') + '"><span>' + a + '</span><span>' + b + '</span></div>';
     const c = doc.customer || {};
-    return '<div class="inv thermal">' +
+    return '<div class="inv thermal' + (doc.demo ? ' test' : '') + '">' +
       '<div class="tc"><div class="tn">' + esc(s.shopName) + '</div><div>' + esc(s.tagline) + '</div>' +
       '<div>' + esc(s.address) + ', ' + esc(s.city) + ' ' + esc(s.pincode) + '</div><div>Ph: ' + esc(s.phone) + '</div>' +
       (isOrder ? '' : '<div>GSTIN: ' + esc(s.gstin) + '</div>') + '</div>' +
+      (doc.demo ? '<div class="tt test">*** TEST · DEMO · NOT A REAL SALE ***</div>' : '') +
       '<div class="tt">' + (isOrder ? 'ORDER RECEIPT' : 'TAX INVOICE') + '</div>' +
       kv(isOrder ? 'Order No' : 'Bill No', '<b>' + esc(doc.no) + '</b>') +
       kv('Date', esc(fmtDT(doc.date))) +
@@ -70,11 +71,11 @@
       '<td class="n"><b>' + money(r.net) + '</b></td></tr>').join('');
     const pos = (X && c.state) || (doc.source === 'Online' && c.state) || s.state;   // counter sales are supplied at the shop
     const tr = (a, b, cls) => '<tr class="' + (cls || '') + '"><td>' + a + '</td><td class="n">' + b + '</td></tr>';
-    return '<div class="inv a4">' +
+    return '<div class="inv a4' + (doc.demo ? ' test' : '') + '">' +
       '<div class="a4-h"><div><div class="a4-shop">' + esc(s.shopName) + '</div><div class="mut">' + esc(s.tagline) + '</div>' +
       '<div>' + esc(s.address) + ', ' + esc(s.city) + ' – ' + esc(s.pincode) + ', ' + esc(s.state) + '</div><div>Phone: ' + esc(s.phone) + '</div>' +
       '<div><b>GSTIN:</b> ' + esc(s.gstin) + '</div></div>' +
-      '<div class="a4-meta"><div class="a4-title">' + (isOrder ? 'Order Receipt' : 'Tax Invoice') + '</div><table>' +
+      '<div class="a4-meta"><div class="a4-title">' + (isOrder ? 'Order Receipt' : 'Tax Invoice') + '</div>' + (doc.demo ? '<div class="a4-test">TEST · demo mode, not a real sale</div>' : '') + '<table>' +
       '<tr><td>' + (isOrder ? 'Order No' : 'Invoice No') + '</td><td><b>' + esc(doc.no) + '</b></td></tr>' +
       '<tr><td>Date</td><td>' + esc(fmtDT(doc.date)) + '</td></tr>' +
       (doc.orderNo ? '<tr><td>Online order</td><td>' + esc(doc.orderNo) + '</td></tr>' : '') +
@@ -116,6 +117,7 @@
     const s = AD.db.settings(), t = doc.t, c = doc.customer || {}, isOrder = doc.kind === 'order';
     const L = [s.shopName + (s.tagline ? ' – ' + s.tagline : ''), s.address + ', ' + s.city + ' ' + s.pincode, 'Phone: ' + s.phone + (!isOrder && s.gstin ? ' · GSTIN: ' + s.gstin : ''), '',
       (isOrder ? 'ORDER RECEIPT ' : 'TAX INVOICE ') + doc.no, 'Date: ' + fmtDT(doc.date)];
+    if (doc.demo) L.unshift('*** TEST BILL: demo mode, not a real sale. No money is owed. ***', '');
     if (doc.orderNo) L.push('Online order: ' + doc.orderNo);
     if (c.name) L.push('Customer: ' + c.name + (c.phone ? ' (' + c.phone + ')' : ''));
     if (c.address) L.push('Address: ' + c.address);

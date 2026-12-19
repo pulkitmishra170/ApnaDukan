@@ -22,6 +22,7 @@
       AD.store.render();
     }
     window.scrollTo(0, 0);
+    demoBar();
   }
 
   const run = (name, el, e) => { const fn = AD.actions[name]; if (fn) fn(el, e); };
@@ -72,11 +73,30 @@
     });
   }).observe(document.body, { childList: true, subtree: true });
 
+  /* ---- demo mode: a TEST bar on top of every page and a TEST badge that stays on screen ----
+     Outside #app so redraws keep it. Checked on every page change, data change and every 3 s (live settings). */
+  function demoBar() {
+    const on = !!(AD.db.settings() || {}).demoMode;
+    let bar = document.getElementById('demo-bar'), tag = document.getElementById('demo-tag');
+    document.body.classList.toggle('demo-on', on);
+    if (!on) { if (bar) bar.remove(); if (tag) tag.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'demo-bar'; bar.setAttribute('role', 'status');
+      bar.innerHTML = '<b>TEST</b> Demo mode: sample orders and bills for showing the shop. No real money is taken, and payments go to a placeholder TEST account.';
+      document.body.insertBefore(bar, document.body.firstChild);
+    }
+    if (!tag) { tag = document.createElement('div'); tag.id = 'demo-tag'; tag.setAttribute('aria-hidden', 'true'); tag.textContent = 'TEST MODE'; document.body.appendChild(tag); }
+  }
+  AD.demoBar = demoBar;
+  setInterval(() => { try { demoBar(); } catch (e) { /* not started yet */ } }, 3000);
+  window.addEventListener('storage', () => { try { demoBar(); } catch (e) { /* ignore */ } });
+
   window.addEventListener('hashchange', route);
   function boot() {
     try {
       AD.db.init();
       route();
+      demoBar();
     } catch (err) {
       console.error(err);
       document.getElementById('app').innerHTML = '<div style="padding:24px;font:16px system-ui"><h2>ApnaDukan could not start</h2><p>' + AD.esc(err.message) + '</p><p>Try “Reset” below. This clears saved data in this browser.</p><button type="button" id="boot-reset">Reset</button></div>';

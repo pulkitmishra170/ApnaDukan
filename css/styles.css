@@ -82,7 +82,7 @@ label.f.inline .in{width:auto}
 .pill.Cancelled{background:#f1f5f9;color:#475569}
 .pill.low{background:#ffedd5;color:#9a3412}
 .pill.out{background:#fee2e2;color:#991b1b}
-.pill.demo{background:#ede9fe;color:#5b21b6;border:0;padding:2px 10px;border-radius:999px;display:inline-flex;gap:4px;font-size:12px}   /* beats the login page's .demo box */
+.pill.demo{background:#fef3c7;color:#92400e;border:1px dashed #d97706;padding:1px 9px;border-radius:999px;display:inline-flex;gap:4px;font-size:11px;font-weight:800;letter-spacing:.06em}   /* TEST records (demo mode / sample data); beats the login page's .demo box */
 
 /* ---------- logo ---------- */
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}
@@ -907,3 +907,19 @@ small.mk.on{color:#15803d}
 small.mk.off{color:#b45309}
 .mk-items{display:flex;flex-wrap:wrap;gap:0 18px}
 .red-t{color:#b91c1c}
+
+/* ---------- demo mode (Shop settings): TEST bar on top, TEST badge always on screen (js/app.js) ---------- */
+#demo-bar{position:relative;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;text-align:center;font-size:14px;font-weight:600;color:#78350f;
+  background:repeating-linear-gradient(135deg,#fde68a 0 14px,#fcd34d 14px 28px);border-bottom:1px solid #d97706}
+#demo-bar b{background:#78350f;color:#fff;border-radius:6px;padding:1px 8px;letter-spacing:.12em;font-size:12px}
+#demo-tag{position:fixed;left:12px;bottom:12px;z-index:95;pointer-events:none;padding:4px 10px;border-radius:8px;background:#b45309;color:#fff;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.14em;box-shadow:0 6px 16px -6px rgba(0,0,0,.4);opacity:.92}
+@media (max-width:900px){#demo-tag{bottom:calc(76px + env(safe-area-inset-bottom))}}
+.demo-pay{display:grid;gap:2px;padding:10px 12px;border:1px dashed #d97706;border-radius:12px;background:#fffbeb;color:#78350f;font-size:14px}
+.demo-pay b{font-weight:800}
+@media print{#demo-bar,#demo-tag{display:none}}
+/* TEST bills (demo mode / sample data): marked on screen and on paper */
+.inv.thermal .tt.test{border:1px solid #000;font-size:11px}
+.inv.a4.test{position:relative}
+.inv.a4.test::after{content:'TEST';position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:900 170px/1 "Segoe UI",Arial,sans-serif;letter-spacing:.12em;color:rgba(180,83,9,.12);transform:rotate(-28deg)}
+.a4-test{display:inline-block;margin:2px 0 6px;padding:2px 8px;border:1.5px solid #b45309;border-radius:4px;color:#b45309;font-weight:800;letter-spacing:.06em;font-size:11px}
+@media print{.inv.a4.test::after{color:rgba(0,0,0,.1);-webkit-print-color-adjust:exact;print-color-adjust:exact}}

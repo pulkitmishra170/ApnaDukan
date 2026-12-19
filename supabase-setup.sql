@@ -238,7 +238,9 @@ begin
                                  then jsonb_build_object('freeUpTo', coalesce((s ->> 'lateFreeMax')::numeric, 600)) else '{}'::jsonb end
                     else null end,
     'status', 'Pending', 'invoiceNo', null,
-    'history', jsonb_build_array(jsonb_build_object('s', 'Pending', 'at', (extract(epoch from now()) * 1000)::bigint)));
+    'history', jsonb_build_array(jsonb_build_object('s', 'Pending', 'at', (extract(epoch from now()) * 1000)::bigint)))
+    -- demo mode (Shop settings): the order is stamped TEST for good, like AD.db.addOrder() does offline
+    || case when coalesce((s ->> 'demoMode')::boolean, false) then jsonb_build_object('demo', true) else '{}'::jsonb end;
   insert into ad_docs (coll, id, data) values ('orders', no, o);
   return o;
 end $$;

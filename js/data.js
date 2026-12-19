@@ -349,6 +349,12 @@
 
   AD.HERO_IMG = HERO_PHOTO;
 
+  /* Demo mode's placeholder payment details. Deliberately not real: "@example" is no bank's UPI handle, so a UPI app
+     refuses to pay it, and "TEST" bank codes don't exist. Every screen that shows them also says TEST. */
+  AD.DEMO_PAY = {
+    upiId: 'demo.test@example', upiName: 'ApnaDukan DEMO (TEST)',
+    bank: 'Demo Bank (TEST)', holder: 'ApnaDukan Demo Account (TEST)', account: '0000 0000 0000 (TEST)', ifsc: 'TEST0000000'
+  };
   AD.DEFAULT_SETTINGS = {
     autoSend: true,               // email + SMS each bill to the customer automatically (live mode + netlify/functions/send-bill.mjs)
     shopName: 'ApnaDukan',
@@ -373,6 +379,7 @@
     upiId: 'ApnaDukan@okaxis', // the shop's UPI ID for online payment at checkout; empty = pay at the door only
     marketPrices: true,       // follow the daily mandi rates for loose items (js/mandi.js)
     upiName: '',              // name shown in the customer's UPI app (defaults to the shop name)
+    demoMode: false,          // demo mode: TEST banner, placeholder payment details, every new bill/order stamped TEST (demo: true)
     lateFreeMins: 30,         // a city order that takes longer than this is free (nothing collected, refund if billed); 0 = off
     lateFreeMax: 600,         // ...free up to this many rupees (delivery charge included); the customer pays the rest. 0 = no limit
     lowStock: 10,

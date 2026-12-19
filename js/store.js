@@ -447,7 +447,7 @@
     const mine = myOrders().slice(0, 4);
     if (!mine.length) return '';
     return '<div class="box"><h3>Your recent orders</h3>' + mine.map(o =>
-      '<button type="button" class="ro" data-act="trk-open" data-no="' + esc(o.no) + '" aria-label="Track order ' + esc(o.no) + '"><div><b>' + esc(o.no) + '</b><small>' + esc(AD.fmtDT(o.date)) + ' · ' + inr(T.payable(o).total) + '</small>' +
+      '<button type="button" class="ro" data-act="trk-open" data-no="' + esc(o.no) + '" aria-label="Track order ' + esc(o.no) + '"><div><b>' + esc(o.no) + '</b>' + testPill(o) + '<small>' + esc(AD.fmtDT(o.date)) + ' · ' + inr(T.payable(o).total) + '</small>' +
       (function () { const L = AD.orderLoc(o); return L.state ? '<small class="ro-loc">' + ic('pin', 12) + ' ' + esc([L.area, L.city, L.state].filter(Boolean).join(', ')) + '</small>' : ''; })() + '</div>' +
       '<span class="ro-r"><span class="pill ' + esc(o.status) + '">' + esc(o.status) + '</span><small class="ro-t">Track ' + ic('arrowRight', 12) + '</small></span></button>').join('') + '</div>';
   }
@@ -481,7 +481,7 @@
       mine.length ? mine.map(o => {
         const p = trackPlan(o), n = o.lines.reduce((a, l) => a + l.qty, 0);
         return '<button type="button" class="tk-card ' + (p.late ? 'late' : '') + '" data-act="trk-open" data-no="' + esc(o.no) + '">' +
-          '<span class="tk-c-h"><b>' + esc(o.no) + '</b><span class="pill ' + esc(o.status) + '">' + esc(o.status) + '</span></span>' +
+          '<span class="tk-c-h"><b>' + esc(o.no) + '</b>' + testPill(o) + '<span class="pill ' + esc(o.status) + '">' + esc(o.status) + '</span></span>' +
           '<small>Ordered ' + esc(when(p.t0)) + ' · ' + n + ' item' + (n > 1 ? 's' : '') + ' · ' + inr(T.payable(o).total) + '</small>' +
           (o.status === 'Cancelled' ? '' : '<span class="tk-mini"><i data-tk-bar="' + esc(o.no) + '" style="width:' + (p.prog * 100).toFixed(1) + '%"></i></span>') +
           '<span class="tk-c-eta" data-tk-eta="' + esc(o.no) + '">' + cardEta(o) + '</span></button>';
@@ -505,7 +505,7 @@
     d.innerHTML = '<div class="dr-h"><button type="button" class="icon-btn" data-act="trk-list" aria-label="All my orders">' + ic('arrowLeft') + '</button><h2>Track order</h2>' + closeBtn + '</div>' +
       '<div class="dr-b">' +
       '<div class="tk-hero ' + cls + '"><i class="tk-glow" aria-hidden="true"></i>' +
-      '<div class="tk-top"><span class="tk-chip">' + ic(dz.zone === 'local' || !dz.zone ? 'zap' : 'truck', 14) + ' ' + esc(dz.label || 'Express') + '</span><b class="tk-no">' + esc(o.no) + '</b></div>' +
+      '<div class="tk-top"><span class="tk-chip">' + ic(dz.zone === 'local' || !dz.zone ? 'zap' : 'truck', 14) + ' ' + esc(dz.label || 'Express') + '</span><b class="tk-no">' + esc(o.no) + '</b>' + testPill(o) + '</div>' +
       '<small class="tk-lbl" id="tk-lbl">' + esc(c.lbl) + '</small><b class="tk-count ' + (c.sm ? 'sm' : '') + '" id="tk-count" aria-live="off">' + esc(c.val) + '</b>' +
       '<p class="tk-head">' + esc(p.head) + '</p>' +
       (o.status === 'Cancelled' ? '' : '<div class="tk-road" aria-hidden="true"><span>' + ic('store', 18) + '</span><div class="tk-line"><i id="tk-fill" style="width:' + (p.prog * 100).toFixed(1) + '%"></i>' +
@@ -606,9 +606,12 @@
     finally { cancelBusy = false; }
   }
 
+  /* orders made in demo mode (or sample data) carry a TEST label wherever the customer sees them */
+  const testPill = o => o && o.demo ? ' <span class="pill demo" title="Test order from demo mode: not a real purchase">TEST</span>' : '';
   /* ---------------- online UPI payment (js/upi.js) ---------------- */
   const payNote = () => S.pay === 'UPI-Online'
-    ? 'After you place the order you pay ' + esc(cfg().upiName || cfg().shopName) + ' directly from your UPI app. No card or bank details are entered on this site.'
+    ? (AD.upi.demo() ? '<b>TEST shop (demo mode):</b> the UPI account shown after ordering is a placeholder. Do not pay real money. '
+      : 'After you place the order you pay ' + esc(AD.upi.payTo().upiName) + ' directly from your UPI app. No card or bank details are entered on this site.')
     : 'Payment is collected when your order arrives. No card or UPI details are taken online.';
   /* the "pay now" box: shown after ordering and on the tracker until the shop confirms the money */
   function payBox(o) {
@@ -617,13 +620,15 @@
     if (P.status === 'Paid') return '<div class="box upi-ok" role="status">' + ic('checkCircle', 20) + '<div><b>Paid ' + inr(P.amount) + ' by UPI</b><small>The shop confirmed your payment' + (P.utr ? ' (ref ' + esc(P.utr) + ')' : '') + '. Don’t pay the rider anything.</small></div></div>';
     if (P.status === 'Submitted') return '<div class="box upi-wait" role="status">' + ic('clock', 20) + '<div><b>Payment sent · ' + inr(P.amount) + '</b><small>UPI ref ' + esc(P.utr) + '. The shop will confirm it shortly. Don’t pay the rider again.</small></div></div>';
     if (!(amt > 0) || o.status === 'Delivered') return '';                       /* free (late) order, or settled at the door */
-    if (!AD.upi.on()) return '<div class="box upi-wait" role="status">' + ic('alert', 20) + '<div><b>Online payment is not available right now</b><small>Pay ' + inr(amt) + ' to the rider by UPI or cash when your order arrives.</small></div></div>';
-    const link = AD.upi.link(amt, 'Order ' + o.no);
+    const dm = !!o.demo, to = AD.upi.payTo(dm);   /* a TEST order always shows the placeholder account, a real one the shop's own */
+    if (!AD.upi.on(dm)) return '<div class="box upi-wait" role="status">' + ic('alert', 20) + '<div><b>Online payment is not available right now</b><small>Pay ' + inr(amt) + ' to the rider by UPI or cash when your order arrives.</small></div></div>';
+    const link = AD.upi.link(amt, 'Order ' + o.no, dm);
     return '<div class="box upi-pay" id="upi-pay"><h3>' + ic('qr', 20) + ' Pay ' + inr(amt) + ' by UPI</h3>' +
       (P.status === 'NotReceived' ? '<p class="upi-bad">' + ic('alert', 16) + ' The shop didn’t receive a payment with reference ' + esc(P.utr || '') + '. Please check your UPI app and try again, or pay the rider when your order arrives.</p>' : '') +
       '<a class="btn block big upi-go" href="' + esc(link) + '">' + ic('phone', 20) + ' Pay with a UPI app</a>' +
       '<p class="mut sm upi-or">On a computer? Scan with GPay, PhonePe, Paytm or any UPI app:</p>' +
-      '<div class="upi-qr">' + AD.upi.qrSvg(link, 200) + '<span><b>' + esc(s.upiName || s.shopName) + '</b><small>' + esc(s.upiId) + '</small><small>Amount ' + inr(amt) + ' · Order ' + esc(o.no) + '</small></span></div>' +
+      (dm ? '<p class="demo-pay"><b>TEST order: do not pay real money</b><span>This is a demo. The account below is a placeholder that cannot receive payments.</span></p>' : '') +
+      '<div class="upi-qr">' + AD.upi.qrSvg(link, 200) + '<span><b>' + esc(to.upiName) + '</b><small>' + esc(to.upiId) + '</small><small>Amount ' + inr(amt) + ' · Order ' + esc(o.no) + '</small></span></div>' +
       '<form class="upi-ref" data-submit="upi-utr" data-no="' + esc(o.no) + '" novalidate><label class="f">After paying, enter the 12-digit UPI reference (UTR) from your UPI app' +
       '<input class="in" id="upi-utr" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="e.g. 412345678901" data-input="digits"></label>' +
       '<div class="err" id="upi-err" role="alert"></div><button type="submit" class="btn block">' + ic('check', 18) + ' I have paid</button></form>' +
@@ -934,7 +939,7 @@
       if (!o) { S.step = 'cart'; return renderDrawer(); }
       d.innerHTML = '<div class="dr-h"><h2>Order placed</h2>' + closeBtn + '</div><div class="dr-b">' +
         '<div class="box done">' + ic('checkCircle', 48) + '<h3>Thank you, ' + esc(o.customer.name.split(' ')[0]) + '!</h3>' +
-        '<p>Order <b>' + esc(o.no) + '</b> is confirmed and should reach you ' + esc((o.delivery && o.delivery.etaLong) || 'in about ' + s.etaMins + ' minutes') + '.</p></div>' +
+        '<p>Order <b>' + esc(o.no) + '</b>' + testPill(o) + ' is confirmed and should reach you ' + esc((o.delivery && o.delivery.etaLong) || 'in about ' + s.etaMins + ' minutes') + '.</p></div>' +
         '<div class="box rcpt"><h3>Receipt</h3>' + o.t.rows.map(r => '<div class="r"><span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + esc(r.qty) + '</small></span><span>' + inr(r.gross) + '</span></div>').join('') +
         '<div class="r"><span>Taxable value</span><span>' + inr(o.t.taxable, 2) + '</span></div>' +
         '<div class="r"><span>' + (o.t.inter ? 'IGST' : 'CGST + SGST') + ' (included)</span><span>' + inr(o.t.tax, 2) + '</span></div>' +

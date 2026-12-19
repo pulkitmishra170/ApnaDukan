@@ -213,8 +213,8 @@
       '<section class="panel"><h3>Top sellers, last 30 days</h3>' + (topList.length ? '<div class="bars">' + topList.map(x => '<div class="brow wide"><span>' + esc(x[0]) + '</span><span class="bar"><i style="width:' + (x[1] / maxTop * 100) + '%"></i></span><b>' + inr(x[1]) + '</b></div>').join('') + '</div>' : '<p class="mut">No sales yet.</p>') + '</section>' +
       '<section class="panel"><h3>Today by payment mode</h3>' + (Object.keys(modes).length ? '<div class="bars">' + Object.entries(modes).map(x => '<div class="brow wide"><span>' + esc(x[0]) + '</span><span class="bar amb"><i style="width:' + (x[1] / Math.max(1, sales) * 100) + '%"></i></span><b>' + inr(x[1]) + '</b></div>').join('') + '</div>' : '<p class="mut">No bills yet today. <a href="#admin-pos">Start billing</a></p>') + '</section>' +
       '<section class="panel"><h3>Recent bills <a class="link" href="#admin-invoices">History ' + ic('arrowRight', 14) + '</a></h3>' +
-      (inv.length ? inv.slice(0, 5).map(i => '<div class="lrow"><div><b>' + esc(i.no) + '</b><small>' + esc(AD.fmtDT(i.date)) + ' · ' + esc(i.customer.name || 'Walk-in Customer') + '</small></div><button type="button" class="btn sm ghost" data-act="iv-view" data-no="' + esc(i.no) + '">' + inr(i.t.total) + ' ' + ic('printer', 14) + '</button></div>').join('') : '<p class="mut">No bills yet.</p>') + '</section>' +
-      '</div>' + (inv.some(i => i.demo) || ords.some(o => o.demo) ? '<p class="mut sm demo-note">Includes sample bills and orders marked “Demo”. Clear them from <a href="#admin-settings">Shop settings</a> when you go live.</p>' : '');
+      (inv.length ? inv.slice(0, 5).map(i => '<div class="lrow"><div><b>' + esc(i.no) + '</b>' + (i.demo ? ' <span class="pill demo">TEST</span>' : '') + '<small>' + esc(AD.fmtDT(i.date)) + ' · ' + esc(i.customer.name || 'Walk-in Customer') + '</small></div><button type="button" class="btn sm ghost" data-act="iv-view" data-no="' + esc(i.no) + '">' + inr(i.t.total) + ' ' + ic('printer', 14) + '</button></div>').join('') : '<p class="mut">No bills yet.</p>') + '</section>' +
+      '</div>' + (inv.some(i => i.demo) || ords.some(o => o.demo) ? '<p class="mut sm demo-note">These figures include TEST bills and orders (sample data or demo mode), which are not real sales. Clear them from <a href="#admin-settings">Shop settings</a> before real trading or an audit.</p>' : '');
   }
 
   /* ======================= POS BILLING ======================= */
@@ -660,7 +660,7 @@
           (P.status === 'Submitted' ? '<button type="button" class="btn ghost sm danger-t" data-act="ord-upi-no" data-no="' + esc(o.no) + '">Not received</button>' : '') + '</span>' : '';
       h += '<div class="atk upi ' + esc(String(P.status || '').toLowerCase()) + '">' + ic('qr', 16) + ' <span>' + ({
         Paid: '<b>Paid online ' + amt + '</b>' + ref + '. Don’t collect money at the door.',
-        Submitted: '<b>Customer says they paid ' + amt + ' by UPI</b>' + ref + '. Check it arrived in the shop’s UPI app (' + esc(cfg().upiId || 'your UPI ID') + '), then confirm.',
+        Submitted: '<b>Customer says they paid ' + amt + ' by UPI</b>' + ref + '. ' + (o.demo ? 'TEST order: no real money moved (demo UPI ' + esc(AD.DEMO_PAY.upiId) + ').' : 'Check it arrived in the shop’s UPI app (' + esc(cfg().upiId || 'your UPI ID') + '), then confirm.'),
         NotReceived: '<b>Payment not received</b>' + ref + '. The customer was asked to pay again or pay at the door: collect ' + amt + ' unless it arrives.',
         Awaiting: '<b>Not paid online yet</b>. If it stays unpaid, collect ' + amt + ' at the door by UPI or cash.'
       }[P.status] || '') + '</span>' + btns + '</div>';
@@ -802,7 +802,7 @@
     const nx = TK.nextStep(o), late = TK.isLive(o) && TK.plan(o).late;
     const dz = o.delivery || { zone: 'local', label: 'Express · ' + cfg().city, eta: cfg().etaMins + ' mins' };
     return '<article class="ocard ' + esc(o.status) + '"><div class="oc-h"><div><b>' + esc(o.no) + '</b>' +
-      '<span class="oc-pills">' + (o.demo ? '<span class="pill demo">Demo</span>' : '') +
+      '<span class="oc-pills">' + (o.demo ? '<span class="pill demo" title="Test record (demo mode or sample data): not a real sale">TEST</span>' : '') +
       '<span class="pill zone ' + esc(dz.zone) + '">' + ic(dz.zone === 'local' ? 'zap' : 'truck', 12) + ' ' + esc(dz.label) + ' · ' + esc(dz.eta) + '</span></span>' +
       '<small>' + esc(AD.fmtDT(o.date)) + (o.t.inter ? ' · IGST' : '') + (o.edited ? ' · address edited ' + esc(AD.fmtTime(o.edited)) : '') + '</small></div>' +
       '<span class="oc-st">' + (late ? '<span class="pill late">Late</span>' : '') + '<span class="pill ' + esc(o.status) + '">' + esc(o.status) + '</span></span></div>' +
@@ -1010,7 +1010,7 @@
     const list = ihList(), el = $('#ih-body'); if (!el) return;
     const total = list.reduce((a, i) => a + i.t.total, 0), tax = list.reduce((a, i) => a + i.t.tax, 0);
     $('#ih-sum').innerHTML = '<div><b>' + list.length + '</b><span>Invoices</span></div><div><b>' + inr(total) + '</b><span>Sales</span></div><div><b>' + inr(tax, 2) + '</b><span>GST collected</span></div><div><b>' + inr(list.length ? total / list.length : 0) + '</b><span>Average bill</span></div>';
-    el.innerHTML = list.length ? list.map(i => '<tr><td><button type="button" class="link" data-act="iv-view" data-no="' + esc(i.no) + '">' + esc(i.no) + '</button>' + (i.demo ? ' <span class="pill demo">Demo</span>' : '') + '</td>' +
+    el.innerHTML = list.length ? list.map(i => '<tr><td><button type="button" class="link" data-act="iv-view" data-no="' + esc(i.no) + '">' + esc(i.no) + '</button>' + (i.demo ? ' <span class="pill demo" title="Test record (demo mode or sample data): not a real sale">TEST</span>' : '') + '</td>' +
       '<td>' + esc(AD.fmtDT(i.date)) + '</td><td>' + esc(i.customer.name || 'Walk-in Customer') + (i.customer.phone ? '<small class="mut d-b">' + esc(i.customer.phone) + '</small>' : '') + '</td>' +
       '<td>' + (i.source === 'Online' ? 'Online · ' + esc(i.orderNo || '') : 'Counter') + '</td><td>' + esc(AD.invoice.modeName(i.payment.mode)) + '</td>' +
       '<td class="num">' + inr(i.t.tax, 2) + '</td><td class="num"><b>' + inr(i.t.total) + '</b></td>' +
@@ -1021,8 +1021,8 @@
   function ihCsv() {
     const list = ihList();
     if (!list.length) { AD.ui.toast('Nothing to export for these filters', 'warn'); return; }
-    const rows = [['Invoice No', 'Date', 'Time', 'Channel', 'Online Order', 'Customer', 'Phone', 'Items', 'Gross', 'Discount', 'Taxable', 'CGST', 'SGST', 'IGST', 'Place of Supply', 'Delivery', 'Round Off', 'Total', 'Payment Mode']];
-    list.slice().reverse().forEach(i => rows.push([i.no, AD.fmtDate(i.date), AD.fmtTime(i.date), i.source, i.orderNo || '', i.customer.name, i.customer.phone, i.t.count, i.t.gross, r2(i.t.itemDisc + i.t.billDisc), i.t.taxable, i.t.cgst, i.t.sgst, i.t.igst || 0, i.customer.state || cfg().state, i.t.extra || 0, i.t.roundOff, i.t.total, AD.invoice.modeName(i.payment.mode)]));
+    const rows = [['Invoice No', 'Date', 'Time', 'Channel', 'Online Order', 'Customer', 'Phone', 'Items', 'Gross', 'Discount', 'Taxable', 'CGST', 'SGST', 'IGST', 'Place of Supply', 'Delivery', 'Round Off', 'Total', 'Payment Mode', 'Test Record']];
+    list.slice().reverse().forEach(i => rows.push([i.no, AD.fmtDate(i.date), AD.fmtTime(i.date), i.source, i.orderNo || '', i.customer.name, i.customer.phone, i.t.count, i.t.gross, r2(i.t.itemDisc + i.t.billDisc), i.t.taxable, i.t.cgst, i.t.sgst, i.t.igst || 0, i.customer.state || cfg().state, i.t.extra || 0, i.t.roundOff, i.t.total, AD.invoice.modeName(i.payment.mode), i.demo ? 'TEST (not a real sale)' : '']));
     AD.csv(rows, 'apnadukan-invoices-' + AD.dayKey() + '.csv');
     AD.ui.toast(list.length + ' invoices exported');
   }
@@ -1055,11 +1055,19 @@
       '<span><b>Follow the daily ' + esc(s.city) + ' mandi rates</b><small>Vegetables, fruits, grains, dals, sugar and jaggery move with the government’s daily mandi prices (Agmarknet), keeping each item’s margin. At most ±25 % a day, never above MRP. It updates when this back office is open: every morning, and every 3 hours. Branded and packed goods keep the prices you set.</small></span></label>' +
       '<label class="f">Your data.gov.in API key <small>(optional; without one the public demo key is used)</small><input id="mk-key" class="in" autocomplete="off" spellcheck="false" value="' + esc(AD.db.get('mandiKey', '')) + '" placeholder="Free from data.gov.in → Sign up → My account → API key"></label>' +
       '<div class="dtools"><button class="btn" type="submit">' + ic('check', 18) + ' Save</button><button type="button" class="btn ghost" data-act="mk-log">' + ic('list', 18) + ' See price changes</button></div></form>' +
+      /* demo mode: TEST labels everywhere, placeholder payment details, real ones kept safe for when it is switched off */
+      '<form class="panel" data-submit="settings" novalidate><h3>' + ic('alert', 20) + ' Demo mode (TEST)</h3>' +
+      '<label class="tgl"><input type="checkbox" id="set-demoMode"' + (s.demoMode ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
+      '<span><b>Run the shop in demo mode</b><small>For showing or testing the shop. A <b>TEST</b> bar shows on every page, customers are shown the placeholder account below instead of your real UPI ID, and every order and bill made while it is on is stamped <b>TEST</b> for good: on screen, on printed bills and in CSV exports. Your real UPI ID is kept and comes back when you switch it off.</small></span></label>' +
+      '<div class="demo-pay"><b>Placeholder TEST account (not real, cannot receive money)</b><span>UPI ID: ' + esc(AD.DEMO_PAY.upiId) + ' · ' + esc(AD.DEMO_PAY.upiName) + '</span><span>' + esc(AD.DEMO_PAY.bank) + ' · ' + esc(AD.DEMO_PAY.holder) + '</span><span>A/c ' + esc(AD.DEMO_PAY.account) + ' · IFSC ' + esc(AD.DEMO_PAY.ifsc) + '</span></div>' +
+      '<p class="mut sm">TEST records are not real sales. Before real trading or an audit, switch this off and use <b>Clear demo bills &amp; orders</b> below; it removes every TEST record and leaves your real ones.</p>' +
+      '<button class="btn" type="submit">' + ic('check', 18) + ' Save</button></form>' +
       '<form class="panel" data-submit="settings" novalidate><h3>' + ic('qr', 20) + ' Online UPI payment</h3>' +
       '<p class="mut sm">Give your shop’s UPI ID and customers can pay at checkout with GPay, PhonePe, Paytm or any UPI app, straight to your account with no fees. ' +
       'They enter the UPI reference after paying; check it arrived in your UPI app, then click <b>Payment received</b> on the order. Leave it empty to take payment only at the door.</p>' +
       '<div class="g2">' + fld('upiId', 'Shop UPI ID', 'text', ' placeholder="e.g. apnadukan@okaxis" autocomplete="off" spellcheck="false"') + fld('upiName', 'Name shown in the UPI app', 'text', ' placeholder="' + esc(s.shopName) + '"') + '</div>' +
-      (AD.upi.on() ? '<div class="upi-test">' + AD.upi.qrSvg(AD.upi.link(1, 'Test payment'), 132) + '<p class="mut sm">Scan with your phone to check: it should open a ₹1 payment to <b>' + esc(s.upiName || s.shopName) + '</b> (' + esc(s.upiId) + '). You don’t have to pay it.</p></div>' : '') +
+      (AD.upi.demo() ? '<p class="mut sm">Demo mode is on: customers see the placeholder TEST account, not this UPI ID.</p>' : '') +
+      (AD.upi.on() && !AD.upi.demo() ? '<div class="upi-test">' + AD.upi.qrSvg(AD.upi.link(1, 'Test payment'), 132) + '<p class="mut sm">Scan with your phone to check: it should open a ₹1 payment to <b>' + esc(s.upiName || s.shopName) + '</b> (' + esc(s.upiId) + '). You don’t have to pay it.</p></div>' : '') +
       '<div class="err" id="upi-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save</button></form>' +
       '<form class="panel" data-submit="settings" novalidate><h3>' + ic('send', 20) + ' Send bills to customers</h3>' +
       '<label class="tgl"><input type="checkbox" id="set-autoSend"' + (s.autoSend !== false ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
@@ -1089,6 +1097,7 @@
     ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
     ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
+    s.demoMode = $('#set-demoMode').checked;
     s.autoSend = $('#set-autoSend').checked;
     s.marketPrices = $('#set-marketPrices').checked;
     const mkKey = $('#mk-key').value.trim();
@@ -1104,8 +1113,10 @@
     if (s.upiId && !AD.upi.VPA.test(s.upiId)) probs.push('a UPI ID like yourshop@okaxis (or leave it empty)');
     if (probs.length) { $('#set-err').textContent = $('#dlv-err').textContent = $('#upi-err').textContent = 'Please give ' + probs.join(', ') + '.'; return; }
     s.gstin = s.gstin.toUpperCase();
+    const was = !!cfg().demoMode;
     AD.db.saveSettings(s);
-    AD.ui.toast('Settings saved');
+    AD.ui.toast(s.demoMode && !was ? 'Demo mode is on: new orders and bills are stamped TEST' : !s.demoMode && was ? 'Demo mode is off: payments go to your real UPI ID again' : 'Settings saved');
+    if (AD.demoBar) AD.demoBar();
     render('settings');
   }
 

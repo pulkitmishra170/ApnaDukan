@@ -155,15 +155,19 @@
   const VPA = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,63}$/;
   const UTR = /^\d{12}$/;
   const cfg = () => AD.db.settings();
-  const on = () => VPA.test(String(cfg().upiId || '').trim());
+  /* who the customer pays: the shop's own UPI ID, or in demo mode the placeholder TEST details (never the real ones) */
+  const demo = () => !!cfg().demoMode;
+  /* d: true/false for a given order (o.demo), or leave it out for the shop's current mode */
+  const payTo = d => { const s = cfg(); return (d == null ? demo() : !!d) ? { upiId: AD.DEMO_PAY.upiId, upiName: AD.DEMO_PAY.upiName, test: true } : { upiId: String(s.upiId || '').trim(), upiName: String(s.upiName || s.shopName || 'Shop').trim(), test: false }; };
+  const on = d => VPA.test(payTo(d).upiId);
   /* upi://pay link: opens the customer's UPI app with the shop, amount and order number filled in */
-  function link(amount, note) {
-    const s = cfg(), q = [['pa', String(s.upiId).trim()], ['pn', String(s.upiName || s.shopName || 'Shop').trim()], ['am', (+amount || 0).toFixed(2)], ['cu', 'INR'], ['tn', String(note || '').slice(0, 60)]];
+  function link(amount, note, d) {
+    const p = payTo(d), q = [['pa', p.upiId], ['pn', p.upiName], ['am', (+amount || 0).toFixed(2)], ['cu', 'INR'], ['tn', String(note || '').slice(0, 60)]];
     return 'upi://pay?' + q.map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
   }
   const isOnline = o => !!(o && o.payment && o.payment.mode === 'UPI-Online');
   const paidOnline = o => isOnline(o) && (o.payment.status === 'Paid' || o.payment.status === 'Submitted');
   const STATUS = { Awaiting: 'Not paid yet', Submitted: 'Paid · waiting for the shop to confirm', Paid: 'Paid online', NotReceived: 'Payment not received' };
 
-  AD.upi = { qr, qrSvg, link, on, VPA, UTR, isOnline, paidOnline, STATUS };
+  AD.upi = { qr, qrSvg, link, on, payTo, demo, VPA, UTR, isOnline, paidOnline, STATUS };
 })();

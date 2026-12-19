@@ -115,7 +115,8 @@
     /* online orders (newest first) */
     orders() { return get('orders', []); },
     getOrder(no) { return this.orders().find(o => o.no === no); },
-    addOrder(o) { const l = this.orders(); l.unshift(o); set('orders', l); },
+    /* demo mode: every order and bill made while it is on is stamped TEST (demo: true) for good */
+    addOrder(o) { if (this.settings().demoMode) o.demo = true; const l = this.orders(); l.unshift(o); set('orders', l); },
     updateOrder(no, patch) {
       const l = this.orders(), o = l.find(x => x.no === no);
       if (o) { Object.assign(o, patch); set('orders', l); }
@@ -135,7 +136,7 @@
     /* GST invoices (newest first) */
     invoices() { return get('invoices', []); },
     getInvoice(no) { return this.invoices().find(i => i.no === no); },
-    addInvoice(i) { const l = this.invoices(); l.unshift(i); set('invoices', l); },
+    addInvoice(i) { if (this.settings().demoMode) i.demo = true; const l = this.invoices(); l.unshift(i); set('invoices', l); },
     updateInvoice(no, patch) {
       const l = this.invoices(), i = l.find(x => x.no === no);
       if (i) { Object.assign(i, patch); set('invoices', l); }
