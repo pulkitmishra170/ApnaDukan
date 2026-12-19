@@ -583,3 +583,49 @@ button.ro:hover{background:var(--g50)}
 .tk-rider{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
 .tk-rider small{display:block;margin-top:2px}
 .tk-rider a{font-weight:700;color:inherit;text-decoration:underline}
+
+/* ---------- login / sign-up: frosted glass (sounds and the moving light are in js/fx.js) ---------- */
+.auth-w{overflow:hidden;background:rgba(15,23,42,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* soft coloured lights drifting behind the glass, so there is something to see through it */
+.auth-w::before{content:'';position:absolute;inset:-15%;pointer-events:none;
+  background:radial-gradient(32% 40% at 22% 28%,rgba(34,197,94,.65),transparent 70%),radial-gradient(30% 38% at 78% 72%,rgba(245,158,11,.6),transparent 70%),radial-gradient(26% 34% at 80% 18%,rgba(59,130,246,.45),transparent 70%),radial-gradient(24% 30% at 18% 82%,rgba(236,72,153,.35),transparent 70%);
+  filter:blur(10px);animation:glass-drift 16s ease-in-out infinite alternate}
+@keyframes glass-drift{to{transform:translate3d(-5%,4%,0) rotate(10deg) scale(1.1)}}
+.auth-w .auth-m{position:relative;overflow:hidden;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 30px 80px -20px rgba(15,23,42,.6),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35);
+  -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);animation:glass-in .55s var(--spring)}
+@keyframes glass-in{from{opacity:0;transform:translateY(18px) scale(.95);filter:blur(6px)}}
+/* the bright spot follows the mouse (--gx/--gy from js/fx.js) */
+.auth-w .auth-m::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(380px circle at var(--gx,25%) var(--gy,0%),rgba(255,255,255,.7),rgba(255,255,255,0) 50%)}
+/* one shine sweeps across the glass as it opens */
+.auth-w .auth-m::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.6) 50%,transparent 62%);transform:translateX(-110%);animation:glass-sweep 1.3s .3s var(--ease) forwards}
+@keyframes glass-sweep{to{transform:translateX(110%)}}
+.auth-w .auth-m>*{position:relative;z-index:1}
+.auth-w .m-h{border-bottom-color:rgba(255,255,255,.6)}
+.auth-w .icon-btn{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.8);transition:background .2s,transform .2s var(--spring)}
+.auth-w .icon-btn:hover{background:rgba(255,255,255,.9);transform:translateY(-1px)}
+.sfx-btn{margin-left:auto}
+.sfx-btn[aria-pressed="false"]{color:var(--mut)}
+.auth-w .in{background:rgba(255,255,255,.6);border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 2px rgba(15,23,42,.08);transition:background .2s,box-shadow .2s,border-color .2s}
+.auth-w .in:hover{background:rgba(255,255,255,.82)}
+.auth-w .in:focus{background:#fff;border-color:var(--g);box-shadow:0 0 0 3px rgba(34,197,94,.25),0 8px 24px -10px rgba(21,128,61,.45)}
+.auth-w .ph>span{background:rgba(255,255,255,.5)}
+.auth-w .auth-tabs{background:rgba(255,255,255,.4);box-shadow:inset 0 1px 3px rgba(15,23,42,.12)}
+.auth-w .auth-ink{background:rgba(255,255,255,.92);box-shadow:0 6px 16px -6px rgba(15,23,42,.4),inset 0 1px 0 #fff}
+.auth-w .auth-why{background:rgba(240,253,244,.7)}
+/* a streak of light crosses a button or tab under the mouse */
+.auth-w .btn,.auth-w .auth-tabs button{position:relative;overflow:hidden}
+.auth-w .btn::after,.auth-w .auth-tabs button::after{content:'';position:absolute;top:0;bottom:0;left:-70%;width:45%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);transition:left .65s var(--ease)}
+.auth-w .btn:hover::after,.auth-w .auth-tabs button:hover::after{left:130%}
+.auth-w .btn{transition:transform .2s var(--spring),box-shadow .2s}
+.auth-w .btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(21,128,61,.7)}
+.auth-w .auth-f.shake{animation:shake .4s}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.auth-w .auth-m{background:rgba(255,255,255,.96)}}
+@media (prefers-reduced-motion:reduce){
+  .auth-w::before,.auth-w .auth-m{animation:none}
+  .auth-w .auth-m::after,.auth-w .btn::after,.auth-w .auth-tabs button::after{display:none}
+  .auth-w .btn:hover,.auth-w .icon-btn:hover{transform:none}
+}

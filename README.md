@@ -38,6 +38,9 @@ If an order in the shop's own city (Pune by default) takes longer than **30 minu
 - **Assign one to every city order:** on the order card, open *Assign a delivery boy* and enter his name and mobile. Names he has used before are suggested, along with his number. A city order can't be marked **Out for delivery** until a delivery boy is assigned. **Change delivery boy** swaps him while the order is on its way.
 - **The customer sees him live:** their tracking page shows *Your delivery boy: Raju* with a button to call him, and *Delivered by Raju* afterwards. In live mode a shopper's phone checks for changes every 15 seconds while an order is on its way.
 
+### Login and sign-up look and sound
+The customer login / sign-up pop-up is frosted glass over softly drifting coloured lights, with a bright spot that follows the mouse and a shine across buttons and tabs. With a mouse it also plays quiet glass sounds: a tap when you point at a field or button, a chime on a click, a swish between *Log in* and *Create account*, a low tone when something is refused and a short tune when you are logged in. The sounds are made by the browser (no audio files). The speaker button beside the close button turns them off, and each device remembers that choice. Visitors who ask their device for reduced motion get the glass without the movement.
+
 ### Names are checked
 Customer names (checkout, sign-up, profile, POS bills, address edits) and delivery boy names must be real names: letters in any script (Hindi and Marathi work too), spaces, `.`, `'` and `-`, 2–60 characters, with no digits or symbols. In live mode the database refuses orders whose name has digits or symbols, even when the request doesn't come from the shop's own pages. Mobile numbers must be valid 10-digit Indian numbers, and a delivery boy's number can't be the customer's own.
 
