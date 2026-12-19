@@ -121,4 +121,27 @@ The photos for DAL001, DAL002, DAL003, DAL005, DRY001, DRY002, DRY003, DRY004, D
 | SPC022.jpg | Phadke09 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Garcinia_indica_fruit.jpg |
 | SPC023.jpg | Tasmanianbeekeepers | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Jar_and_honey_stick.jpg |
 | SNK005.jpg | TheLewisRepublic | Public domain | https://commons.wikimedia.org/wiki/File:Soap_in_blue_dish.JPG |
+| SNK006.jpg | Evan-Amos | Public domain | https://commons.wikimedia.org/wiki/File:Potato-Chips.jpg |
+| SNK007.jpg | Ramesh NG | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Kerala_banana_chips_Upperi_varuthath.jpg |
+| SNK008.jpg | Gaurav Dhwaj Khadka | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bhujia.jpg |
+| SNK009.jpg | SwatiGupta1986 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Chakli_(Indian_snack).jpg |
+| SNK010.jpg | Gogerr | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dry_Roasted_Virginia_Peanuts.jpg |
+| SNK011.jpg | Jay87.mehta | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Khakhra.JPG |
+| SNK012.jpg | Zeel Patel | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Peanut_Chikki.JPG |
+| SNK013.jpg | Sannidhishetty | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Phool_Makhana_(Roasted_Fox_Nuts).jpg |
+| SNK014.jpg | Windell H. Oskay | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:Stack_of_papadums.jpg |
+| SNK015.jpg | Saileshpat | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Mango_Pickle_in_pot.jpg |
+| SNK016.jpg | Yohan euan o4 (derivative work: Bobek) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Ketchup_example_2.jpg |
+| SNK017.jpg | Thegreenj | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Toothpasteonbrush.jpg |
+| SNK018.jpg | Jonas Bergsten | Public domain | https://commons.wikimedia.org/wiki/File:Toothbrush_x3_20050716_002.jpg |
+| SNK019.jpg | Knites | CC0 | https://commons.wikimedia.org/wiki/File:A_basic_of_shampoo.jpg |
+| SNK020.jpg | Malinaccier | Public domain | https://commons.wikimedia.org/wiki/File:Liquid_antibacterial_soap.jpg |
+| SNK021.jpg | Vis M | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Agarbatti_-_Lavender_fragrance.jpg |
+| SNK022.jpg | FASTILY | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:White_candles_1_2017-03-13.jpg |
+| SNK023.jpg | Wiki Farazi | Public domain | https://commons.wikimedia.org/wiki/File:Black_garbage_bag.jpg |
+| SNK024.jpg | Samuel Harper Muldoon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:A_DISH_SCRUBBER.jpg |
+| SNK025.jpg | Neek-Theri | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Broom_of_Jhojhri_Grass.jpg |
+| SNK026.jpg | Derrick Coetzee (User:Dcoetzee) | CC0 | https://commons.wikimedia.org/wiki/File:Roll_of_toilet_paper_with_one_sheet_folded_down_in_front.jpg |
+| SNK027.jpg | مانفی | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Mosquito_coil.JPG |
+| SNK028.jpg | Gestumblindi | CC0 | https://commons.wikimedia.org/wiki/File:Wc_reiniger_anwendung.jpg |
 | hero.jpg | Timothy A. Gonsalves | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Onions_Veg_Stall_Ooty_Market_Nilgiris_Aug25_A7CR_07102.jpg |

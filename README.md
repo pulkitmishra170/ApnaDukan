@@ -97,14 +97,14 @@ The app works fully offline. Only the Google font loads from the internet, and t
 - Change all of this under Admin → Shop Settings → Delivery across India. Untick the fresh-items box to ship everything everywhere.
 
 ## Product pictures
-- **45 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 19 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
+- **160 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 20 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
 - **Every other product shows a generated drawing** (`js/art.js`): a bowl of dal, a ghee jar, paneer cubes, a milk bottle and so on. A product you add yourself shows its category icon.
 - **To use your own photo:** go to Admin → Inventory and click the product's picture (or Edit → Upload photo). Photos are resized to 480 px and go live on the storefront straight away. Edit → "Remove photo" switches back to the drawing.
 
 ## What's inside
 | File | Purpose |
 |---|---|
-| `js/data.js` | 47 seeded products (Dec 2026 ₹ rates), categories, default shop settings, demo bills/orders |
+| `js/data.js` | 161 seeded products (Dec 2026 ₹ rates), categories, default shop settings, demo bills/orders |
 | `js/db.js` | **The only file that touches storage.** All reads and writes go through `AD.db.*`. Swap its bodies for Supabase/Firebase calls to add a backend. |
 | `js/utils.js` | Pricing, GST maths (`computeBill`), amount-in-words, toasts, modals, CSV |
 | `js/store.js` | Storefront: search + autocomplete, filters, product cards, cart drawer, checkout |
