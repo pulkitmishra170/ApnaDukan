@@ -24,20 +24,24 @@
     VEG021: ['Sweet Potato'], VEG022: ['Lime', 'Lemon'], VEG023: ['Ridgeguard(Tori)'], VEG024: ['Pumpkin', 'Sweet Pumpkin'], VEG025: ['Little gourd(Kundru)'],
     VEG026: ['Guar', 'Cluster beans'], VEG027: ['Pointed gourd(Parval)'], VEG028: ['Chow Chow'], VEG029: ['Elephant Yam(Suran)/Amorphophallus'],
     VEG030: ['Spinach'], VEG031: ['Coriander(Leaves)'], VEG032: ['Methi(Leaves)'], VEG033: ['Mint(Pudina)'],
+    VEG038: ['Banana - Green'], VEG039: ['Colacasia'],
     FRT001: ['Banana'], FRT002: ['Apple'], FRT003: ['Pomegranate'], FRT004: ['Orange'],
     FRT005: ['Amla(Nelli Kai)'], FRT006: ['Chikoos(Sapota)'], FRT007: ['Grapes'], FRT008: ['Guava'], FRT009: ['Mousambi(Sweet Lime)'],
     FRT010: ['Papaya'], FRT011: ['Pineapple'], FRT012: ['Seetapal', 'Custard Apple (Sharifa)'], FRT013: ['Water Melon'], FRT014: ['Karbuja(Musk Melon)'],
+    FRT017: ['Pear(Marasebu)'], FRT021: ['Ber(Zizyphus/Borehannu)'],
     GRN001: ['Wheat'], GRN002: ['Rice'], GRN004: ['Bengal Gram(Gram)(Whole)'], GRN005: ['Wheat'], GRN006: ['Jowar(Sorghum)'],
     GRN007: ['Bajra(Pearl Millet/Cumbu)'], GRN008: ['Ragi(Finger Millet)'], GRN010: ['Maize'], GRN011: ['Wheat'], GRN012: ['Wheat'], GRN013: ['Wheat'],
-    GRN014: ['Rice'], GRN015: ['Rice'], GRN016: ['Rice'], GRN017: ['Rice'], GRN018: ['Rice'],
+    GRN014: ['Rice'], GRN015: ['Rice'], GRN016: ['Rice'], GRN017: ['Rice'], GRN018: ['Rice'], GRN022: ['Barley (Jau)'],
     DAL001: ['Arhar Dal(Tur Dal)', 'Red gram split/Arhar dal/Tur dal', 'Arhar (Tur/Red Gram)(Whole)', 'Red gram/Arhar/Tur(whole)'],
     DAL002: ['Black Gram Dal (Urd Dal)', 'Black Gram(Urd Beans)(Whole)'],
     DAL003: ['Green Gram Dal (Moong Dal)', 'Green Gram(Moong)(Whole)'],
     DAL004: ['Bengal Gram Dal (Chana Dal)', 'Bengal Gram(Gram)(Whole)'],
     DAL005: ['Masur Dal', 'Lentil(Masur)(Whole)'],
     DAL007: ['Bengal Gram(Gram)(Whole)'], DAL009: ['Green Gram(Moong)(Whole)'], DAL011: ['Cowpea(Lobia/Karamani)'],
+    DAL015: ['Black Gram(Urd Beans)(Whole)'], DAL016: ['Soyabean'],
     SPC001: ['Sugar'], SPC003: ['Gur(Jaggery)'],
-    SPC011: ['Black pepper'], SPC012: ['Mustard'], SPC015: ['Cinamon(Dalchini)'], SPC017: ['Methi Seeds'], SPC018: ['Tamarind Fruit']
+    SPC011: ['Black pepper'], SPC012: ['Mustard'], SPC015: ['Cinamon(Dalchini)'], SPC017: ['Methi Seeds'], SPC018: ['Tamarind Fruit'],
+    SPC030: ['Sesamum(Sesame,Gingelly,Til)']
   };
   /* leafy greens and radish are quoted per bunch / piece in the mandi, everything else per quintal */
   const EACH = { VEG018: 'pc', VEG030: 'bunch', VEG031: 'bunch', VEG032: 'bunch', VEG033: 'bunch' };

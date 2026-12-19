@@ -22,20 +22,27 @@
   const PHOTOS = ['VEG001', 'VEG002', 'VEG003', 'VEG004', 'VEG005', 'VEG006', 'VEG007', 'VEG008', 'VEG009', 'VEG010',
     'VEG011', 'VEG012', 'VEG013', 'VEG014', 'VEG015', 'VEG016', 'VEG017', 'VEG018', 'VEG019', 'VEG020', 'VEG021', 'VEG022',
     'VEG023', 'VEG024', 'VEG025', 'VEG026', 'VEG027', 'VEG028', 'VEG029', 'VEG030', 'VEG031', 'VEG032', 'VEG033',
+    'VEG034', 'VEG035', 'VEG036', 'VEG037', 'VEG038', 'VEG039', 'VEG040', 'VEG041',
     'FRT001', 'FRT002', 'FRT003', 'FRT004', 'FRT005', 'FRT006', 'FRT007', 'FRT008', 'FRT009', 'FRT010', 'FRT011', 'FRT012', 'FRT013', 'FRT014',
+    'FRT015', 'FRT016', 'FRT017', 'FRT018', 'FRT019', 'FRT020', 'FRT021',
     'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
     'GRN007', 'GRN008', 'GRN009', 'GRN010', 'GRN011', 'GRN012', 'GRN013', 'GRN014', 'GRN015', 'GRN016', 'GRN017', 'GRN018', 'GRN019', 'GRN020',
+    'GRN021', 'GRN022', 'GRN023', 'GRN024', 'GRN025',
     'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'DAL006', 'DAL007', 'DAL008', 'DAL009', 'DAL010', 'DAL011', 'DAL012', 'DAL013', 'DAL014',
+    'DAL015', 'DAL016', 'DAL017',
     'OIL001', 'OIL002', 'OIL003', 'OIL004', 'OIL005',
     'OIL006', 'OIL007', 'OIL008', 'OIL009', 'OIL010', 'OIL011', 'OIL012',
+    'OIL013', 'OIL014',
     'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005',
     'DRY006', 'DRY007', 'DRY008', 'DRY009', 'DRY010', 'DRY011', 'DRY012', 'DRY013', 'DRY014', 'DRY015', 'DRY016', 'DRY017',
+    'DRY018', 'DRY019', 'DRY020',
     'SPC001', 'SPC002', 'SPC003', 'SPC004', 'SPC005', 'SPC006', 'SPC007',
     'SPC008', 'SPC009', 'SPC010', 'SPC011', 'SPC012', 'SPC013', 'SPC014', 'SPC015', 'SPC016', 'SPC017', 'SPC018', 'SPC019', 'SPC020', 'SPC021', 'SPC022', 'SPC023',
+    'SPC024', 'SPC025', 'SPC026', 'SPC027', 'SPC028', 'SPC029', 'SPC030', 'SPC031',
     'SNK001', 'SNK002', 'SNK003', 'SNK004', 'SNK005',
     'SNK006', 'SNK007', 'SNK008', 'SNK009', 'SNK010', 'SNK011', 'SNK012', 'SNK013', 'SNK014', 'SNK015', 'SNK016',
     'SNK017', 'SNK018', 'SNK019', 'SNK020', 'SNK021', 'SNK022', 'SNK023', 'SNK024', 'SNK025', 'SNK026', 'SNK027', 'SNK028',
-    'SNK029', 'SNK030', 'SNK031'];
+    'SNK029', 'SNK030', 'SNK031', 'SNK032', 'SNK033', 'SNK034'];
   const HERO_PHOTO = 'img/hero.jpg';
   const V = {
     kg: [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }],
@@ -84,6 +91,15 @@
     ['VEG031', 'Coriander (Kothimbir)', 'dhaniya kothimbir cilantro', 'veg', 'bunch', 11, 13, 0, 50, [{ l: '1 bunch', m: 1 }, { l: '2 bunches', m: 2 }, { l: '5 bunches', m: 5, d: 3 }], '', 0],
     ['VEG032', 'Methi (Fenugreek Leaves)', 'methi fenugreek', 'veg', 'bunch', 22, 26, 0, 30, [{ l: '1 bunch', m: 1 }, { l: '2 bunches', m: 2 }, { l: '5 bunches', m: 5, d: 3 }], '', 0],
     ['VEG033', 'Mint (Pudina)', 'pudina mint', 'veg', 'bunch', 18, 22, 0, 25, [{ l: '1 bunch', m: 1 }, { l: '2 bunches', m: 2 }, { l: '5 bunches', m: 5, d: 3 }], '', 0],
+    /* added 19 Dec 2026 at typical Pune prices; raw banana and arbi follow the daily mandi update */
+    ['VEG034', 'Spring Onion (Kanda Pat)', 'kanda pat hara pyaz hari pyaaz spring onion scallion', 'veg', 'bunch', 20, 25, 0, 25, [{ l: '1 bunch', m: 1 }, { l: '2 bunches', m: 2 }, { l: '5 bunches', m: 5, d: 3 }], '', 0],
+    ['VEG035', 'Sweet Corn', 'makka bhutta butta sweet corn american corn', 'veg', 'pc', 25, 30, 0, 40, [{ l: '1 cob', m: 1 }, { l: '3 cobs', m: 3, d: 3 }, { l: '6 cobs', m: 6, d: 5 }], '', 0],
+    ['VEG036', 'Button Mushroom', 'mushroom khumb alambe button mushroom', 'veg', 'pack', 60, 70, 0, 20, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 0],
+    ['VEG037', 'Broccoli', 'broccoli hari gobhi', 'veg', 'kg', 160, 190, 0, 10, [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }], '', 0],
+    ['VEG038', 'Raw Banana (Kacchi Kela)', 'kachcha kela kacche kele plantain raw banana', 'veg', 'kg', 50, 60, 0, 25, V.half, '', 0],
+    ['VEG039', 'Arbi (Colocasia)', 'arbi arvi alu kanda colocasia taro', 'veg', 'kg', 70, 85, 0, 20, V.half, '', 0],
+    ['VEG040', 'Dill (Shepu)', 'shepu suva soya sowa dill', 'veg', 'bunch', 20, 25, 0, 20, [{ l: '1 bunch', m: 1 }, { l: '2 bunches', m: 2 }, { l: '5 bunches', m: 5, d: 3 }], '', 0],
+    ['VEG041', 'Curry Leaves (Kadipatta)', 'kadipatta kadhi patta kadhilimb curry leaves', 'veg', 'bunch', 10, 12, 0, 40, [{ l: '1 bunch', m: 1 }, { l: '3 bunches', m: 3, d: 3 }], '', 0],
 
     ['FRT001', 'Banana (Robusta)', 'kela keli', 'fruits', 'dozen', 48, 60, 0, 40, [{ l: '6 pcs', m: 0.5 }, { l: '12 pcs', m: 1 }, { l: '24 pcs', m: 2, d: 3 }], '1571771894821-ce9b6c11b08e', 1],
     ['FRT002', 'Fresh Apples (Shimla)', 'seb apple', 'fruits', 'kg', 160, 199, 0, 50, V.half, '1560806887-1e4cd0b6cbd6', 1],
@@ -100,6 +116,14 @@
     ['FRT012', 'Custard Apple (Sitaphal)', 'sitaphal seetaphal sharifa custard apple', 'fruits', 'kg', 110, 132, 0, 15, V.half, '', 0],
     ['FRT013', 'Watermelon', 'tarbooj kalingad watermelon', 'fruits', 'kg', 17, 20, 0, 60, [{ l: '1 kg', m: 1 }, { l: '3 kg', m: 3 }, { l: '5 kg', m: 5, d: 3 }], '', 0],
     ['FRT014', 'Muskmelon', 'kharbuja kharbooja muskmelon cantaloupe', 'fruits', 'kg', 40, 48, 0, 25, [{ l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }], '', 0],
+    /* added 19 Dec 2026 at typical Pune prices; pear and ber follow the daily mandi update */
+    ['FRT015', 'Mahabaleshwar Strawberry', 'strawberry strawberries mahabaleshwar', 'fruits', 'kg', 300, 360, 0, 15, [{ l: '200 g box', m: 0.2 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1, d: 3 }], '', 1],
+    ['FRT016', 'Kiwi', 'kiwi kiwifruit', 'fruits', 'pack', 90, 110, 0, 20, [{ l: 'Pack of 3', m: 1 }, { l: 'Pack of 6', m: 2, d: 5 }], '', 0],
+    ['FRT017', 'Pear (Nashpati)', 'nashpati naspati pear babugosha', 'fruits', 'kg', 160, 190, 0, 20, V.half, '', 0],
+    ['FRT018', 'Black Grapes', 'kale angoor kali draksha black grapes', 'fruits', 'kg', 120, 140, 0, 25, V.half, '', 0],
+    ['FRT019', 'Tender Coconut (Shahale)', 'shahale naral nariyal pani tender coconut', 'fruits', 'pc', 50, 60, 0, 30, [{ l: '1 pc', m: 1 }, { l: '3 pcs', m: 3, d: 5 }], '', 0],
+    ['FRT020', 'Dragon Fruit', 'dragon fruit kamalam pitaya', 'fruits', 'pc', 80, 100, 0, 15, [{ l: '1 pc', m: 1 }, { l: '3 pcs', m: 3, d: 5 }], '', 0],
+    ['FRT021', 'Ber (Bor)', 'bor ber bore boran jujube', 'fruits', 'kg', 80, 100, 0, 20, V.half, '', 0],
 
     ['GRN001', 'Chakki Fresh Atta', 'gehu wheat flour aata', 'grains', 'kg', 40, 48, 5, 150, [{ l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 2.5 }, { l: '10 kg', m: 10, d: 4 }], '1574323347407-f5e1ad6d020b', 1],
     ['GRN002', 'Everyday Kolam / Sona Masoori Rice', 'chawal tandul rice', 'grains', 'kg', 48, 58, 5, 180, V.bulk, '1586201375761-83865001e31c', 0],
@@ -122,6 +146,12 @@
     ['GRN018', 'Murmura (Puffed Rice)', 'murmura kurmura churmure puffed rice', 'grains', 'kg', 70, 85, 5, 30, [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }], '', 0],
     ['GRN019', 'Sabudana', 'sabudana sago tapioca pearls', 'grains', 'kg', 90, 110, 5, 30, V.flour, '', 0],
     ['GRN020', 'Rolled Oats', 'oats rolled oats', 'grains', 'kg', 180, 220, 5, 20, V.flour, '', 0],
+    /* added 19 Dec 2026 at typical Pune shop prices; barley follows the daily mandi update */
+    ['GRN021', 'Quinoa', 'quinoa kinwa', 'grains', 'kg', 500, 600, 5, 10, [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }], '', 0],
+    ['GRN022', 'Barley (Jau)', 'jau jav satu barley', 'grains', 'kg', 90, 110, 5, 15, V.flour, '', 0],
+    ['GRN023', 'Foxtail Millet (Rala)', 'rala kangni navane kakum foxtail millet', 'grains', 'kg', 120, 140, 5, 15, V.flour, '', 0],
+    ['GRN024', 'Corn Flakes', 'corn flakes cornflakes breakfast cereal', 'grains', 'pack', 180, 210, 5, 25, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
+    ['GRN025', 'Pasta (Penne & Fusilli)', 'pasta penne fusilli macaroni', 'grains', 'pack', 120, 140, 5, 25, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
 
     ['DAL001', 'Toor / Arhar Dal', 'tuvar arhar pigeon pea dal', 'dals', 'kg', 137, 165, 5, 80, V.half, '', 1],
     ['DAL002', 'Urad Dal', 'udad black gram dal', 'dals', 'kg', 127, 150, 5, 55, V.half, '', 0],
@@ -138,6 +168,10 @@
     ['DAL012', 'Kulith (Horse Gram)', 'kulith kulthi hulga horse gram', 'dals', 'kg', 110, 130, 5, 20, V.half, '', 0],
     ['DAL013', 'Val (Field Beans)', 'val pavta dalimbi field beans lablab', 'dals', 'kg', 160, 190, 5, 20, V.half, '', 0],
     ['DAL014', 'Dried Green Peas (Hirwa Vatana)', 'vatana vatane matar hirwa dried green peas', 'dals', 'kg', 90, 110, 5, 30, V.half, '', 0],
+    /* added 19 Dec 2026 at typical Pune shop prices; whole urad and soybean follow the daily mandi update */
+    ['DAL015', 'Whole Urad (Sabut Urad)', 'sabut urad akkha udid whole black gram', 'dals', 'kg', 150, 175, 5, 20, V.half, '', 0],
+    ['DAL016', 'Soybean', 'soyabean soybean soya', 'dals', 'kg', 70, 85, 5, 20, V.half, '', 0],
+    ['DAL017', 'Dried Yellow Peas (Pivla Vatana)', 'pivla vatana safed matar ragda yellow peas', 'dals', 'kg', 90, 110, 5, 25, V.half, '', 0],
 
     ['OIL001', 'Sunflower Oil', 'refined tel sunflower oil', 'oils', 'L', 191, 215, 5, 60, V.oil, '', 1],
     ['OIL002', 'Kachi Ghani Mustard Oil', 'sarson tel mohri oil', 'oils', 'L', 225, 250, 5, 40, V.oil, '', 0],
@@ -152,6 +186,9 @@
     ['OIL010', 'Safflower (Kardai) Oil', 'kardai kardi kusum safflower oil', 'oils', 'L', 260, 290, 5, 20, V.oil, '', 0],
     ['OIL011', 'Corn Oil', 'makka makai corn oil', 'oils', 'L', 220, 250, 5, 20, V.oil, '', 0],
     ['OIL012', 'Buffalo Ghee', 'ghee tup bhains mhais buffalo ghee', 'oils', 'jar', 340, 380, 5, 20, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 2 }], '', 0],
+    /* added 19 Dec 2026 at typical Pune shop prices */
+    ['OIL013', 'Almond Oil', 'badam tel badam oil almond oil', 'oils', 'pack', 180, 220, 5, 15, [{ l: '100 ml', m: 1 }, { l: '200 ml', m: 2, d: 5 }], '', 0],
+    ['OIL014', 'Cottonseed Oil', 'sarki tel kapashi cottonseed oil', 'oils', 'L', 150, 170, 5, 30, V.oil, '', 0],
 
     ['DRY001', 'Fresh Full-Cream Milk', 'doodh dudh milk', 'dairy', 'L', 62, 66, 0, 80, [{ l: '500 ml', m: 0.5 }, { l: '1 L', m: 1 }], '1563636619-e9143da7973b', 1],
     ['DRY002', 'Fresh Paneer', 'paneer cottage cheese', 'dairy', 'pack', 90, 100, 0, 25, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 1],
@@ -171,6 +208,10 @@
     ['DRY015', 'Ladi Pav', 'pav pao ladi pav bun', 'dairy', 'pack', 30, 35, 0, 30, [{ l: '6 pav', m: 1 }, { l: '12 pav', m: 2, d: 3 }], '', 0],
     ['DRY016', 'Toast Rusk', 'rusk toast tost', 'dairy', 'pack', 55, 60, 5, 30, [{ l: '300 g', m: 1 }, { l: '600 g', m: 2, d: 3 }], '', 0],
     ['DRY017', 'Nankhatai', 'nankhatai nan khatai cookies', 'dairy', 'pack', 60, 70, 5, 25, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 0],
+    /* added 19 Dec 2026 at typical Pune shop prices */
+    ['DRY018', 'Plum Cake', 'plum cake fruit cake christmas cake', 'dairy', 'pack', 200, 240, 5, 20, [{ l: '400 g', m: 1 }, { l: '800 g', m: 2, d: 4 }], '', 1],
+    ['DRY019', 'Milk Powder', 'milk powder doodh powder dudh bhukti', 'dairy', 'pack', 230, 260, 5, 20, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
+    ['DRY020', 'Burger Buns', 'burger bun buns sesame bun', 'dairy', 'pack', 40, 45, 0, 25, [{ l: '4 buns', m: 1 }, { l: '8 buns', m: 2, d: 3 }], '', 0],
 
     ['SPC001', 'Refined Sugar', 'cheeni sakhar shakkar sugar', 'spices', 'kg', 61, 70, 5, 100, [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 3 }], '', 0],
     ['SPC002', 'Iodised Salt', 'namak mith salt', 'spices', 'pack', 23, 28, 0, 90, [{ l: '1 kg', m: 1 }], '', 0],
@@ -196,6 +237,15 @@
     ['SPC021', 'Green Tea (Loose Leaf)', 'green tea chai patti', 'spices', 'pack', 180, 220, 5, 20, [{ l: '100 g', m: 1 }, { l: '250 g', m: 2.5, d: 5 }], '', 0],
     ['SPC022', 'Kokum (Amsul)', 'kokum amsul solkadhi', 'spices', 'kg', 400, 480, 5, 10, SEED, '', 0],
     ['SPC023', 'Pure Honey', 'shahad madh honey', 'spices', 'pack', 250, 300, 5, 25, [{ l: '250 g', m: 0.5 }, { l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 1],
+    /* added 19 Dec 2026 at typical Pune shop prices; sesame follows the daily mandi update */
+    ['SPC024', 'Bay Leaf (Tamalpatra)', 'tamalpatra tej patta tejpatta bay leaf', 'spices', 'kg', 300, 360, 5, 8, SP, '', 0],
+    ['SPC025', 'Star Anise (Badiyan)', 'badiyan chakri phool chakra phool star anise', 'spices', 'kg', 1200, 1450, 5, 5, SP, '', 0],
+    ['SPC026', 'Fennel Seeds (Saunf)', 'saunf badishep sounf fennel', 'spices', 'kg', 250, 300, 5, 15, SEED, '', 0],
+    ['SPC027', 'Nutmeg (Jaiphal)', 'jaiphal jayphal nutmeg', 'spices', 'kg', 1200, 1500, 5, 4, [{ l: '25 g', m: 0.025 }, { l: '50 g', m: 0.05 }, { l: '100 g', m: 0.1 }], '', 0],
+    ['SPC028', 'Black Cardamom (Badi Elaichi)', 'badi elaichi masala velchi moti elaichi black cardamom', 'spices', 'kg', 2000, 2400, 5, 4, SP, '', 0],
+    ['SPC029', 'Saffron (Kesar)', 'kesar keshar zafran saffron', 'spices', 'pack', 350, 400, 5, 10, [{ l: '1 g', m: 1 }, { l: '2 g', m: 2, d: 3 }], '', 0],
+    ['SPC030', 'Sesame Seeds (Til)', 'til teel safed til sesame seeds', 'spices', 'kg', 220, 260, 5, 15, SEED, '', 0],
+    ['SPC031', 'Poppy Seeds (Khus Khus)', 'khus khus khaskhas posto poppy seeds', 'spices', 'kg', 1800, 2200, 5, 5, SP, '', 0],
 
     ['SNK001', 'Cream & Digestive Biscuits', 'biscuit cookies', 'snacks', 'pack', 35, 40, 5, 120, [{ l: '1 pack', m: 1 }, { l: 'Pack of 3', m: 3, d: 5 }], '1558961363-fa8fdf82db35', 0],
     ['SNK002', 'Instant Noodles (Pack of 4)', 'noodles maggi', 'snacks', 'pack', 60, 64, 5, 70, [{ l: 'Pack of 4', m: 1 }, { l: 'Pack of 8', m: 2, d: 4 }], '', 1],
@@ -229,7 +279,11 @@
     /* added 19 Dec 2026 at typical Pune shop prices */
     ['SNK029', 'Safety Matches (10 Boxes)', 'machis maachis kaadi peti matchbox matches', 'snacks', 'pack', 20, 20, 5, 60, [{ l: '10 boxes', m: 1 }, { l: '20 boxes', m: 2 }], '', 0],
     ['SNK030', 'Aluminium Foil', 'aluminium aluminum foil silver paper wrap', 'snacks', 'pack', 99, 120, 18, 30, [{ l: '9 m roll', m: 1 }, { l: '18 m roll', m: 2, d: 5 }, { l: '72 m roll', m: 8, d: 12 }], '', 0],
-    ['SNK031', 'Chocolate Bar', 'chocolate choco milk dark chocolate', 'snacks', 'pack', 100, 120, 5, 40, [{ l: '50 g', m: 0.5 }, { l: '100 g', m: 1 }, { l: 'Pack of 3 (100 g)', m: 3, d: 5 }], '', 1]
+    ['SNK031', 'Chocolate Bar', 'chocolate choco milk dark chocolate', 'snacks', 'pack', 100, 120, 5, 40, [{ l: '50 g', m: 0.5 }, { l: '100 g', m: 1 }, { l: 'Pack of 3 (100 g)', m: 3, d: 5 }], '', 1],
+    /* added 19 Dec 2026 at typical Pune shop prices */
+    ['SNK032', 'Strawberry Jam', 'jam strawberry jam fruit jam', 'snacks', 'jar', 160, 190, 5, 25, [{ l: '200 g', m: 0.4 }, { l: '500 g', m: 1 }], '', 0],
+    ['SNK033', 'Peanut Butter', 'peanut butter shengdana butter', 'snacks', 'jar', 220, 260, 5, 20, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
+    ['SNK034', 'Soan Papdi', 'soan papdi son papdi patisa sweets mithai', 'snacks', 'pack', 80, 95, 5, 30, [{ l: '250 g', m: 1 }, { l: '500 g', m: 2, d: 3 }], '', 0]
   ];
 
   AD.SEED_PRODUCTS = RAW.map((r, i) => ({
@@ -237,7 +291,7 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 16;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate
+  AD.CATALOG_VERSION = 17;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
@@ -248,6 +302,9 @@
   for (let i = 8; i <= 23; i++) AD.SEED_ADDED['SPC' + String(i).padStart(3, '0')] = 13;   // 13: SPC008–SPC023
   for (let i = 6; i <= 28; i++) AD.SEED_ADDED['SNK' + String(i).padStart(3, '0')] = 14;   // 14: SNK006–SNK028
   for (let i = 29; i <= 31; i++) AD.SEED_ADDED['SNK0' + i] = 16;   // 16: SNK029–SNK031
+  ['VEG034', 'VEG035', 'VEG036', 'VEG037', 'VEG038', 'VEG039', 'VEG040', 'VEG041', 'FRT015', 'FRT016', 'FRT017', 'FRT018', 'FRT019', 'FRT020', 'FRT021',
+    'GRN021', 'GRN022', 'GRN023', 'GRN024', 'GRN025', 'DAL015', 'DAL016', 'DAL017', 'OIL013', 'OIL014', 'DRY018', 'DRY019', 'DRY020',
+    'SPC024', 'SPC025', 'SPC026', 'SPC027', 'SPC028', 'SPC029', 'SPC030', 'SPC031', 'SNK032', 'SNK033', 'SNK034'].forEach(s => { AD.SEED_ADDED[s] = 17; });   // 17: 39 more across every category
 
   AD.HERO_IMG = HERO_PHOTO;
 
