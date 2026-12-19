@@ -228,6 +228,7 @@
       '<input id="q" class="in" type="search" placeholder="Search “atta”, “paneer”, or “help”, “track order”…" autocomplete="off" aria-label="Search products, help, orders and account" aria-autocomplete="list" aria-controls="ac" aria-expanded="false" value="' + esc(S.q) + '" data-input="q-input">' +
       '<div class="ac" id="ac" role="listbox" hidden></div></div>' +
       '<button type="button" class="btn ghost hide-m trk-btn" data-act="open-track" aria-label="Track order">' + ic('truck', 18) + '<span class="bt">Track order</span><i class="trk-n" id="trk-n" hidden></i></button>' +
+      (AD.sfx ? AD.sfx.button('hide-m') : '') +
       '<span class="acct-w" id="acct-w">' + acctBtns() + '</span>' +
       '<button type="button" class="cart-btn hide-m" data-act="open-cart" aria-label="Open cart"><span class="cb-ic">' + ic('cart') + '<i id="cart-count" hidden>0</i></span><span id="cart-total">My Cart</span></button>' +
       '</div><nav class="wrap sh-links scroll" aria-label="Category quick links">' +
@@ -1150,7 +1151,7 @@
     AD.db.set('custCity', { pin, city, area });
     AD.db.set('custPin', pin);
     AD.db.set('cart', []);
-    S.step = 'done'; S.lastOrder = order.no;
+    S.step = 'done'; S.lastOrder = order.no; if (AD.sfx) AD.sfx.play('ok');
     renderDrawer(); updateCartUI(); renderGrid(); refreshLive();
     AD.ui.toast('Order ' + order.no + ' placed successfully');
     /* live mode: the bill goes to the customer's email and mobile by itself (netlify/functions/send-bill.mjs) */

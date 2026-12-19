@@ -155,7 +155,7 @@
       '<div class="who">' + ic('user', 16) + '<span>' + esc(sess.email) + '</span></div>' +
       '<button type="button" class="nav-i" data-act="logout">' + ic('logout', 18) + '<span>Log out</span></button></div></aside>' +
       '<div class="amain"><div class="ahead"><header class="atop"><div><h1>' + TITLES[t] + '</h1><small>' + today + '</small></div>' +
-      '<div class="atop-r"><a class="btn ghost sm hide-s" href="index.html">' + ic('store', 16) + ' Storefront</a>' +
+      '<div class="atop-r">' + (AD.sfx ? AD.sfx.button('sm') : '') + '<a class="btn ghost sm hide-s" href="index.html">' + ic('store', 16) + ' Storefront</a>' +
       (t !== 'pos' ? '<a class="btn sm" href="#admin-pos">' + ic('plus', 16) + ' New bill</a>' : '') +
       '<button type="button" class="btn ghost sm show-t" data-act="logout" aria-label="Log out">' + ic('logout', 16) + '</button></div></header>' +
       '<nav class="mtabs scroll" aria-label="Admin sections">' + nav + '</nav></div>' +
@@ -410,7 +410,7 @@
       by: (AD.db.session() || {}).email || ''
     };
     AD.db.adjustStock(lines, -1);
-    AD.db.addInvoice(inv);
+    AD.db.addInvoice(inv); if (AD.sfx) AD.sfx.play('ok');
     const fmt = P.fmt;
     P = freshPos(); P.fmt = fmt; savePos();
     vPos();
