@@ -78,6 +78,7 @@ The photos for DAL001, DAL002, DAL003, DAL005, DRY001, DRY002, DRY003, DRY004, D
 | DAL014.jpg | Gaurav Dhwaj Khadka | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dried_Green_Peas.jpg |
 | OIL001.jpg | torange.biz | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Sunflower_oil_and_sunflower.jpg |
 | OIL002.jpg | Biswarup Ganguly | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Mustard_Oil_%26_Seeds_-_Kolkata_2003-10-31_00537.JPG |
+| OIL003.jpg | KISUMAR123 | CC0 | https://commons.wikimedia.org/wiki/File:Groundnut_oil.jpg |
 | OIL004.jpg | United Soybean Board | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Soybean_Oil,_Meal_and_Beans_(10059732523).jpg |
 | OIL005.jpg | Rainer Z ... | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Butterschmalz-3.jpg |
 | OIL006.jpg | Phu Thinh Co | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Coconut_and_oil.jpg |

@@ -97,7 +97,7 @@ The app works fully offline. Only the Google font loads from the internet, and t
 - Change all of this under Admin → Shop Settings → Delivery across India. Untick the fresh-items box to ship everything everywhere.
 
 ## Product pictures
-- **160 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 20 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
+- **161 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 20 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
 - **Every other product shows a generated drawing** (`js/art.js`): a bowl of dal, a ghee jar, paneer cubes, a milk bottle and so on. A product you add yourself shows its category icon.
 - **To use your own photo:** go to Admin → Inventory and click the product's picture (or Edit → Upload photo). Photos are resized to 480 px and go live on the storefront straight away. Edit → "Remove photo" switches back to the drawing.
 

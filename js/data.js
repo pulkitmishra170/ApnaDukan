@@ -26,7 +26,7 @@
     'GRN001', 'GRN002', 'GRN003', 'GRN004', 'GRN005', 'GRN006',
     'GRN007', 'GRN008', 'GRN009', 'GRN010', 'GRN011', 'GRN012', 'GRN013', 'GRN014', 'GRN015', 'GRN016', 'GRN017', 'GRN018', 'GRN019', 'GRN020',
     'DAL001', 'DAL002', 'DAL003', 'DAL004', 'DAL005', 'DAL006', 'DAL007', 'DAL008', 'DAL009', 'DAL010', 'DAL011', 'DAL012', 'DAL013', 'DAL014',
-    'OIL001', 'OIL002', 'OIL004', 'OIL005',
+    'OIL001', 'OIL002', 'OIL003', 'OIL004', 'OIL005',
     'OIL006', 'OIL007', 'OIL008', 'OIL009', 'OIL010', 'OIL011', 'OIL012',
     'DRY001', 'DRY002', 'DRY003', 'DRY004', 'DRY005',
     'DRY006', 'DRY007', 'DRY008', 'DRY009', 'DRY010', 'DRY011', 'DRY012', 'DRY013', 'DRY014', 'DRY015', 'DRY016', 'DRY017',
@@ -232,7 +232,7 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 14;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials
+  AD.CATALOG_VERSION = 15;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
