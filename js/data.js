@@ -34,7 +34,8 @@
     'SPC008', 'SPC009', 'SPC010', 'SPC011', 'SPC012', 'SPC013', 'SPC014', 'SPC015', 'SPC016', 'SPC017', 'SPC018', 'SPC019', 'SPC020', 'SPC021', 'SPC022', 'SPC023',
     'SNK001', 'SNK002', 'SNK003', 'SNK004', 'SNK005',
     'SNK006', 'SNK007', 'SNK008', 'SNK009', 'SNK010', 'SNK011', 'SNK012', 'SNK013', 'SNK014', 'SNK015', 'SNK016',
-    'SNK017', 'SNK018', 'SNK019', 'SNK020', 'SNK021', 'SNK022', 'SNK023', 'SNK024', 'SNK025', 'SNK026', 'SNK027', 'SNK028'];
+    'SNK017', 'SNK018', 'SNK019', 'SNK020', 'SNK021', 'SNK022', 'SNK023', 'SNK024', 'SNK025', 'SNK026', 'SNK027', 'SNK028',
+    'SNK029', 'SNK030', 'SNK031'];
   const HERO_PHOTO = 'img/hero.jpg';
   const V = {
     kg: [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }],
@@ -224,7 +225,11 @@
     ['SNK025', 'Phool Jhadu (Grass Broom)', 'jhadu jhaadu kharata phool jhadu broom', 'snacks', 'pc', 120, 150, 5, 20, [{ l: '1 pc', m: 1 }], '', 0],
     ['SNK026', 'Toilet Tissue Rolls', 'toilet paper tissue roll', 'snacks', 'pack', 120, 150, 18, 30, [{ l: 'Pack of 4', m: 1 }, { l: 'Pack of 10', m: 2.5, d: 8 }], '', 0],
     ['SNK027', 'Mosquito Coils', 'machhar coil mosquito coil', 'snacks', 'pack', 50, 55, 18, 40, [{ l: 'Pack of 10', m: 1 }], '', 0],
-    ['SNK028', 'Toilet Cleaner', 'toilet cleaner harpic', 'snacks', 'pack', 99, 115, 18, 30, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 5 }], '', 0]
+    ['SNK028', 'Toilet Cleaner', 'toilet cleaner harpic', 'snacks', 'pack', 99, 115, 18, 30, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 5 }], '', 0],
+    /* added 19 Dec 2026 at typical Pune shop prices */
+    ['SNK029', 'Safety Matches (10 Boxes)', 'machis maachis kaadi peti matchbox matches', 'snacks', 'pack', 20, 20, 5, 60, [{ l: '10 boxes', m: 1 }, { l: '20 boxes', m: 2 }], '', 0],
+    ['SNK030', 'Aluminium Foil', 'aluminium aluminum foil silver paper wrap', 'snacks', 'pack', 99, 120, 18, 30, [{ l: '9 m roll', m: 1 }, { l: '18 m roll', m: 2, d: 5 }, { l: '72 m roll', m: 8, d: 12 }], '', 0],
+    ['SNK031', 'Chocolate Bar', 'chocolate choco milk dark chocolate', 'snacks', 'pack', 100, 120, 5, 40, [{ l: '50 g', m: 0.5 }, { l: '100 g', m: 1 }, { l: 'Pack of 3 (100 g)', m: 3, d: 5 }], '', 1]
   ];
 
   AD.SEED_PRODUCTS = RAW.map((r, i) => ({
@@ -232,7 +237,7 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=4' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 15;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo
+  AD.CATALOG_VERSION = 16;   // 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
@@ -242,6 +247,7 @@
   for (let i = 6; i <= 14; i++) AD.SEED_ADDED['DAL' + String(i).padStart(3, '0')] = 12;   // 12: DAL006–DAL014
   for (let i = 8; i <= 23; i++) AD.SEED_ADDED['SPC' + String(i).padStart(3, '0')] = 13;   // 13: SPC008–SPC023
   for (let i = 6; i <= 28; i++) AD.SEED_ADDED['SNK' + String(i).padStart(3, '0')] = 14;   // 14: SNK006–SNK028
+  for (let i = 29; i <= 31; i++) AD.SEED_ADDED['SNK0' + i] = 16;   // 16: SNK029–SNK031
 
   AD.HERO_IMG = HERO_PHOTO;
 
