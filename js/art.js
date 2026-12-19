@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — generated product illustrations (inline SVG, work offline).
    Used for any product without a photo, and as the fallback when a photo can't load.
    ART maps an SKU to a drawing type and colours; products without an entry get their category icon tile. */

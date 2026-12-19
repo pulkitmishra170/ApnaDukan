@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — online UPI payment to the shop's own UPI ID (Admin → Shop settings → Online UPI payment).
    No payment company in between: the customer pays from GPay / PhonePe / Paytm / any UPI app, then types the
    12-digit UPI reference (UTR). Staff check it arrived in the shop's UPI app and click "Payment received".

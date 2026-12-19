@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — inline Lucide-style icon set (no network needed) */
 window.AD = window.AD || {};
 AD.ICONS = {

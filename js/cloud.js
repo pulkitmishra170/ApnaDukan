@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — live online mode (Supabase).
    Stays OFF until js/config.js has your Supabase project URL and key. Then products, prices, stock,
    orders, invoices and settings live in one online database, and every open phone / computer

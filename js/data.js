@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — seed catalogue (December 2026 market rates, ₹ INR), settings and demo records */
 (function () {
   'use strict';

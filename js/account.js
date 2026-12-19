@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — customer accounts: register, log in, log out, profile, password.
    Customers must be logged in to place an order.
    Passwords are never stored: only a salted PBKDF2-SHA-256 hash (150,000 rounds).

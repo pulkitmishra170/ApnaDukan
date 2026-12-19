@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — daily market prices from the Government of India's mandi price feed (Agmarknet, on data.gov.in).
    Runs in the back office: when admin.html opens, and every few hours while it stays open, it fetches today's
    wholesale (modal) price for each loose item from the shop's own district (Pune), or the state if the district

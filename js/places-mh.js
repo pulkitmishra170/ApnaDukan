@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan: every Maharashtra town with its localities and villages, from the India Post post-office directory
    (api.postalpincode.in, downloaded 15 Dec 2026). Format per town: "pincode:Locality,Locality|pincode:...", main post office first.
    Each pincode's main post office gives the town. District headquarters also take the pincodes next to their head office's,

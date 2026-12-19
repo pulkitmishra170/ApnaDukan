@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — storefront motion: scroll reveals, count-up stats, hero tilt, fly-to-cart, confetti, ripples, back-to-top.
    Storefront only (body.store). Everything is skipped when the visitor asks for reduced motion. */
 (function () {

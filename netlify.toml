@@ -1,8 +1,8 @@
 # Netlify: deploys automatically on every push to main.
-# Plain HTML/CSS/JS, so nothing is compiled. The build step only copies the website's own files into site/,
+# The build step (build.sh) copies only the website's own files into site/ and minifies the JS and CSS,
 # so the database script, the guides, the .bat files and the function source are never published.
 [build]
-  command = "rm -rf site && mkdir site && cp -r index.html admin.html 404.html css js img site/"
+  command = "bash build.sh"
   publish = "site"
 
 # Serverless function that emails / SMSes bills (netlify/functions/send-bill.mjs). Its keys go in

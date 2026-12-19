@@ -88,7 +88,7 @@ Customers can report a problem with an order: a damaged or expired item, a wrong
 - **Automatic log-out:** the back office logs out after 60 seconds without any mouse movement, click, scroll or key press, so a shared counter computer isn't left open.
 - **Security headers** (`netlify.toml`): a Content-Security-Policy allows scripts only from the site itself, and the pages can't be framed by other sites. The headers also switch off camera, microphone and location access and always use HTTPS.
 - **No outside scripts:** the Supabase library is a pinned copy in `js/vendor/` (version and SHA-256 noted in `js/cloud.js`), not loaded from a CDN.
-- **Only the website is published:** Netlify's build step copies `index.html`, `admin.html`, `404.html`, `css/`, `js/` and `img/` into `site/`, so the SQL script, guides and `.bat` files are never online.
+- **Only the website is published, minified:** Netlify runs `build.sh`, which copies `index.html`, `admin.html`, `404.html`, `css/`, `js/` and `img/` into `site/` and minifies the JavaScript and CSS with a pinned esbuild. The SQL script, guides and `.bat` files are never online, and the published code is compact and hard to read. The source in this repository stays readable.
 - **Abuse limits (live mode):** the database accepts at most 20 orders an hour from one internet connection, 5 an hour for one mobile number and 10 complaints an hour from one connection. Admins are never limited.
 
 The app works fully offline. Only the Google font loads from the internet, and the app falls back to Segoe UI without it.
@@ -140,3 +140,9 @@ The app works fully offline. Only the Google font loads from the internet, and t
 
 See **DEPLOY.md**: Supabase (free online database, live sync, admin login) + Netlify (free hosting). Fill in `js/config.js`, run `supabase-setup.sql` once, then drag the folder onto Netlify Drop. With `js/config.js` empty the app keeps working offline as before.
 
+
+## Copyright
+
+Copyright (c) 2026 pulkitmishra170. All rights reserved. See `LICENSE`: the code, designs and styles may not be copied, reused or redistributed without written permission. Every code file and page starts with this notice, and the minified files keep it. Product photos keep their own free licences (`img/CREDITS.md`).
+
+Minifying makes copying harder, but anything a browser runs can still be saved by a visitor; the notice is what gives you legal grounds to have a copy taken down. Keep the GitHub repository private if you don't want the readable source to be public.

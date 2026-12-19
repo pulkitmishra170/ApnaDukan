@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — GST invoice / receipt rendering (Thermal 80 mm and A4) and printing */
 (function () {
   'use strict';

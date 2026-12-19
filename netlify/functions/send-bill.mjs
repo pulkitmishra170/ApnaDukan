@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan: sends a bill to the customer automatically, by email (Brevo) and SMS (Fast2SMS).
    The website calls it right after an order is placed or a bill is saved. It works only in live (Supabase) mode.
 

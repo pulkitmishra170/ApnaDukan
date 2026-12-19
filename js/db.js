@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — data layer.
    Every read and write goes through AD.db, so this one file can later be swapped for
    Supabase / Firebase calls without touching the storefront or admin screens.

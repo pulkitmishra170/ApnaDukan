@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — admin: login, dashboard, POS billing desk, inventory & live prices, online orders, customer complaints, invoice history, settings */
 (function () {
   'use strict';

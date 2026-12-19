@@ -27,8 +27,8 @@ The anon key is meant to be public: the database rules in `supabase-setup.sql` d
 The first time you log in to `admin.html`, an empty database is filled with the starting catalogue and the default shop settings. Go to **Shop settings** and enter your real shop name, address, pincode, phone and GSTIN.
 
 ## 3. Put it online (Netlify)
-- **Automatic (recommended):** in Netlify, choose **Add new site → Import an existing project**, then pick this GitHub repository. `netlify.toml` is already set up and every push to `main` deploys. Its build step copies only the website's files (`index.html`, `admin.html`, `404.html`, `css/`, `js/`, `img/`) into `site/` and publishes that, so `supabase-setup.sql`, the guides and the `.bat` files are never online.
-- **Quick:** drag the whole `ApnaDukan` folder onto [app.netlify.com/drop](https://app.netlify.com/drop). This skips the build step and uploads every file; `netlify.toml` still blocks the SQL script and the guides.
+- **Automatic (recommended):** in Netlify, choose **Add new site → Import an existing project**, then pick this GitHub repository. `netlify.toml` is already set up and every push to `main` deploys. Its build step (`build.sh`) copies only the website's files (`index.html`, `admin.html`, `404.html`, `css/`, `js/`, `img/`) into `site/`, minifies the JavaScript and CSS, and publishes that, so `supabase-setup.sql`, the guides and the `.bat` files are never online.
+- **Quick:** drag the whole `ApnaDukan` folder onto [app.netlify.com/drop](https://app.netlify.com/drop). This skips the build step, so every file is uploaded unminified; `netlify.toml` still blocks the SQL script and the guides.
 
 `netlify.toml` also sends security headers with every page (see **Security** in `README.md`). Its Content-Security-Policy lets pages talk only to the site itself, `*.supabase.co` and the government mandi feed. If you ever put Supabase on your own domain, add that domain to `connect-src`, both as `https://` and `wss://`, or the live database will be blocked.
 

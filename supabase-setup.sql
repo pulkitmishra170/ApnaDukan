@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission.
 -- ApnaDukan: online database setup for Supabase (free plan).
 -- Supabase dashboard → SQL Editor → New query → paste this whole file → Run.
 -- Safe to run again later.

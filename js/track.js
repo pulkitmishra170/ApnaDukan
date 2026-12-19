@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — order tracking, shared by the shop (customer tracker) and the back office (Online orders).
    Steps: Order placed → Packed → [Shipped, only for orders outside the city] → Out for delivery → Delivered.
    The shop confirms each step in Admin → Online orders: "Packed" and "Delivered" change the order's status,

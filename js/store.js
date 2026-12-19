@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — customer storefront: header, search, filters, product cards, cart drawer, checkout */
 (function () {
   'use strict';

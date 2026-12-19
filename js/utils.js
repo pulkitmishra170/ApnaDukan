@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — shared helpers: formatting, pricing, GST maths, UI primitives */
 (function () {
   'use strict';
