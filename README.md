@@ -135,6 +135,8 @@ Customers tap a product's photo or name, on its card or in the cart, to open its
 - **Dates:** manufactured or packed on, best before or expiry with the days left, and shelf life.
 - **Product information:** brand, about, ingredients, how to store, country of origin, manufacturer or packer, FSSAI licence number, and a vegetarian or non-vegetarian mark.
 
+**Hover preview (computers):** pointing the mouse at a product card for a moment pops up an animated card beside it with every pack and its price, stock, delivery time, dates, origin and storage. It flips to the left near the right edge, closes when the mouse leaves, and clicking still opens the full details. Phones and tablets have no hover, so a tap opens the full details as before. With "reduce motion" switched on in the computer's settings, it appears without the animation.
+
 Enter these in Admin → Products → edit a product → *Details shown to customers*. Every field is optional, and only what you fill in is shown; nothing is made up. Products without dates tell the customer to check the pack, and fresh vegetables and fruits say they have no printed dates.
 
 **Expiry dates stop sales.** The dates are for the stock you are selling now, so update them when new stock arrives. From the day after the expiry date, the product shows as **Expired**: customers can't add it to the cart or order it, and in live mode the database refuses it too (re-run `supabase-setup.sql` after this update). Admin → Inventory shows *Expired* or *Expires in N days* (within a week) next to the stock. The POS billing desk doesn't block expired items, so check the pack at the counter.

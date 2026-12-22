@@ -268,6 +268,78 @@
         row('Category', esc(c.name)) + row('GST', esc(p.gst) + '%') + row('Product code (SKU)', '<code>' + esc(p.sku) + '</code>') + '</dl></section>';
   }
 
+  /* ---------------- hover preview (mouse only) ----------------
+     Pointing at a product card for a moment pops up a card beside it with the product's details: every pack with its
+     price, stock, delivery, dates and what the shop entered. Clicking still opens the full details. Phones and tablets
+     have no hover, so there a tap opens the full details as before. */
+  const canHover = () => !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  const PEEK_DELAY = 350;   // ms before it opens, so sweeping the mouse across the grid doesn't flash cards
+  let peekT = 0, peekFor = null;
+  function peekHtml(p) {
+    const I = p.info || {}, vs = AD.variants(p), vi = selVi(p), price = AD.vPrice(p, vi), mrp = AD.vMrp(p, vi), off = AD.offPct(mrp, price);
+    const st = stockInfo(p), z = zone(), held = blocked(p, z), x = AD.expiry(p), c = AD.catById(p.cat) || { name: p.cat }, food = FOOD[I.food], per = PER_UNIT[p.unit];
+    const t = s => esc(String(s || '').trim());
+    const row = (k, v) => v ? '<div><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>' : '';
+    const left = !x ? '' : x.expired ? ' <span class="pill out">Expired</span>' : x.days === 0 ? ' <span class="pill low">Today</span>' :
+      ' <span class="pill ' + (x.soon ? 'low' : 'okp') + '">' + x.days + ' day' + (x.days > 1 ? 's' : '') + ' left</span>';
+    const facts = row('Packed on', I.mfg ? esc(AD.fmtYmd(I.mfg)) : '') + row('Best before', I.exp ? esc(AD.fmtYmd(I.exp)) + left : '') + row('Shelf life', t(I.shelf)) +
+      row('Origin', t(I.origin)) + row('Store', t(I.storage)) + row('GST', esc(p.gst) + '%');
+    return '<div class="pk-img">' + AD.img(p) + (off ? '<span class="off">' + off + '% OFF</span>' : '') + '</div>' +
+      '<div class="pk-b">' +
+        '<small class="pk-cat">' + (I.brand ? '<b>' + t(I.brand) + '</b> · ' : '') + esc(c.name) + '</small>' +
+        '<b class="pk-name">' + esc(p.name) + '</b>' +
+        (food ? '<span class="pd-food ' + food[0] + '"><i aria-hidden="true"></i>' + food[1] + '</span>' : '') +
+        '<div class="pk-price"><b>' + inr(price) + '</b>' + (mrp > price ? '<s>' + inr(mrp) + '</s><span class="pd-off">' + off + '% off</span>' : '') + '</div>' +
+        (per ? '<small class="mut">' + inr(Math.round(price / (AD.vOf(p, vi).m || 1))) + ' per ' + per + ' · GST included</small>' : '<small class="mut">GST included</small>') +
+        (vs.length > 1 ? '<ul class="pk-packs">' + vs.map((v, i) => { const pr = AD.vPrice(p, i), mr = AD.vMrp(p, i);
+          return '<li' + (i === vi ? ' class="on"' : '') + '><span>' + esc(v.l) + '</span><b>' + inr(pr) + '</b>' + (mr > pr ? '<s>' + inr(mr) + '</s>' : '<s></s>') + '</li>'; }).join('') + '</ul>' : '') +
+        '<span class="stock ' + st.c + '">' + st.t + '</span>' +
+        '<small class="pd-eta">' + ic(held ? 'pin' : 'clock', 13) + ' ' + (held ? 'Delivered only within ' + esc(cfg().city) : 'Delivery ' + esc(z.etaLong || z.eta)) + '</small>' +
+        (I.about ? '<p class="pk-about">' + t(I.about) + '</p>' : '') +
+        '<dl class="pk-dl">' + facts + '</dl>' +
+        (!I.mfg && !I.exp ? '<small class="mut">' + (p.cat === 'veg' || p.cat === 'fruits' ? 'Fresh produce: no printed dates.' : 'Dates: see the pack.') + '</small>' : '') +
+        '<small class="pk-more">' + ic('arrowRight', 13) + ' Click for full details</small>' +
+      '</div>';
+  }
+  function showPeek(card) {
+    const p = AD.db.getProduct(card.id.slice(3)); if (!p) return;
+    let el = document.getElementById('pc-peek');
+    if (!el) { el = document.createElement('div'); el.id = 'pc-peek'; el.className = 'pk'; el.setAttribute('role', 'tooltip'); document.body.appendChild(el); }
+    el.classList.remove('show', 'left', 'mid');
+    el.innerHTML = peekHtml(p);
+    /* beside the card: to the right if it fits, else to the left, else over the card; kept inside the window */
+    const r = card.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 12, vw = window.innerWidth, vh = window.innerHeight;
+    let x = r.right + gap, side = '';
+    if (x + w > vw - 8) { x = r.left - gap - w; side = 'left'; }
+    if (x < 8) { x = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)); side = 'mid'; }
+    const y = Math.max(8, Math.min(vh - h - 8, r.top));
+    el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
+    if (side) el.classList.add(side);
+    void el.offsetWidth;   // start the animation from the hidden state
+    el.classList.add('show');
+    card.setAttribute('aria-describedby', 'pc-peek');
+  }
+  function hidePeek() {
+    clearTimeout(peekT);
+    if (peekFor) peekFor.removeAttribute('aria-describedby');
+    peekFor = null;
+    const el = document.getElementById('pc-peek'); if (el) el.classList.remove('show');
+  }
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse' || !canHover()) return;
+    const card = e.target.closest && e.target.closest('.pc');
+    if (card === peekFor) return;
+    hidePeek();
+    if (!card || !card.id) return;
+    peekFor = card;
+    peekT = setTimeout(() => { if (peekFor === card && card.isConnected && !S.drawer && !AD.ui.top()) showPeek(card); }, PEEK_DELAY);
+  });
+  document.addEventListener('pointerout', e => { if (peekFor && !peekFor.contains(e.relatedTarget)) hidePeek(); });
+  document.addEventListener('pointerdown', hidePeek, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hidePeek(); });
+  window.addEventListener('scroll', hidePeek, { passive: true });
+  window.addEventListener('blur', hidePeek);
+
   /* ---------------- page sections ---------------- */
   const HERO_SVG = '<svg class="hero-ill" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
     '<linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bbf7d0"/><stop offset="1" stop-color="#86efac"/></linearGradient>' +
