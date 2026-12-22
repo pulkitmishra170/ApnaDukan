@@ -221,8 +221,7 @@ The photos for DAL001, DAL002, DAL003, DAL005, DRY001, DRY002, DRY003, DRY004, D
 | SWT011.jpg | Rsrikanth05 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Petha-from-Agra.JPG |
 | SWT012.jpg | Anshuanshu333 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Anshu%27s_Kitchen%27s_Gujiya.jpg |
 | SWT013.jpg | Thamizhpparithi Maari | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Badusha.jpg |
-| SWT015.jpg | Raj suharsh | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Indori_khajrana_modak.png |
-| SWT016.jpg | Jay del Corro | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Almond_Khoa_based_burfi_Mumbai_India_(cropped).jpg |
+| SWT014.jpg | Unknown (public domain; a Dharwad pedha, the same brown, sugar-coated style as Satara kandi pedha) | Public domain | https://commons.wikimedia.org/wiki/File:Dharwad_peda.jpg |
 | SWT017.jpg | Patelaahil | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Milk_cake.jpg |
 | SWT018.jpg | Milind Bhadvankar | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kalakand_-_Our_home_at_Pune_-_Maharashtra_-IMG_20200824_184539.jpg |
 | SWT019.jpg | Premnath Thirumalaisamy (original file) ; cropped by Off-shell | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:1_Gulab_Jamun_Mithai_Sweets_of_India_cropped.jpg |

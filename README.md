@@ -139,7 +139,7 @@ A separate **Sweets** section (in the menu and as a category tile) with 30 sweet
 - **Milk sweets:** Kandi Pedha, Mawa Modak, Mawa Barfi, Milk Cake, Kalakand, Gulab Jamun, Rasgulla, Rasmalai, Cham Cham, Sandesh, Gajar Halwa and Shrikhand.
 - **Fresh:** Jalebi, Imarti and Puran Poli.
 
-25 of the new sweets have real, freely licensed photos (credited in `img/CREDITS.md`); Anjeer Barfi and Kandi Pedha show the sweets icon until you upload your own photo (Admin → Inventory → click the picture).
+24 of the new sweets have real, freely licensed photos (credited in `img/CREDITS.md`); Anjeer Barfi, Mawa Modak and Mawa Barfi show the sweets icon until you upload your own photo (Admin → Inventory → click the picture).
 
 Sweets are priced per kg and sold in 250 g, 500 g and 1 kg boxes (3% off the 1 kg box); Puran Poli is per piece or a pack of 4. Prices are typical Pune sweet-shop rates for December 2026 (for example Kaju Katli ₹1,200/kg, Motichoor Ladoo ₹520/kg, Gulab Jamun ₹440/kg), with GST at 5%. **Check them against your own rates** and change any price in Admin → Inventory. Each sweet shows what it's made of, how long it keeps and how to store it (milk sweets: refrigerate, 2–3 days). Shrikhand, Peanut Chikki and Soan Papdi moved here from Dairy and Snacks.
 
@@ -197,7 +197,7 @@ The app works fully offline. Only the Google font loads from the internet, and t
 - Change all of this under Admin → Shop Settings → Delivery across India. Untick the fresh-items box to ship everything everywhere.
 
 ## Product pictures
-- **257 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 20 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
+- **256 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 20 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
 - **Every other product shows a generated drawing** (`js/art.js`): a bowl of dal, a ghee jar, paneer cubes, a milk bottle and so on. A product you add yourself shows its category icon.
 - **To use your own photo:** go to Admin → Inventory and click the product's picture (or Edit → Upload photo). Photos are resized to 480 px and go live on the storefront straight away. Edit → "Remove photo" switches back to the drawing.
 

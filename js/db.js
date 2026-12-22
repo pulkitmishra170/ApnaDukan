@@ -88,6 +88,16 @@
           const was = { DRY011: 'dairy', SNK012: 'snacks', SNK034: 'snacks' };
           list.forEach(p => { if (was[p.sku] && p.cat === was[p.sku]) p.cat = 'sweets'; });
         }
+        /* 24: sweets photos corrected: the shop's catalogue photo is used where it has none yet, and the Mawa Modak and
+           Mawa Barfi photos (which showed other sweets) are dropped, unless the shop uploaded its own */
+        if (cv < 24) {
+          const seed = {}; AD.SEED_PRODUCTS.forEach(s => { seed[s.sku] = s; });
+          list.forEach(p => {
+            if (!/^SWT/.test(p.sku) || !seed[p.sku]) return;
+            if (p.img === 'img/' + p.sku + '.jpg?v=6' && !seed[p.sku].img) p.img = '';
+            else if (!p.img && seed[p.sku].img) p.img = seed[p.sku].img;
+          });
+        }
         set('products', list);
         set('catalogVersion', AD.CATALOG_VERSION);
       }
