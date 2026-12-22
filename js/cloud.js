@@ -212,7 +212,7 @@
       const r = await sb.rpc('place_order', { o: order });
       if (r.error) {
         const msg = r.error.message || '', hit = re => { const x = re.exec(msg); return x ? x[1].trim() : null; };
-        const m = hit(/NO_STOCK:(.*)/), g = hit(/PRODUCT_GONE:(.*)/), pc = hit(/PRICE_CHANGED:(.*)/), lo = hit(/LOCAL_ONLY:(.*)/), bad = hit(/BAD_ORDER: (.*)/);
+        const m = hit(/NO_STOCK:(.*)/), g = hit(/PRODUCT_GONE:(.*)/), pc = hit(/PRICE_CHANGED:(.*)/), lo = hit(/LOCAL_ONLY:(.*)/), bad = hit(/BAD_ORDER: (.*)/), ex = hit(/EXPIRED:(.*)/);
         /* the database prices every order itself: a stale page gets a fresh copy of the prices */
         if (pc != null || /TOTAL_CHANGED/.test(msg)) fetchAll().then(() => AD.store.refresh(), () => {});
         if (/TOO_MANY:/.test(msg)) {   /* abuse limits in supabase-setup.sql (3b) */
@@ -222,6 +222,7 @@
         }
         throw new Error(m ? 'Sorry, ' + m + ' just ran short of stock. Please update your cart.' :
           g ? 'Sorry, ' + g + ' is no longer sold. Please remove it from your cart.' :
+          ex ? 'Sorry, ' + ex + ' has expired and can’t be sold. Please remove it from your cart.' :
           pc != null ? 'The price of ' + pc + ' just changed. Please check your cart and place the order again.' :
           /TOTAL_CHANGED/.test(msg) ? 'Prices or the delivery charge just changed. Please check the new total and place the order again.' :
           lo ? lo + ' is delivered only within ' + AD.db.settings().city + '. Please remove it from your cart.' :

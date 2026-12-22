@@ -34,6 +34,20 @@
   const offPct = (mrp, price) => mrp > price ? Math.round((mrp - price) / mrp * 100) : 0;
   const defVi = p => { const i = variants(p).findIndex(x => +x.m === 1); return i < 0 ? 0 : i; };
 
+  /* product details the shop enters in Admin → Products (p.info): brand, dates of the batch on sale, maker, and so on.
+     Dates are 'YYYY-MM-DD' strings and count in the shop's local day: a product is still sellable on its expiry date. */
+  const INFO_FIELDS = ['brand', 'about', 'mfg', 'exp', 'shelf', 'origin', 'maker', 'fssai', 'ingredients', 'storage', 'food'];
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dayNo = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : null; };
+  /* days from today to the product's expiry: 0 = expires today, negative = expired; null when no expiry date is set */
+  function expiry(p) {
+    const e = dayNo(p && p.info && p.info.exp); if (e == null) return null;
+    const days = e - dayNo(ymd(new Date()));
+    return { days, expired: days < 0, soon: days >= 0 && days <= 7 };
+  }
+  const isExpired = p => { const x = expiry(p); return !!(x && x.expired); };
+  const fmtYmd = s => { const n = dayNo(s); return n == null ? '' : new Date(n * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+
   /* ---------- bill maths: prices are GST-inclusive (Indian retail MRP convention) ----------
      lines: [{price, mrp, qty, gst, disc:{type:'%'|'₹', val}}], bd: bill discount, extra: delivery charge */
   function computeBill(lines, bd, extra, inter) {
@@ -255,7 +269,7 @@
 
   Object.assign(AD, {
     $, $$, r2, r3, esc, inr, num, money, pad, dayKey, fmtDate, fmtTime, fmtDT, uid, debounce, brand,
-    variants, vOf, vPrice, vMrp, offPct, defVi, computeBill, rupeesInWords, personName, NAME_HELP,
+    variants, vOf, vPrice, vMrp, offPct, defVi, INFO_FIELDS, ymd, expiry, isExpired, fmtYmd, computeBill, rupeesInWords, personName, NAME_HELP,
     downloadFile, csv, resizeImage, fallbackImg, img, failedImgs: failed, ui
   });
 })();

@@ -43,6 +43,7 @@
     const p = AD.db.getProduct(pid); if (!p) return;
     const c = getCart();
     let l = c.find(x => x.pid === pid && x.vi === vi);
+    if (d > 0 && AD.isExpired(p)) { AD.ui.toast(p.name + ' has expired and is not for sale until fresh stock arrives', 'warn'); return; }
     if (d > 0 && blocked(p, zone())) { AD.ui.toast(p.name + ' is delivered only within ' + cfg().city, 'warn'); return; }
     if (d > 0) {
       const used = c.filter(x => x.pid === pid).reduce((a, x) => a + x.qty * AD.vOf(p, x.vi).m, 0);
@@ -169,6 +170,7 @@
     return Math.max(50, Math.ceil(m / 50) * 50);
   }
   function stockInfo(p) {
+    if (AD.isExpired(p)) return { c: 'out', t: 'Expired: not for sale' };
     if (p.stock <= 0) return { c: 'out', t: 'Out of stock' };
     if (p.stock < cfg().lowStock) return { c: 'low', t: 'Only ' + num(p.stock) + ' ' + p.unit + ' left' };
     return { c: 'ok', t: 'In stock' };
@@ -177,29 +179,93 @@
   /* ---------------- product card ---------------- */
   function card(p) {
     const vi = selVi(p), price = AD.vPrice(p, vi), mrp = AD.vMrp(p, vi), off = AD.offPct(mrp, price);
-    const vs = AD.variants(p), q = cartQty(p.id, vi), st = stockInfo(p), s = cfg(), z = zone(), held = blocked(p, z);
+    const vs = AD.variants(p), st = stockInfo(p), s = cfg(), z = zone(), held = blocked(p, z);
+    return '<article class="pc ' + (p.stock <= 0 || AD.isExpired(p) ? 'oos' : '') + '" id="pc-' + p.id + '">' +
+      '<button type="button" class="pc-img" data-act="pd-open" data-id="' + p.id + '" aria-label="Details of ' + esc(p.name) + '">' + AD.img(p) + (off ? '<span class="off">' + off + '% OFF</span>' : '') + '</button>' +
+      '<div class="pc-b"><span class="eta">' + (held ? ic('pin', 12) + ' ' + esc(s.city) + ' delivery' : ic('clock', 12) + ' ' + esc(z.eta)) + '</span>' +
+      '<h3 title="' + esc(p.name) + '"><button type="button" class="pc-name" data-act="pd-open" data-id="' + p.id + '">' + esc(p.name) + '</button></h3>' +
+      (vs.length > 1 ? '<select class="vsel" aria-label="Pack size for ' + esc(p.name) + '" data-change="variant" data-id="' + p.id + '">' +
+        vs.map((v, i) => '<option value="' + i + '"' + (i === vi ? ' selected' : '') + '>' + esc(v.l) + ' — ' + inr(AD.vPrice(p, i)) + '</option>').join('') + '</select>'
+        : '<div class="vlabel">' + esc(vs[0].l) + '</div>') +
+      '<span class="stock ' + st.c + '">' + st.t + '</span>' +
+      '<div class="pc-f"><div class="price"><b>' + inr(price) + '</b>' + (mrp > price ? '<s>' + inr(mrp) + '</s>' : '') + '</div>' + buyBtn(p, vi) + '</div>' +
+      '</div></article>';
+  }
+  /* ADD / quantity stepper for one pack size: on the product card and in the product details */
+  function buyBtn(p, vi) {
+    const q = cartQty(p.id, vi), s = cfg(), held = blocked(p, zone());
     let btn;
-    if (p.stock <= 0) btn = '<button type="button" class="add" disabled>Sold out</button>';
+    if (AD.isExpired(p)) btn = '<button type="button" class="add" disabled>Expired</button>';
+    else if (p.stock <= 0) btn = '<button type="button" class="add" disabled>Sold out</button>';
     else if (held && !q) btn = '<button type="button" class="add city" disabled title="Fresh vegetables are delivered only within ' + esc(s.city) + '">' + esc(s.city) + ' only</button>';
     else if (q) btn = '<div class="step" role="group" aria-label="Quantity of ' + esc(p.name) + '">' +
       '<button type="button" data-act="dec" data-id="' + p.id + '" data-vi="' + vi + '" aria-label="Remove one">' + ic('minus', 16) + '</button>' +
       '<span aria-live="polite">' + q + '</span>' +
       '<button type="button" data-act="inc" data-id="' + p.id + '" data-vi="' + vi + '" aria-label="Add one more">' + ic('plus', 16) + '</button></div>';
     else btn = '<button type="button" class="add" data-act="add" data-id="' + p.id + '" data-vi="' + vi + '" aria-label="Add ' + esc(p.name) + ' to cart">ADD</button>';
-    return '<article class="pc ' + (p.stock <= 0 ? 'oos' : '') + '" id="pc-' + p.id + '">' +
-      '<div class="pc-img">' + AD.img(p) + (off ? '<span class="off">' + off + '% OFF</span>' : '') + '</div>' +
-      '<div class="pc-b"><span class="eta">' + (held ? ic('pin', 12) + ' ' + esc(s.city) + ' delivery' : ic('clock', 12) + ' ' + esc(z.eta)) + '</span>' +
-      '<h3 title="' + esc(p.name) + '">' + esc(p.name) + '</h3>' +
-      (vs.length > 1 ? '<select class="vsel" aria-label="Pack size for ' + esc(p.name) + '" data-change="variant" data-id="' + p.id + '">' +
-        vs.map((v, i) => '<option value="' + i + '"' + (i === vi ? ' selected' : '') + '>' + esc(v.l) + ' — ' + inr(AD.vPrice(p, i)) + '</option>').join('') + '</select>'
-        : '<div class="vlabel">' + esc(vs[0].l) + '</div>') +
-      '<span class="stock ' + st.c + '">' + st.t + '</span>' +
-      '<div class="pc-f"><div class="price"><b>' + inr(price) + '</b>' + (mrp > price ? '<s>' + inr(mrp) + '</s>' : '') + '</div>' + btn + '</div>' +
-      '</div></article>';
+    return btn;
   }
   function refreshCard(pid) {
     const el = document.getElementById('pc-' + pid), p = AD.db.getProduct(pid);
     if (el && p) el.outerHTML = card(p);
+    if (S.pd && S.pd.pid === pid) drawDetail();
+  }
+
+  /* ---------------- product details (opened from a card's photo or name, or from the cart) ----------------
+     Price for every pack, dates of the batch on sale, and whatever the shop entered in Admin → Products.
+     Only what the shop entered is shown: nothing here is guessed. */
+  const FOOD = { veg: ['veg', 'Vegetarian'], nonveg: ['nonveg', 'Non-vegetarian'] };
+  const PER_UNIT = { kg: 'kg', L: 'litre' };
+  function openDetail(pid) {
+    const p = AD.db.getProduct(pid); if (!p) return;
+    if (S.pd) S.pd.m.close();
+    const m = AD.ui.modal({ title: p.name, wide: true, body: '<div id="pd"></div>', onClose: () => { if (S.pd && S.pd.m === m) S.pd = null; } });
+    m.el.querySelector('.modal').classList.add('pd-modal');
+    S.pd = { pid, m };
+    drawDetail();
+  }
+  function drawDetail() {
+    const box = S.pd && S.pd.m.el.isConnected && S.pd.m.el.querySelector('#pd'); if (!box) { S.pd = null; return; }
+    const p = AD.db.getProduct(S.pd.pid); if (!p) { S.pd.m.close(); return; }
+    const I = p.info || {}, vs = AD.variants(p), vi = selVi(p), price = AD.vPrice(p, vi), mrp = AD.vMrp(p, vi), off = AD.offPct(mrp, price);
+    const st = stockInfo(p), z = zone(), held = blocked(p, z), x = AD.expiry(p), c = AD.catById(p.cat) || { name: p.cat }, food = FOOD[I.food];
+    const per = PER_UNIT[p.unit];
+    const row = (k, v) => v ? '<div><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>' : '';
+    const t = s => esc(String(s || '').trim());
+    /* dates: the batch on sale, as the shop entered it */
+    let dates;
+    if (I.mfg || I.exp || I.shelf) {
+      const left = !x ? '' : x.expired ? '<span class="pill out">Expired</span>' : x.days === 0 ? '<span class="pill low">Expires today</span>' :
+        '<span class="pill ' + (x.soon ? 'low' : 'okp') + '">' + x.days + ' day' + (x.days > 1 ? 's' : '') + ' left</span>';
+      dates = '<dl class="pd-dl">' + row('Manufactured / packed on', I.mfg ? esc(AD.fmtYmd(I.mfg)) : '') + row('Best before / expiry', I.exp ? esc(AD.fmtYmd(I.exp)) + ' ' + left : '') +
+        row('Shelf life', t(I.shelf)) + '</dl>' +
+        (x && x.expired ? '<p class="pd-warn">' + ic('alert', 16) + ' This batch has expired, so it is not for sale until fresh stock arrives.</p>' : '') +
+        '<p class="mut sm">Dates of the stock the shop is selling now. The dates printed on your pack are the final word.</p>';
+    } else dates = '<p class="mut sm">' + (p.cat === 'veg' || p.cat === 'fruits' ? 'Fresh produce has no printed manufacture or expiry date.' :
+      'The shop hasn’t added dates for this product yet. Check the manufacture and expiry dates printed on the pack, or call the shop on ' + esc(cfg().phone) + '.') + '</p>';
+    box.innerHTML =
+      '<div class="pd-top"><div class="pd-img">' + AD.img(p) + (off ? '<span class="off">' + off + '% OFF</span>' : '') + '</div>' +
+      '<div class="pd-main">' +
+        '<small class="pd-cat">' + (I.brand ? '<b>' + t(I.brand) + '</b> · ' : '') + esc(c.name) + '</small>' +
+        (food ? '<span class="pd-food ' + food[0] + '"><i aria-hidden="true"></i>' + food[1] + '</span>' : '') +
+        '<div class="pd-price"><b>' + inr(price) + '</b>' + (mrp > price ? '<s>MRP ' + inr(mrp) + '</s><span class="pd-off">' + off + '% off</span>' : '<small>MRP</small>') + '</div>' +
+        '<small class="mut">Inclusive of all taxes (GST ' + esc(p.gst) + '%)' + (per ? ' · ' + inr(Math.round(price / (AD.vOf(p, vi).m || 1))) + ' per ' + per : '') + '</small>' +
+        (vs.length > 1 ? '<label class="f">Pack size<select class="vsel" data-change="variant" data-id="' + p.id + '">' +
+          vs.map((v, i) => '<option value="' + i + '"' + (i === vi ? ' selected' : '') + '>' + esc(v.l) + ' — ' + inr(AD.vPrice(p, i)) + '</option>').join('') + '</select></label>'
+          : '<div class="vlabel">' + esc(vs[0].l) + '</div>') +
+        '<span class="stock ' + st.c + '">' + st.t + '</span>' +
+        '<small class="pd-eta">' + ic(held ? 'pin' : 'clock', 14) + ' ' + (held ? 'Delivered only within ' + esc(cfg().city) : 'Delivery ' + esc(z.etaLong || z.eta)) + '</small>' +
+        '<div class="pd-buy">' + buyBtn(p, vi) + '</div>' +
+      '</div></div>' +
+      (I.about ? '<p class="pd-about">' + t(I.about) + '</p>' : '') +
+      '<section class="pd-sec"><h3>' + ic('calendar', 18) + ' Dates</h3>' + dates + '</section>' +
+      '<section class="pd-sec"><h3>' + ic('tag', 18) + ' Prices for every pack</h3><table class="pd-tbl"><thead><tr><th>Pack</th><th>Price</th><th>MRP</th><th>You save</th>' + (per ? '<th>Per ' + per + '</th>' : '') + '</tr></thead><tbody>' +
+        vs.map((v, i) => { const pr = AD.vPrice(p, i), mr = AD.vMrp(p, i); return '<tr' + (i === vi ? ' class="on"' : '') + '><td>' + esc(v.l) + '</td><td><b>' + inr(pr) + '</b></td><td>' + inr(mr) + '</td><td>' + (mr > pr ? inr(mr - pr) : '—') + '</td>' +
+          (per ? '<td>' + inr(Math.round(pr / (+v.m || 1))) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></section>' +
+      '<section class="pd-sec"><h3>' + ic('package', 18) + ' Product information</h3><dl class="pd-dl">' +
+        row('Brand', t(I.brand)) + row('Ingredients', t(I.ingredients)) + row('How to store', t(I.storage)) + row('Country of origin', t(I.origin)) +
+        row('Manufactured / packed by', t(I.maker)) + row('FSSAI licence no.', t(I.fssai)) +
+        row('Category', esc(c.name)) + row('GST', esc(p.gst) + '%') + row('Product code (SKU)', '<code>' + esc(p.sku) + '</code>') + '</dl></section>';
   }
 
   /* ---------------- page sections ---------------- */
@@ -599,6 +665,7 @@
       if (!p) { skipped.push(l.name + ' (no longer sold)'); return; }
       const vi = AD.variants(p).findIndex(v => v.l === l.label);
       if (vi < 0) { skipped.push(p.name + ' ' + l.label + ' (pack no longer sold)'); return; }
+      if (AD.isExpired(p)) { skipped.push(p.name + ' (expired stock)'); return; }
       if (blocked(p, z)) { skipped.push(p.name + ' (delivered only within ' + cfg().city + ')'); return; }
       const m = +AD.vOf(p, vi).m || 1;
       const used = c.filter(x => x.pid === p.id).reduce((a, x) => a + x.qty * AD.vOf(p, x.vi).m, 0);
@@ -1038,7 +1105,7 @@
       '<div class="box fd"><div>' + (left > 0 ? 'Add <b>' + inr(left) + '</b> more for <b>free delivery</b>' : ic('check', 16) + ' <b>Yay! You get free delivery</b>') + '</div>' +
       '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '"><i style="width:' + pct + '%"></i></div></div>' +
       '<div class="box items">' + tt.lines.map(l =>
-        '<div class="ci-row">' + AD.img(l._p) + '<div class="ci-t"><b>' + esc(l.name) + '</b><small>' + esc(l.label) + '</small>' +
+        '<div class="ci-row">' + AD.img(l._p) + '<div class="ci-t"><button type="button" class="ci-name" data-act="pd-open" data-id="' + l.pid + '" aria-label="Details of ' + esc(l.name) + '">' + esc(l.name) + '</button><small>' + esc(l.label) + (AD.isExpired(l._p) ? ' · <b class="red">Expired: please remove</b>' : '') + '</small>' +
         '<span><b>' + inr(l.price * l.qty) + '</b>' + (l.mrp > l.price ? ' <s>' + inr(l.mrp * l.qty) + '</s>' : '') + '</span></div>' +
         '<div class="step"><button type="button" data-act="dec" data-id="' + l.pid + '" data-vi="' + l.vi + '" aria-label="Remove one ' + esc(l.name) + '">' + ic('minus', 16) + '</button><span>' + l.qty + '</span>' +
         '<button type="button" data-act="inc" data-id="' + l.pid + '" data-vi="' + l.vi + '" aria-label="Add one ' + esc(l.name) + '">' + ic('plus', 16) + '</button></div></div>').join('') + '</div>' +
@@ -1156,6 +1223,8 @@
     setPin(pin);
     const tt = cartTotals(); if (!tt.lines.length) return;
     if (tt.held.length) { err.textContent = tt.held.map(l => l.name).join(', ') + ' can be delivered only within ' + cfg().city + '. Go back to the cart to remove ' + (tt.held.length > 1 ? 'them' : 'it') + '.'; return; }
+    const old = tt.lines.filter(l => AD.isExpired(l._p));
+    if (old.length) { err.textContent = old.map(l => l.name).join(', ') + (old.length > 1 ? ' have' : ' has') + ' expired and can’t be sold. Go back to the cart to remove ' + (old.length > 1 ? 'them' : 'it') + '.'; return; }
     const short = AD.db.stockShortfall(tt.plain);
     if (short.length) { err.textContent = 'Stock just changed: ' + short.map(x => x.name + ' (' + num(x.have) + ' ' + x.unit + ' left)').join(', ') + '. Please update your cart.'; return; }
     const order = {
@@ -1410,7 +1479,8 @@
     },
     'instock': el => { S.inStock = el.checked; renderGrid(); },
     'sort': el => { S.sort = el.value; renderGrid(); },
-    'variant': el => { S.sel[el.dataset.id] = +el.value; refreshCard(el.dataset.id); const s = document.querySelector('#pc-' + el.dataset.id + ' .vsel'); if (s) s.focus(); },
+    'variant': el => { S.sel[el.dataset.id] = +el.value; refreshCard(el.dataset.id); const s = document.querySelector((S.pd ? '#pd' : '#pc-' + el.dataset.id) + ' .vsel'); if (s) s.focus(); },
+    'pd-open': el => openDetail(el.dataset.id),
     'pay': el => { S.pay = el.value; $$('.pay').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); const n = $('#pay-note'); if (n) n.innerHTML = payNote(); }
   });
 

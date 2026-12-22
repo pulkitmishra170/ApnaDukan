@@ -932,3 +932,53 @@ small.mk.off{color:#b45309}
 .panel.au .dtools .btn{justify-content:center}
 /* older browsers without aspect-ratio (Safari before 15): keep picture boxes their shape */
 @supports not (aspect-ratio:1){.pc-img{height:0;padding-top:100%}.hero-art{height:0;padding-top:75%}}
+
+/* ---------- product details (photo or name on a card, or a cart line) ---------- */
+button.pc-img{display:block;width:100%;padding:0;border:0;cursor:zoom-in;font:inherit}
+.pc-name,.ci-name{all:unset;cursor:pointer;color:inherit;font:inherit;font-weight:inherit}
+.pc-name:hover,.ci-name:hover{color:var(--g);text-decoration:underline}
+.pc-name:focus-visible,.ci-name:focus-visible{outline:3px solid #4ade80;outline-offset:2px;border-radius:4px}
+.ci-name{font-size:14px;font-weight:700}
+.red{color:var(--red)}
+.pd-modal{width:min(760px,100%)}
+#pd{display:grid;gap:16px}
+.pd-top{display:grid;grid-template-columns:minmax(180px,280px) 1fr;gap:20px;align-items:start}
+.pd-img{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#f1f5f9;border:1px solid var(--line)}
+.pd-img img{width:100%;height:100%;object-fit:cover;display:block}
+.pd-main{display:grid;gap:8px;align-content:start}
+.pd-cat{color:var(--mut);font-size:13px}
+.pd-cat b{color:var(--ink)}
+.pd-food{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;justify-self:start}
+.pd-food i{width:14px;height:14px;border:2px solid currentColor;border-radius:3px;display:grid;place-items:center}
+.pd-food i::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pd-food.veg{color:#15803d}.pd-food.nonveg{color:#92400e}
+.pd-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px}
+.pd-price b{font-size:28px;font-weight:800}
+.pd-price s{color:var(--mut)}
+.pd-off{color:var(--g);font-weight:800;font-size:14px}
+.pd-eta{display:flex;align-items:center;gap:6px;color:var(--mut)}
+.pd-buy{justify-self:start;min-width:140px}
+.pd-buy .add,.pd-buy .step{width:100%}
+.pd-about{margin:0;line-height:1.55}
+.pd-sec{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.pd-sec h3{display:flex;align-items:center;gap:8px;font-size:16px}
+.pd-dl{display:grid;gap:0;margin:0}
+.pd-dl>div{display:grid;grid-template-columns:minmax(140px,38%) 1fr;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.pd-dl>div:last-child{border-bottom:0}
+.pd-dl dt{color:var(--mut);font-size:14px}
+.pd-dl dd{margin:0;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.pd-warn{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:12px;background:#fee2e2;color:#991b1b;font-weight:700;font-size:14px}
+.pd-tbl{width:100%;border-collapse:collapse;font-size:14px}
+.pd-tbl th{text-align:left;color:var(--mut);font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.pd-tbl td{padding:8px;border-bottom:1px solid var(--line)}
+.pd-tbl tr.on td{background:var(--g50)}
+@media (max-width:640px){
+  .pd-top{grid-template-columns:1fr}
+  .pd-img{max-width:280px;justify-self:center;width:100%}
+  .pd-dl>div{grid-template-columns:1fr;gap:2px}
+}
+/* admin product form: details shown to customers */
+.pf-info{border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:10px}
+.pf-info[open]{padding-bottom:14px}
+.pf-info summary{cursor:pointer;font-weight:700}
+.pf-info textarea.in{resize:vertical;min-height:56px;font:inherit}

@@ -146,6 +146,10 @@ begin
   for l in select * from jsonb_array_elements(o -> 'lines') loop
     select data into p from ad_docs where coll = 'products' and id = l ->> 'pid' for update;
     if p is null or coalesce((p ->> 'active')::boolean, true) = false then raise exception 'PRODUCT_GONE:%', left(coalesce(l ->> 'name', 'A product'), 80); end if;
+    -- expired stock can't be sold: the expiry date the shop entered (Admin → Products) has passed, in Indian time
+    if coalesce(p #>> '{info,exp}', '') ~ '^\d{4}-\d{2}-\d{2}$' and (p #>> '{info,exp}')::date < (now() at time zone 'Asia/Kolkata')::date then
+      raise exception 'EXPIRED:%', left(coalesce(p ->> 'name', 'A product'), 80);
+    end if;
     qty := (l ->> 'qty')::numeric;
     if qty is null or qty <= 0 or qty > 999 or qty <> trunc(qty) then raise exception 'BAD_ORDER: quantity'; end if;
     -- the pack size, picked the way AD.vOf() picks it in js/utils.js

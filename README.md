@@ -116,6 +116,18 @@ Customers can report a problem with an order: a damaged or expired item, a wrong
 ### Order again
 In **My orders**, every delivered or cancelled order has an **Order again** button, and its tracking page has *Order these items again*. Either one adds that order's items to the cart, on top of anything already there, in the same pack sizes and at today's prices. It never adds more than is in stock. Items that are out of stock, no longer sold, sold in a different pack now, or not delivered to the customer's area are left out, and the message names each one with the reason. Orders still on their way don't show the button.
 
+### Product details for customers
+Customers tap a product's photo or name, on its card or in the cart, to open its details:
+- **Price:** the price, MRP and saving for the chosen pack, GST, and the price per kg or litre for loose items.
+- **Every pack size:** a table with each pack's price, MRP and saving.
+- **Stock and delivery:** availability and the delivery time, with an ADD button.
+- **Dates:** manufactured or packed on, best before or expiry with the days left, and shelf life.
+- **Product information:** brand, about, ingredients, how to store, country of origin, manufacturer or packer, FSSAI licence number, and a vegetarian or non-vegetarian mark.
+
+Enter these in Admin → Products → edit a product → *Details shown to customers*. Every field is optional, and only what you fill in is shown; nothing is made up. Products without dates tell the customer to check the pack, and fresh vegetables and fruits say they have no printed dates.
+
+**Expiry dates stop sales.** The dates are for the stock you are selling now, so update them when new stock arrives. From the day after the expiry date, the product shows as **Expired**: customers can't add it to the cart or order it, and in live mode the database refuses it too (re-run `supabase-setup.sql` after this update). Admin → Inventory shows *Expired* or *Expires in N days* (within a week) next to the stock. The POS billing desk doesn't block expired items, so check the pack at the counter.
+
 ### Accounts and passwords
 - Customer and admin passwords are never saved as typed. Only a salted PBKDF2-SHA-256 hash is kept.
 - Customers log in with their mobile number or email. If a customer forgets their password, they call the shop (the login window says so).

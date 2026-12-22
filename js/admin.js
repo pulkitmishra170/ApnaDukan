@@ -492,7 +492,10 @@
   }
   function invRow(p) {
     const s = cfg(), c = AD.catById(p.cat) || { short: p.cat }, low = p.stock < s.lowStock;
-    const st = p.stock <= 0 ? '<span class="pill out">Out of stock</span>' : low ? '<span class="pill low">Low stock</span>' : '<span class="pill okp">In stock</span>';
+    const x = AD.expiry(p);
+    const st = (x && x.expired ? '<span class="pill out" title="Expiry date ' + esc(AD.fmtYmd(p.info.exp)) + ' has passed: customers can’t buy it. Update the dates when fresh stock arrives.">Expired</span> ' :
+        x && x.soon ? '<span class="pill low" title="Expiry date ' + esc(AD.fmtYmd(p.info.exp)) + '">' + (x.days ? 'Expires in ' + x.days + ' day' + (x.days > 1 ? 's' : '') : 'Expires today') + '</span> ' : '') +
+      (p.stock <= 0 ? '<span class="pill out">Out of stock</span>' : low ? '<span class="pill low">Low stock</span>' : '<span class="pill okp">In stock</span>');
     const inp = (f, step) => '<input class="cell-in' + (f === 'stock' ? ' stock-in' : '') + '" type="number" min="0" step="' + step + '" value="' + p[f] + '" data-change="inv-f" data-id="' + p.id + '" data-f="' + f + '" aria-label="' + f + ' of ' + esc(p.name) + '">';
     return '<tr id="ir-' + p.id + '" class="' + (low ? 'low' : '') + '"><td><div class="pcell">' +
       '<label class="ph-up" title="Upload a photo for ' + esc(p.name) + '">' + AD.img(p) + '<span>' + ic('upload', 14) + '</span>' +
@@ -540,6 +543,7 @@
     const isNew = !orig;
     const p = orig ? JSON.parse(JSON.stringify(orig)) : { id: 'p-' + AD.uid(), sku: nextSku('veg'), name: '', alt: '', cat: 'veg', unit: 'kg', mrp: '', price: '', gst: 0, stock: '', variants: [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }], img: '', featured: false };
     let img = p.img || '';
+    const I = p.info || {};
     const opt = (arr, val) => arr.map(a => '<option value="' + esc(a[0]) + '"' + (String(a[0]) === String(val) ? ' selected' : '') + '>' + esc(a[1]) + '</option>').join('');
     const m = AD.ui.modal({
       title: isNew ? 'Add product' : 'Edit ' + p.name, wide: true,
@@ -558,6 +562,19 @@
         '<label class="f">Other names for search <small>(Hindi / Marathi, comma or space separated)</small><input id="pf-alt" class="in" value="' + esc(p.alt || '') + '" placeholder="e.g. pyaz kanda"></label>' +
         '<div class="vars"><div class="lbl">Pack sizes <small class="mut">Multiplier × unit price; optional extra % off for bigger packs</small></div><div id="pf-vars"></div>' +
         '<button type="button" class="btn ghost sm" id="pf-addv">' + ic('plus', 16) + ' Add pack size</button></div>' +
+        '<details class="pf-info"' + (Object.keys(p.info || {}).length ? ' open' : '') + '><summary>Details shown to customers <small class="mut">(dates, brand, maker… all optional: leave empty what you don’t know)</small></summary>' +
+        '<div class="g2"><label class="f">Manufactured / packed on<input id="pf-i-mfg" class="in" type="date" value="' + esc(I.mfg || '') + '"></label>' +
+        '<label class="f">Best before / expiry date <small>(of the stock you are selling now)</small><input id="pf-i-exp" class="in" type="date" value="' + esc(I.exp || '') + '"></label>' +
+        '<label class="f">Shelf life<input id="pf-i-shelf" class="in" value="' + esc(I.shelf || '') + '" placeholder="e.g. 6 months from manufacture"></label>' +
+        '<label class="f">Brand<input id="pf-i-brand" class="in" value="' + esc(I.brand || '') + '" placeholder="e.g. Dettol"></label>' +
+        '<label class="f">Vegetarian or not<select id="pf-i-food" class="in">' + opt([['', 'Not food / don’t show'], ['veg', 'Vegetarian (green mark)'], ['nonveg', 'Non-vegetarian (brown mark)']], I.food || '') + '</select></label>' +
+        '<label class="f">Country of origin<input id="pf-i-origin" class="in" value="' + esc(I.origin || '') + '" placeholder="e.g. India"></label>' +
+        '<label class="f">FSSAI licence no. <small>(14 digits, on the pack)</small><input id="pf-i-fssai" class="in" inputmode="numeric" maxlength="14" value="' + esc(I.fssai || '') + '"></label>' +
+        '<label class="f">How to store<input id="pf-i-storage" class="in" value="' + esc(I.storage || '') + '" placeholder="e.g. Store in a cool, dry place"></label></div>' +
+        '<label class="f">Manufactured / packed by <small>(name and address, as on the pack)</small><textarea id="pf-i-maker" class="in" rows="2">' + esc(I.maker || '') + '</textarea></label>' +
+        '<label class="f">About this product<textarea id="pf-i-about" class="in" rows="2" placeholder="A line or two customers will find useful">' + esc(I.about || '') + '</textarea></label>' +
+        '<label class="f">Ingredients<textarea id="pf-i-ingredients" class="in" rows="2">' + esc(I.ingredients || '') + '</textarea></label>' +
+        '<small class="mut">Update the dates whenever new stock arrives. Once the expiry date has passed, the product shows as <b>Expired</b> and customers can’t buy it.</small></details>' +
         '<label class="toggle"><input type="checkbox" id="pf-feat"' + (p.featured ? ' checked' : '') + '><span>Show first on the storefront (featured)</span></label>' +
         '<div class="err" id="pf-err" role="alert"></div></form>',
       foot: '<button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn" id="pf-save">' + (isNew ? 'Add product' : 'Save changes') + '</button>'
@@ -608,12 +625,19 @@
       if (!(d.mrp > 0)) probs.push('an MRP');
       if (d.price > d.mrp) probs.push('a selling price at or below MRP');
       if (!vv.length) probs.push('at least one pack size');
+      /* details for customers: keep only what was filled in */
+      const info = {};
+      AD.INFO_FIELDS.forEach(k => { const f = E('#pf-i-' + k); const v = f ? f.value.trim().replace(/\s+\n/g, '\n') : ''; if (v) info[k] = v; });
+      if (info.mfg && info.mfg > AD.ymd(new Date())) probs.push('a manufacture date that isn’t in the future');
+      if (info.mfg && info.exp && info.exp < info.mfg) probs.push('an expiry date after the manufacture date');
+      if (info.fssai && !/^\d{14}$/.test(info.fssai)) probs.push('a 14-digit FSSAI licence number, or leave it empty');
       if (probs.length) { err.textContent = 'Please give ' + probs.join(', ') + '.'; return; }
+      d.info = info;
       d.variants = vv;
       if (isNew) { d.id = p.id; d.order = 900 + AD.db.products().length; AD.db.addProduct(d); }
       else { if (p.mkt && AD.mandi && d.price !== p.price) d.mkt = AD.mandi.relink(p, d.price); AD.db.updateProduct(p.id, d); }
       m.close();
-      AD.ui.toast(isNew ? d.name + ' added, now live on the storefront' : d.name + ' updated');
+      AD.ui.toast((isNew ? d.name + ' added, now live on the storefront' : d.name + ' updated') + (AD.isExpired(d) ? '. Its expiry date has passed, so customers see it as Expired and can’t buy it' : ''), AD.isExpired(d) ? 'warn' : undefined);
       invRows(); invStats();
     });
     prev(); drawVars();
