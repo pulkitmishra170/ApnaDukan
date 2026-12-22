@@ -241,7 +241,7 @@
         row('Shelf life', t(I.shelf)) + '</dl>' +
         (x && x.expired ? '<p class="pd-warn">' + ic('alert', 16) + ' This batch has expired, so it is not for sale until fresh stock arrives.</p>' : '') +
         '<p class="mut sm">Dates of the stock the shop is selling now. The dates printed on your pack are the final word.</p>';
-    } else dates = '<p class="mut sm">' + (p.cat === 'veg' || p.cat === 'fruits' ? 'Fresh produce has no printed manufacture or expiry date.' :
+    } else dates = '<p class="mut sm">' + (p.cat === 'veg' || p.cat === 'fruits' ? 'Fresh produce has no printed manufacture or expiry date.' : p.cat === 'sweets' && I.shelf ? 'Made fresh in small batches and packed when you order (shelf life: ' + esc(String(I.shelf).toLowerCase()) + '). The date it was made is on the box label.' :
       'The shop hasn’t added dates for this product yet. Check the manufacture and expiry dates printed on the pack, or call the shop on ' + esc(cfg().phone) + '.') + '</p>';
     box.innerHTML =
       '<div class="pd-top"><div class="pd-img">' + AD.img(p) + (off ? '<span class="off">' + off + '% OFF</span>' : '') + '</div>' +
@@ -297,7 +297,7 @@
         '<small class="pd-eta">' + ic(held ? 'pin' : 'clock', 13) + ' ' + (held ? 'Delivered only within ' + esc(cfg().city) : 'Delivery ' + esc(z.etaLong || z.eta)) + '</small>' +
         (I.about ? '<p class="pk-about">' + t(I.about) + '</p>' : '') +
         '<dl class="pk-dl">' + facts + '</dl>' +
-        (!I.mfg && !I.exp ? '<small class="mut">' + (p.cat === 'veg' || p.cat === 'fruits' ? 'Fresh produce: no printed dates.' : 'Dates: see the pack.') + '</small>' : '') +
+        (!I.mfg && !I.exp ? '<small class="mut">' + (p.cat === 'veg' || p.cat === 'fruits' ? 'Fresh produce: no printed dates.' : p.cat === 'sweets' ? 'Made fresh; date on the box label.' : 'Dates: see the pack.') + '</small>' : '') +
         '<small class="pk-more">' + ic('arrowRight', 13) + ' Click for full details</small>' +
       '</div>';
   }

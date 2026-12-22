@@ -133,6 +133,16 @@ Customers can report a problem with an order: a damaged or expired item, a wrong
   4. In Netlify → *Site configuration → Environment variables*, add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `BREVO_API_KEY`, `BILL_FROM_EMAIL`, `FAST2SMS_API_KEY` (and the DLT ones if used). Then *Deploys → Trigger deploy*. **Never put these keys in the website's files.**
   5. Admin → Settings → **Check setup** should show Email: ready and SMS: ready.
 
+### Sweets & Mithai
+A separate **Sweets** section (in the menu and as a category tile) with 30 sweets:
+- **Dry sweets:** Kaju Katli, Motichoor, Besan, Boondi and Dry Fruit Ladoo, Mysore Pak, Anjeer Barfi, Kaju Pista Roll, Coconut Barfi, Mango Barfi, Agra Petha, Karanji (Gujiya), Balushahi, Soan Papdi and Peanut Chikki.
+- **Milk sweets:** Kandi Pedha, Mawa Modak, Mawa Barfi, Milk Cake, Kalakand, Gulab Jamun, Rasgulla, Rasmalai, Cham Cham, Sandesh, Gajar Halwa and Shrikhand.
+- **Fresh:** Jalebi, Imarti and Puran Poli.
+
+25 of the new sweets have real, freely licensed photos (credited in `img/CREDITS.md`); Anjeer Barfi and Kandi Pedha show the sweets icon until you upload your own photo (Admin → Inventory → click the picture).
+
+Sweets are priced per kg and sold in 250 g, 500 g and 1 kg boxes (3% off the 1 kg box); Puran Poli is per piece or a pack of 4. Prices are typical Pune sweet-shop rates for December 2026 (for example Kaju Katli ₹1,200/kg, Motichoor Ladoo ₹520/kg, Gulab Jamun ₹440/kg), with GST at 5%. **Check them against your own rates** and change any price in Admin → Inventory. Each sweet shows what it's made of, how long it keeps and how to store it (milk sweets: refrigerate, 2–3 days). Shrikhand, Peanut Chikki and Soan Papdi moved here from Dairy and Snacks.
+
 ### Order again
 In **My orders**, every delivered or cancelled order has an **Order again** button, and its tracking page has *Order these items again*. Either one adds that order's items to the cart, on top of anything already there, in the same pack sizes and at today's prices. It never adds more than is in stock. Items that are out of stock, no longer sold, sold in a different pack now, or not delivered to the customer's area are left out, and the message names each one with the reason. Orders still on their way don't show the button.
 
@@ -187,7 +197,7 @@ The app works fully offline. Only the Google font loads from the internet, and t
 - Change all of this under Admin → Shop Settings → Delivery across India. Untick the fresh-items box to ship everything everywhere.
 
 ## Product pictures
-- **232 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 20 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
+- **257 products have real photos** in `img/`, named by product code (for example `DAL001.jpg`). 20 are the shop's own photos; the rest are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), not stock photos. The authors and licences are listed in `img/CREDITS.md`, and the storefront footer links to it. Keep that file with the app.
 - **Every other product shows a generated drawing** (`js/art.js`): a bowl of dal, a ghee jar, paneer cubes, a milk bottle and so on. A product you add yourself shows its category icon.
 - **To use your own photo:** go to Admin → Inventory and click the product's picture (or Edit → Upload photo). Photos are resized to 480 px and go live on the storefront straight away. Edit → "Remove photo" switches back to the drawing.
 

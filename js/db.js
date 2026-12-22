@@ -83,6 +83,11 @@
             if (p.id === 'p-snk035' && +p.price === 89 && /^(Dettol )?Liquid Handwash$/.test(p.name)) list.splice(i, 1);
           }
         }
+        /* 23: Sweets & Mithai section; the shrikhand, chikki and soan papdi move into it (unless the shop moved them already) */
+        if (cv < 23) {
+          const was = { DRY011: 'dairy', SNK012: 'snacks', SNK034: 'snacks' };
+          list.forEach(p => { if (was[p.sku] && p.cat === was[p.sku]) p.cat = 'sweets'; });
+        }
         set('products', list);
         set('catalogVersion', AD.CATALOG_VERSION);
       }

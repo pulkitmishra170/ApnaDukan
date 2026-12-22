@@ -11,6 +11,7 @@
     { id: 'dals', name: 'Dals & Pulses', short: 'Dals', icon: 'bean', color: '#a16207', tint: '#fef9c3' },
     { id: 'oils', name: 'Cooking Oils & Ghee', short: 'Oils & Ghee', icon: 'droplet', color: '#c2410c', tint: '#ffedd5' },
     { id: 'dairy', name: 'Dairy & Bakery', short: 'Dairy & Bread', icon: 'milk', color: '#1d4ed8', tint: '#dbeafe' },
+    { id: 'sweets', name: 'Sweets & Mithai', short: 'Sweets', icon: 'mithai', color: '#be185d', tint: '#fce7f3' },
     { id: 'spices', name: 'Spices, Sugar, Tea & Coffee', short: 'Spices & Tea', icon: 'coffee', color: '#9a3412', tint: '#fde8d7' },
     { id: 'drinks', name: 'Drinks & Beverages', short: 'Drinks', icon: 'cupSoda', color: '#0e7490', tint: '#cffafe' },
     { id: 'snacks', name: 'Snacks & Household Essentials', short: 'Snacks & Home', icon: 'cookie', color: '#6d28d9', tint: '#ede9fe' }
@@ -46,7 +47,8 @@
     'SNK017', 'SNK018', 'SNK019', 'SNK020', 'SNK021', 'SNK022', 'SNK023', 'SNK024', 'SNK025', 'SNK026', 'SNK027', 'SNK028',
     'SNK029', 'SNK030', 'SNK031', 'SNK032', 'SNK033', 'SNK034',
     'DRK001', 'DRK002', 'DRK003', 'DRK004', 'DRK005', 'DRK006', 'DRK007', 'DRK008', 'DRK009', 'DRK010', 'DRK011', 'DRK012', 'DRK013', 'DRK014',
-    'DRK015', 'DRK016', 'DRK017', 'DRK018', 'DRK019', 'DRK020', 'DRK021', 'DRK022', 'DRK023', 'DRK024', 'DRK025', 'DRK026', 'DRK027'];
+    'DRK015', 'DRK016', 'DRK017', 'DRK018', 'DRK019', 'DRK020', 'DRK021', 'DRK022', 'DRK023', 'DRK024', 'DRK025', 'DRK026', 'DRK027',
+    'SWT001', 'SWT002', 'SWT003', 'SWT004', 'SWT005', 'SWT006', 'SWT008', 'SWT009', 'SWT010', 'SWT011', 'SWT012', 'SWT013', 'SWT015', 'SWT016', 'SWT017', 'SWT018', 'SWT019', 'SWT020', 'SWT021', 'SWT022', 'SWT023', 'SWT024', 'SWT025', 'SWT026', 'SWT027'];
   const HERO_PHOTO = 'img/hero.jpg';
   const V = {
     kg: [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }, { l: '2 kg', m: 2, d: 2 }],
@@ -56,6 +58,7 @@
     bulk: [{ l: '1 kg', m: 1 }, { l: '5 kg', m: 5, d: 3 }, { l: '10 kg', m: 10, d: 5 }],
     oil: [{ l: '1 L', m: 1 }, { l: '5 L', m: 5, d: 4 }]
   };
+  const SW = [{ l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }, { l: '1 kg', m: 1, d: 3 }];   // sweets, priced per kg, sold by the box
   const SP = [{ l: '50 g', m: 0.05 }, { l: '100 g', m: 0.1 }, { l: '250 g', m: 0.25 }];   // whole spices, priced per kg
   const SEED = [{ l: '100 g', m: 0.1 }, { l: '250 g', m: 0.25 }, { l: '500 g', m: 0.5 }];   // seeds sold loose, priced per kg
 
@@ -205,7 +208,7 @@
     ['DRY008', 'Cheese Slices', 'cheese slice', 'dairy', 'pack', 140, 150, 5, 25, [{ l: '200 g (10 slices)', m: 1 }], '', 0],
     ['DRY009', 'Mozzarella Cheese', 'mozzarella pizza cheese', 'dairy', 'pack', 105, 115, 5, 20, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 0],
     ['DRY010', 'Fresh Cream', 'malai fresh cream', 'dairy', 'pack', 64, 68, 5, 20, [{ l: '250 ml', m: 1 }], '', 0],
-    ['DRY011', 'Shrikhand (Elaichi)', 'shrikhand elaichi', 'dairy', 'pack', 120, 130, 5, 15, [{ l: '250 g', m: 0.5 }, { l: '500 g', m: 1 }], '', 0],
+    ['DRY011', 'Shrikhand (Elaichi)', 'shrikhand elaichi sweet mithai', 'sweets', 'pack', 120, 130, 5, 15, [{ l: '250 g', m: 0.5 }, { l: '500 g', m: 1 }], '', 0],
     ['DRY012', 'Khoa (Mawa)', 'khoa khoya mawa', 'dairy', 'pack', 95, 110, 5, 10, [{ l: '250 g', m: 1 }, { l: '500 g', m: 2, d: 3 }], '', 0],
     ['DRY013', 'Badam Milk', 'badam kesar flavoured milk', 'dairy', 'pack', 30, 35, 5, 30, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
     ['DRY014', 'Farm Eggs', 'anda ande egg eggs', 'dairy', 'dozen', 90, 102, 0, 40, [{ l: '6 eggs', m: 0.5 }, { l: '12 eggs', m: 1 }, { l: '30 eggs (tray)', m: 2.5, d: 4 }], '', 1],
@@ -266,7 +269,7 @@
     ['SNK009', 'Chakli', 'chakli chakri murukku farsan', 'snacks', 'pack', 70, 85, 5, 30, [{ l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
     ['SNK010', 'Salted Roasted Peanuts', 'shengdana moongphali khare dane roasted peanuts', 'snacks', 'pack', 50, 60, 5, 40, [{ l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
     ['SNK011', 'Methi Khakhra', 'khakhra khakra methi', 'snacks', 'pack', 70, 80, 0, 30, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 0],
-    ['SNK012', 'Peanut Chikki', 'chikki gud shengdana groundnut bar', 'snacks', 'pack', 60, 70, 5, 35, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
+    ['SNK012', 'Peanut Chikki', 'chikki gud shengdana groundnut bar sweet mithai', 'sweets', 'pack', 60, 70, 5, 35, [{ l: '100 g', m: 0.5 }, { l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 5 }], '', 0],
     ['SNK013', 'Roasted Makhana', 'makhana phool makhana fox nuts lotus seeds', 'snacks', 'pack', 120, 150, 5, 25, [{ l: '100 g', m: 1 }, { l: '250 g', m: 2.5, d: 5 }], '', 0],
     ['SNK014', 'Udid Papad', 'papad papadum udad urad', 'snacks', 'pack', 60, 70, 0, 40, [{ l: '200 g', m: 1 }, { l: '400 g', m: 2, d: 3 }], '', 0],
     ['SNK015', 'Mango Pickle (Aam Lonche)', 'aam achar lonche loncha mango pickle', 'snacks', 'jar', 150, 180, 5, 25, [{ l: '250 g', m: 0.5 }, { l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
@@ -290,7 +293,7 @@
     /* added 19 Dec 2026 at typical Pune shop prices */
     ['SNK032', 'Strawberry Jam', 'jam strawberry jam fruit jam', 'snacks', 'jar', 160, 190, 5, 25, [{ l: '200 g', m: 0.4 }, { l: '500 g', m: 1 }], '', 0],
     ['SNK033', 'Peanut Butter', 'peanut butter shengdana butter', 'snacks', 'jar', 220, 260, 5, 20, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
-    ['SNK034', 'Soan Papdi', 'soan papdi son papdi patisa sweets mithai', 'snacks', 'pack', 80, 95, 5, 30, [{ l: '250 g', m: 1 }, { l: '500 g', m: 2, d: 3 }], '', 0],
+    ['SNK034', 'Soan Papdi', 'soan papdi son papdi patisa sweets mithai', 'sweets', 'pack', 80, 95, 5, 30, [{ l: '250 g', m: 1 }, { l: '500 g', m: 2, d: 3 }], '', 0],
     /* Drinks & Beverages, added 19 Dec 2026 at typical Pune shop prices. GST from 22 Sep 2025: fruit-juice, milk and
        plant-milk drinks 5%; soft drinks and other sweetened, flavoured or caffeinated drinks 40%; plain soda water 5% */
     // Indian drinks
@@ -322,7 +325,38 @@
     ['DRK024', 'Oat Milk', 'oat milk oats milk vegan plant milk dairy free', 'drinks', 'L', 250, 290, 5, 20, [{ l: '200 ml', m: 0.2 }, { l: '1 L', m: 1 }], '', 0],
     ['DRK025', 'Matcha Green Tea Powder', 'matcha green tea powder japanese tea', 'drinks', 'pack', 450, 550, 5, 15, [{ l: '30 g', m: 1 }, { l: '100 g', m: 3, d: 8 }], '', 0],
     ['DRK026', 'Hot Chocolate Mix', 'hot chocolate cocoa drink mix drinking chocolate', 'drinks', 'pack', 240, 275, 5, 20, [{ l: '200 g', m: 1 }, { l: '500 g', m: 2.5, d: 6 }], '', 0],
-    ['DRK027', 'Chocolate Milk', 'chocolate milk choco milk flavoured milk shake', 'drinks', 'pack', 35, 40, 5, 40, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0]
+    ['DRK027', 'Chocolate Milk', 'chocolate milk choco milk flavoured milk shake', 'drinks', 'pack', 35, 40, 5, 40, [{ l: '200 ml', m: 1 }, { l: 'Pack of 6', m: 6, d: 5 }], '', 0],
+    /* ---- Sweets & Mithai: priced per kg (typical Pune sweet-shop rates, Dec 2026), sold by the box; GST 5% ---- */
+    // dry sweets: kaju, ladoos, barfis
+    ['SWT001', 'Kaju Katli', 'kaju katli kaju barfi cashew burfi kaju katri mithai', 'sweets', 'kg', 1200, 1400, 5, 20, SW, '', 1],
+    ['SWT002', 'Motichoor Ladoo', 'motichoor ladoo laddu motichur boondi ladu mithai', 'sweets', 'kg', 520, 600, 5, 25, SW, '', 1],
+    ['SWT003', 'Besan Ladoo', 'besan ladoo laddu besan ladu gram flour mithai', 'sweets', 'kg', 560, 640, 5, 20, SW, '', 0],
+    ['SWT004', 'Boondi Ladoo', 'boondi ladoo laddu bundi ladu prasad mithai', 'sweets', 'kg', 440, 500, 5, 20, SW, '', 0],
+    ['SWT005', 'Dry Fruit Ladoo', 'dry fruit ladoo laddu dink ladoo khajur dates no sugar mithai', 'sweets', 'kg', 1200, 1350, 5, 12, SW, '', 0],
+    ['SWT006', 'Mysore Pak', 'mysore pak mysorepak ghee besan sweet mithai', 'sweets', 'kg', 760, 850, 5, 15, SW, '', 0],
+    ['SWT007', 'Anjeer Barfi', 'anjeer barfi anjir burfi fig roll dry fruit mithai', 'sweets', 'kg', 1500, 1700, 5, 12, SW, '', 0],
+    ['SWT008', 'Kaju Pista Roll', 'kaju pista roll cashew pistachio roll mithai', 'sweets', 'kg', 1600, 1800, 5, 12, SW, '', 0],
+    ['SWT009', 'Coconut Barfi', 'coconut barfi nariyal burfi naral vadi mithai', 'sweets', 'kg', 520, 600, 5, 15, SW, '', 0],
+    ['SWT010', 'Mango Barfi', 'mango barfi amba barfi aam burfi mithai', 'sweets', 'kg', 900, 1000, 5, 12, SW, '', 0],
+    ['SWT011', 'Agra Petha', 'agra petha petha ash gourd sweet angoori petha mithai', 'sweets', 'kg', 320, 360, 5, 20, SW, '', 0],
+    ['SWT012', 'Karanji (Gujiya)', 'karanji gujiya gujia ghughra nevri diwali faral mithai', 'sweets', 'kg', 600, 680, 5, 15, SW, '', 0],
+    ['SWT013', 'Balushahi', 'balushahi badusha khurmi mithai', 'sweets', 'kg', 480, 540, 5, 15, SW, '', 0],
+    // milk sweets (mawa / khoa and chhena): keep refrigerated
+    ['SWT014', 'Kandi Pedha', 'kandi pedha peda pera mawa pedha satara mithai', 'sweets', 'kg', 640, 720, 5, 20, SW, '', 1],
+    ['SWT015', 'Mawa Modak', 'mawa modak khoa modak ganpati ukadiche mithai', 'sweets', 'kg', 1100, 1250, 5, 15, SW, '', 0],
+    ['SWT016', 'Mawa Barfi', 'mawa barfi khoa burfi milk barfi plain barfi mithai', 'sweets', 'kg', 640, 720, 5, 15, SW, '', 0],
+    ['SWT017', 'Milk Cake', 'milk cake alwar kalakand ajmeri mithai', 'sweets', 'kg', 680, 760, 5, 15, SW, '', 0],
+    ['SWT018', 'Kalakand', 'kalakand kalakhand milk sweet mithai', 'sweets', 'kg', 680, 760, 5, 15, SW, '', 0],
+    ['SWT019', 'Gulab Jamun', 'gulab jamun gulabjamun kala jamun mithai', 'sweets', 'kg', 440, 500, 5, 20, SW, '', 1],
+    ['SWT020', 'Rasgulla', 'rasgulla rasgola roshogolla bengali sweet mithai', 'sweets', 'kg', 400, 460, 5, 20, SW, '', 0],
+    ['SWT021', 'Rasmalai', 'rasmalai ras malai bengali sweet mithai', 'sweets', 'kg', 720, 800, 5, 15, SW, '', 0],
+    ['SWT022', 'Cham Cham', 'cham cham chomchom bengali sweet mithai', 'sweets', 'kg', 520, 600, 5, 15, SW, '', 0],
+    ['SWT023', 'Sandesh', 'sandesh sondesh bengali sweet chhena mithai', 'sweets', 'kg', 640, 720, 5, 15, SW, '', 0],
+    ['SWT024', 'Gajar Halwa', 'gajar halwa gajar ka halwa carrot halwa winter mithai', 'sweets', 'kg', 560, 640, 5, 15, SW, '', 1],
+    // fresh, fried sweets: best the same day
+    ['SWT025', 'Jalebi', 'jalebi jilebi jalabi garam jalebi mithai', 'sweets', 'kg', 400, 450, 5, 15, SW, '', 1],
+    ['SWT026', 'Imarti', 'imarti amriti jangiri mithai', 'sweets', 'kg', 480, 540, 5, 15, SW, '', 0],
+    ['SWT027', 'Puran Poli', 'puran poli puranpoli holige obbattu sweet roti', 'sweets', 'pc', 40, 45, 5, 40, [{ l: '1 pc', m: 1 }, { l: 'Pack of 4', m: 4, d: 5 }], '', 0]
   ];
 
   AD.SEED_PRODUCTS = RAW.map((r, i) => ({
@@ -330,7 +364,47 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=6' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 22;   // 22: hand wash becomes Dettol with the shop's photo (the separate SNK035 is removed) · 21: Harpic name · 20: new toilet cleaner photo · 19: Drinks & Beverages section (water moves there) · 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
+  /* sweets: how long they keep and how to store them (shown in the product details); all vegetarian */
+  const KEEP = {
+    dry: ['10–15 days', 'Airtight box in a cool, dry place'],
+    milk: ['2–3 days', 'Keep refrigerated; bring to room temperature before serving'],
+    syrup: ['4–5 days', 'Keep refrigerated in its syrup'],
+    fresh: ['Best the same day', 'Eat fresh; warm briefly before serving']
+  };
+  const SWEET = {
+    SWT001: ['dry', 'Thin diamonds of ground cashew and sugar, finished with edible silver leaf.', 'Cashew, sugar, ghee, edible silver leaf'],
+    SWT002: ['dry', 'Fine boondi pearls fried in ghee, soaked in syrup and rolled into soft ladoos.', 'Gram flour, sugar, ghee, cardamom, melon seeds'],
+    SWT003: ['dry', 'Roasted gram flour and ghee ladoos with cardamom.', 'Gram flour, ghee, sugar, cardamom, cashew'],
+    SWT004: ['dry', 'Crunchy boondi ladoos, the classic temple prasad.', 'Gram flour, sugar, ghee, cardamom'],
+    SWT005: ['dry', 'Dates, figs and nuts pressed into ladoos, with no added sugar.', 'Dates, figs, almonds, cashew, pistachio, ghee'],
+    SWT006: ['dry', 'Rich, melt-in-the-mouth gram flour and ghee sweet from Mysuru.', 'Gram flour, ghee, sugar'],
+    SWT007: ['dry', 'Figs and dry fruit rolled into barfi, with no added sugar.', 'Figs, cashew, almonds, pistachio, ghee'],
+    SWT008: ['dry', 'Cashew paste rolled around a pistachio filling.', 'Cashew, pistachio, sugar, ghee, edible silver leaf'],
+    SWT009: ['dry', 'Fresh coconut and milk barfi, lightly flavoured with cardamom.', 'Coconut, sugar, milk, cardamom'],
+    SWT010: ['dry', 'Barfi made with Alphonso mango pulp.', 'Mango pulp, milk solids, sugar, ghee'],
+    SWT011: ['dry', 'Translucent ash-gourd sweet from Agra.', 'Ash gourd (petha), sugar'],
+    SWT012: ['dry', 'Crisp pastry half-moons stuffed with coconut, dry fruit and sugar: a Diwali faral favourite.', 'Wheat flour, coconut, sugar, poppy seeds, dry fruit, ghee'],
+    SWT013: ['dry', 'Flaky fried dough glazed in sugar syrup.', 'Wheat flour, ghee, sugar, curd'],
+    SWT014: ['milk', 'Brown, slow-cooked mawa pedha from Satara.', 'Milk solids (mawa), sugar, cardamom'],
+    SWT015: ['milk', 'Mawa modak shaped like Ganpati’s favourite dumpling.', 'Milk solids (mawa), sugar, cardamom, saffron'],
+    SWT016: ['milk', 'Plain mawa barfi topped with pistachio.', 'Milk solids (mawa), sugar, pistachio, cardamom'],
+    SWT017: ['milk', 'Grainy, caramelised milk sweet with a golden centre.', 'Milk, sugar, ghee'],
+    SWT018: ['milk', 'Soft, moist sweet of fresh chhena and milk.', 'Milk, chhena, sugar, cardamom'],
+    SWT019: ['syrup', 'Soft khoa dumplings fried golden and soaked in rose-cardamom syrup.', 'Milk solids (khoa), flour, sugar, ghee, cardamom'],
+    SWT020: ['syrup', 'Spongy chhena balls in light sugar syrup.', 'Chhena (cottage cheese), sugar'],
+    SWT021: ['milk', 'Chhena discs soaked in saffron and cardamom flavoured milk.', 'Chhena, milk, sugar, saffron, pistachio'],
+    SWT022: ['syrup', 'Oval chhena sweets rolled in mawa.', 'Chhena, sugar, milk solids (mawa)'],
+    SWT023: ['milk', 'Delicate Bengali sweet of fresh chhena and sugar.', 'Chhena, sugar, cardamom'],
+    SWT024: ['milk', 'Winter favourite: red carrots slow-cooked in milk and ghee.', 'Carrot, milk, sugar, ghee, mawa, dry fruit'],
+    SWT025: ['fresh', 'Crisp spirals fried to order and dipped in saffron syrup.', 'Maida, curd, sugar, ghee, saffron'],
+    SWT026: ['fresh', 'Urad dal flowers fried and soaked in syrup.', 'Urad dal, sugar, ghee, saffron'],
+    SWT027: ['fresh', 'Maharashtrian flatbread stuffed with sweet chana dal and jaggery.', 'Wheat flour, chana dal, jaggery, cardamom, nutmeg, ghee']
+  };
+  AD.SEED_PRODUCTS.forEach(p => {
+    const s = SWEET[p.sku]; if (!s) return;
+    p.info = { about: s[1], ingredients: s[2], shelf: KEEP[s[0]][0], storage: KEEP[s[0]][1], origin: 'India', food: 'veg' };
+  });
+  AD.CATALOG_VERSION = 23;   // 23: Sweets & Mithai section (27 sweets; shrikhand, chikki and soan papdi move there) · 22: hand wash becomes Dettol with the shop's photo (the separate SNK035 is removed) · 21: Harpic name · 20: new toilet cleaner photo · 19: Drinks & Beverages section (water moves there) · 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
@@ -346,6 +420,7 @@
     'SPC024', 'SPC025', 'SPC026', 'SPC027', 'SPC028', 'SPC029', 'SPC030', 'SPC031', 'SNK032', 'SNK033', 'SNK034'].forEach(s => { AD.SEED_ADDED[s] = 17; });   // 17: 39 more across every category
   ['DRY021', 'DRY022', 'SPC032'].forEach(s => { AD.SEED_ADDED[s] = 18; });   // 18: condensed milk, ice cream & hing
   for (let i = 1; i <= 27; i++) AD.SEED_ADDED['DRK' + String(i).padStart(3, '0')] = 19;   // 19: DRK001–DRK027
+  for (let i = 1; i <= 27; i++) AD.SEED_ADDED['SWT' + String(i).padStart(3, '0')] = 23;   // 23: SWT001–SWT027
 
   AD.HERO_IMG = HERO_PHOTO;
 

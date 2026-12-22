@@ -539,7 +539,7 @@
     invStats();
   }
   function nextSku(cat) {
-    const pre = { veg: 'VEG', fruits: 'FRT', grains: 'GRN', dals: 'DAL', oils: 'OIL', dairy: 'DRY', spices: 'SPC', drinks: 'DRK', snacks: 'SNK' }[cat] || 'GEN';
+    const pre = { veg: 'VEG', fruits: 'FRT', grains: 'GRN', dals: 'DAL', oils: 'OIL', dairy: 'DRY', sweets: 'SWT', spices: 'SPC', drinks: 'DRK', snacks: 'SNK' }[cat] || 'GEN';
     const n = AD.db.products().filter(p => p.sku.startsWith(pre)).map(p => parseInt(p.sku.slice(pre.length), 10) || 0);
     return pre + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, '0');
   }
