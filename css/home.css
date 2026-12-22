@@ -152,7 +152,8 @@
 .ctile:hover .ct-imgs img:nth-child(2){transform:translateY(-8px)}
 .ctile:hover .ct-imgs img:nth-child(3){transform:rotate(10deg) translateY(-4px)}
 .ct-go{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;opacity:0;transform:scale(.5) rotate(-45deg);transition:opacity .3s,transform .4s var(--spring)}
-.ctile:hover .ct-go,.ctile:focus-visible .ct-go{opacity:1;transform:none}
+.ctile:hover .ct-go{opacity:1;transform:none}
+.ctile:focus-visible .ct-go{opacity:1;transform:none}   /* own rule: browsers without :focus-visible skip only this one */
 
 /* ---------- shop: pills, tools, cards ---------- */
 .store .cat{transition:background .25s,color .25s,border-color .25s,transform .25s var(--spring),box-shadow .25s}
@@ -326,7 +327,7 @@ button.ro:hover{background:var(--g50)}
 .ro-r{display:grid;justify-items:end;gap:4px}
 .ro-t{display:inline-flex;align-items:center;gap:2px;color:var(--g)!important;font-weight:700;font-size:12px}
 /* hero card */
-.tk-hero{position:relative;overflow:clip;isolation:isolate;display:grid;gap:4px;padding:18px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#052e16,#15803d 60%,#22a04f);box-shadow:0 20px 36px -20px rgba(21,128,61,.9)}
+.tk-hero{position:relative;overflow:hidden;overflow:clip;isolation:isolate;display:grid;gap:4px;padding:18px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#052e16,#15803d 60%,#22a04f);box-shadow:0 20px 36px -20px rgba(21,128,61,.9)}
 .tk-hero.late{background:linear-gradient(135deg,#7c2d12,#c2410c 60%,#f59e0b);box-shadow:0 20px 36px -20px rgba(194,65,12,.9)}
 .tk-hero.cancel{background:linear-gradient(135deg,#1e293b,#475569);box-shadow:none}
 .tk-glow{position:absolute;z-index:-1;width:240px;height:240px;border-radius:50%;right:-80px;top:-100px;background:#4ade80;filter:blur(60px);opacity:.45;animation:blob 9s ease-in-out infinite alternate}
@@ -530,7 +531,8 @@ button.ro:hover{background:var(--g50)}
 .cp-type span{display:grid;line-height:1.25}
 .cp-type b{font-size:14px}
 .cp-type small{color:var(--mut);font-size:12px;margin-top:2px}
-.cp-type:has(input:checked),.cp-type.on{border-color:var(--g);background:var(--g50)}
+.cp-type.on{border-color:var(--g);background:var(--g50)}
+.cp-type:has(input:checked){border-color:var(--g);background:var(--g50)}   /* own rule: browsers without :has skip only this one */
 .cp-items{display:grid;gap:6px;max-height:260px;overflow:auto}
 .cp-it{display:grid;grid-template-columns:auto 40px 1fr;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;cursor:pointer;font-size:14px}
 .cp-it:has(input:checked){background:var(--g50)}

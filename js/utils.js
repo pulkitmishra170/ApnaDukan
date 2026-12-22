@@ -235,12 +235,21 @@
   };
 
   /* a person's name (customer, delivery boy): letters in any script (Hindi, Marathi…), spaces, . ' and -, 2–60 characters,
-     at least 2 letters, no digits or symbols. Returns the tidied name, or '' when it doesn't look like a name. */
+     at least 2 letters, no digits or symbols. Returns the tidied name, or '' when it doesn't look like a name.
+     The Unicode letter classes are built at run time: browsers without them (old Firefox, old Edge) would otherwise fail to
+     load this whole file. Those browsers use a fallback: no digits, no ASCII symbols, at least 2 non-space characters. */
+  const NAME_RE = (() => { try { return { ok: new RegExp("^[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]*$", 'u'), letter: new RegExp('\\p{L}', 'gu') }; } catch (e) { return null; } })();
   function personName(s) {
-    const n = String(s == null ? '' : s).normalize('NFC').trim().replace(/\s+/g, ' ');
+    let n = String(s == null ? '' : s);
+    if (n.normalize) n = n.normalize('NFC');
+    n = n.trim().replace(/\s+/g, ' ');
     if (n.length < 2 || n.length > 60) return '';
-    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(n)) return '';
-    return (n.match(/\p{L}/gu) || []).length >= 2 ? n : '';
+    if (NAME_RE) {
+      if (!NAME_RE.ok.test(n)) return '';
+      return (n.match(NAME_RE.letter) || []).length >= 2 ? n : '';
+    }
+    if (/[0-9!"#$%&()*+,\/:;<=>?@[\\\]^_`{|}~]/.test(n) || /^[ .'-]/.test(n)) return '';
+    return n.replace(/[ .'-]/g, '').length >= 2 ? n : '';
   }
   const NAME_HELP = 'a real name: letters only, no numbers or symbols';
 

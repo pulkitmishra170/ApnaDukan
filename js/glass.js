@@ -26,7 +26,7 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(a.destination);
+    o.connect(g); g.connect(a.destination);        /* not chained: older Safari returns nothing from connect() */
     o.start(t); o.stop(t + dur + 0.02);
   }
   const SOUNDS = {

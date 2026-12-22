@@ -11,6 +11,6 @@ cp -r index.html admin.html 404.html img site/
 cp js/vendor/*.js site/js/vendor/          # already minified; copied as-is so its SHA-256 still matches
 
 npx --yes "$ESBUILD" js/*.js --minify --legal-comments=inline --charset=utf8 --log-level=warning --outdir=site/js
-npx --yes "$ESBUILD" css/*.css --minify --legal-comments=inline --charset=utf8 --log-level=warning --outdir=site/css
+npx --yes "$ESBUILD" css/*.css --minify --target=chrome80,edge80,firefox78,safari13.1,ios13.4 --legal-comments=inline --charset=utf8 --log-level=warning --outdir=site/css
 
 echo "Built site/: $(find site -type f | wc -l) files"
