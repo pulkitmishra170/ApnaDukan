@@ -282,7 +282,7 @@
     ['SNK025', 'Phool Jhadu (Grass Broom)', 'jhadu jhaadu kharata phool jhadu broom', 'snacks', 'pc', 120, 150, 5, 20, [{ l: '1 pc', m: 1 }], '', 0],
     ['SNK026', 'Toilet Tissue Rolls', 'toilet paper tissue roll', 'snacks', 'pack', 120, 150, 18, 30, [{ l: 'Pack of 4', m: 1 }, { l: 'Pack of 10', m: 2.5, d: 8 }], '', 0],
     ['SNK027', 'Mosquito Coils', 'machhar coil mosquito coil', 'snacks', 'pack', 50, 55, 18, 40, [{ l: 'Pack of 10', m: 1 }], '', 0],
-    ['SNK028', 'Toilet Cleaner', 'toilet cleaner harpic toilet saaf bathroom cleaner', 'snacks', 'pack', 99, 115, 18, 30, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 5 }], '', 0],
+    ['SNK028', 'Harpic Power Plus Toilet Cleaner', 'toilet cleaner harpic toilet saaf bathroom cleaner', 'snacks', 'pack', 99, 115, 18, 30, [{ l: '500 ml', m: 1 }, { l: '1 L', m: 2, d: 5 }], '', 0],
     /* added 19 Dec 2026 at typical Pune shop prices */
     ['SNK029', 'Safety Matches (10 Boxes)', 'machis maachis kaadi peti matchbox matches', 'snacks', 'pack', 20, 20, 5, 60, [{ l: '10 boxes', m: 1 }, { l: '20 boxes', m: 2 }], '', 0],
     ['SNK030', 'Aluminium Foil', 'aluminium aluminum foil silver paper wrap', 'snacks', 'pack', 99, 120, 18, 30, [{ l: '9 m roll', m: 1 }, { l: '18 m roll', m: 2, d: 5 }, { l: '72 m roll', m: 8, d: 12 }], '', 0],
@@ -292,7 +292,7 @@
     ['SNK033', 'Peanut Butter', 'peanut butter shengdana butter', 'snacks', 'jar', 220, 260, 5, 20, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
     ['SNK034', 'Soan Papdi', 'soan papdi son papdi patisa sweets mithai', 'snacks', 'pack', 80, 95, 5, 30, [{ l: '250 g', m: 1 }, { l: '500 g', m: 2, d: 3 }], '', 0],
     /* added 22 Dec 2026 with the shop's own photo */
-    ['SNK035', 'Liquid Handwash', 'handwash hand wash liquid soap dettol lifebuoy haath dhone ka sabun', 'snacks', 'pack', 89, 99, 18, 30, [{ l: '200 ml pump', m: 1 }, { l: 'Pump + 175 ml refill', m: 1.8, d: 5 }], '', 0],
+    ['SNK035', 'Dettol Liquid Handwash', 'handwash hand wash liquid soap dettol haath dhone ka sabun', 'snacks', 'pack', 89, 99, 18, 30, [{ l: '200 ml pump', m: 1 }, { l: 'Pump + 175 ml refill', m: 1.8, d: 5 }], '', 0],
     /* Drinks & Beverages, added 19 Dec 2026 at typical Pune shop prices. GST from 22 Sep 2025: fruit-juice, milk and
        plant-milk drinks 5%; soft drinks and other sweetened, flavoured or caffeinated drinks 40%; plain soda water 5% */
     // Indian drinks
@@ -332,7 +332,7 @@
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
     img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=5' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 20;   // 20: liquid handwash, new toilet cleaner photo · 19: Drinks & Beverages section (water moves there) · 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
+  AD.CATALOG_VERSION = 21;   // 21: Harpic and Dettol names · 20: liquid handwash, new toilet cleaner photo · 19: Drinks & Beverages section (water moves there) · 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014

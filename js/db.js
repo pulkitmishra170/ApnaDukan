@@ -69,6 +69,11 @@
         });
         /* 19: drinking water moves to the new Drinks section; its GST becomes 5% (from 22 Sep 2025) unless the shop changed it */
         if (cv < 19) list.forEach(p => { if (p.sku === 'SPC007' && p.cat === 'spices') { p.cat = 'drinks'; if (+p.gst === 18) p.gst = 5; } });
+        /* 21: toilet cleaner and handwash take their brand names, unless the shop renamed them */
+        if (cv < 21) list.forEach(p => {
+          if (p.sku === 'SNK028' && p.name === 'Toilet Cleaner') p.name = 'Harpic Power Plus Toilet Cleaner';
+          if (p.sku === 'SNK035' && p.name === 'Liquid Handwash') p.name = 'Dettol Liquid Handwash';
+        });
         set('products', list);
         set('catalogVersion', AD.CATALOG_VERSION);
       }
