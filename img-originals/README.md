@@ -1,4 +1,4 @@
-# Original vegetable photos
+# Original product photos
 
 Full-size originals supplied by the shop. The site uses smaller 500 px JPEG copies in `img/`; this folder is a backup only and is not published by `build.sh`.
 
@@ -9,3 +9,5 @@ Full-size originals supplied by the shop. The site uses smaller 500 px JPEG copi
 | cabbage.png | img/VEG006.jpg (Cabbage) |
 | capsicum.webp | img/VEG007.jpg (Green Capsicum) |
 | garlic-2097759_1280.jpg | img/VEG008.jpg (Garlic) |
+| Toilet Cleaner.jpg | img/SNK028.jpg (Toilet Cleaner), padded to a white square |
+| handwash.jpg | img/SNK035.jpg (Liquid Handwash) |
