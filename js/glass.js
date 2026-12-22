@@ -1,6 +1,6 @@
 /*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — interface sounds everywhere (shop and admin) and the glass login screens.
-   Sounds: quiet glass tones for mouse use (hover and click), made in the browser with Web Audio (no files to download).
+   Sounds: quiet glass tones when the mouse points at things (no sound on clicks), made in the browser with Web Audio (no files to download).
    The speaker buttons (AD.sfx.button(): shop header, admin top bar, login screens) turn them off, remembered on this device.
    .glass-card the glass panel on the login screens: its bright spot follows the mouse (--gx / --gy).
    Styles are in css/styles.css. */
@@ -66,7 +66,7 @@
     const b = e.target.closest && e.target.closest('.sfx-btn'); if (!b) return;
     const on = !sfxOn(), at = btnAttrs(on); setOn(on);
     document.querySelectorAll('.sfx-btn').forEach(x => { Object.keys(at).forEach(k => x.setAttribute(k, at[k])); x.innerHTML = AD.icon(on ? 'volume' : 'volumeX'); });
-    if (on) play('tab');
+    /* no click sound when turning sounds on */
   });
   AD.sfx = { on: sfxOn, set: setOn, play, button };
 
@@ -87,24 +87,7 @@
     lastHotAt = now;
     play(hot.matches(SOFT) && !hot.closest('.glass-ui') ? 'soft' : 'hover');
   });
-  /* which sound a click makes */
-  function clickKind(el) {
-    const act = (el.dataset && el.dataset.act) || '';
-    if (el.matches('[role="tab"],summary') || /tab|filter|cat|^go-|^nav|open-|-open$|range|view$/.test(act)) return 'tab';
-    if (el.matches('.danger,.danger-t') || /delete|remove|^rm|reset|clear|cancel|undo|del-/.test(act)) return 'danger';
-    if (/^(add|inc|ac-add|pos-add|.*-add)$|^add-|new|save|place|^nb-save|rd-save|pk-save/.test(act) || el.matches('.add')) return 'add';
-    if (/^(dec|.*-dec)$|close/.test(act) || el.matches('[data-close]')) return 'remove';
-    return 'click';
-  }
-  document.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    const t = e.target;
-    if (t.closest && t.closest('input[type="checkbox"],input[type="radio"],label.toggle,label.tgl')) { play('toggle'); return; }
-    const el = t.closest && t.closest('button,a[href],[data-act],[role="tab"],summary');
-    if (!el || el.disabled || el.matches('.sfx-btn')) return;   /* the speaker button plays its own sound */
-    if (el.matches('[data-act="auth-tab"]')) { play('tab'); return; }
-    play(clickKind(el));
-  });
+  /* no sound on mouse clicks (removed at the shop's request); success chimes such as an order placed still play */
   /* the glass catches the light where the mouse is */
   let glassEv = null;
   document.addEventListener('pointermove', e => {
