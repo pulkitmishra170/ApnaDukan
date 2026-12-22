@@ -359,7 +359,7 @@
     ['SWT027', 'Puran Poli', 'puran poli puranpoli holige obbattu sweet roti', 'sweets', 'pc', 40, 45, 5, 40, [{ l: '1 pc', m: 1 }, { l: 'Pack of 4', m: 4, d: 5 }], '', 0]
   ];
 
-  const PHOTO_V = { SWT015: 7, SWT016: 7 };   // photos replaced after release: a new tag so browsers don't show the cached old picture
+  const PHOTO_V = { SWT015: 8, SWT016: 8 };   // photos replaced after release: a new tag so browsers don't show the cached old picture
   AD.SEED_PRODUCTS = RAW.map((r, i) => ({
     id: 'p-' + r[0].toLowerCase(), sku: r[0], name: r[1], alt: r[2], cat: r[3], unit: r[4],
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
@@ -405,7 +405,7 @@
     const s = SWEET[p.sku]; if (!s) return;
     p.info = { about: s[1], ingredients: s[2], shelf: KEEP[s[0]][0], storage: KEEP[s[0]][1], origin: 'India', food: 'veg' };
   });
-  AD.CATALOG_VERSION = 24;   // 24: sweets photos corrected (new Kandi Pedha, Mawa Modak and Mawa Barfi photos) · 23: Sweets & Mithai section (27 sweets; shrikhand, chikki and soan papdi move there) · 22: hand wash becomes Dettol with the shop's photo (the separate SNK035 is removed) · 21: Harpic name · 20: new toilet cleaner photo · 19: Drinks & Beverages section (water moves there) · 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
+  AD.CATALOG_VERSION = 25;   // 25: the shop's own Mawa Modak and Mawa Barfi photos · 24: sweets photos corrected (new Kandi Pedha, Mawa Modak and Mawa Barfi photos) · 23: Sweets & Mithai section (27 sweets; shrikhand, chikki and soan papdi move there) · 22: hand wash becomes Dettol with the shop's photo (the separate SNK035 is removed) · 21: Harpic name · 20: new toilet cleaner photo · 19: Drinks & Beverages section (water moves there) · 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014

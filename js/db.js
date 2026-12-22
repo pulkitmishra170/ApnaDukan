@@ -97,6 +97,13 @@
             if (!p.img || p.img.indexOf('img/' + p.sku + '.jpg') === 0) p.img = s.img;
           });
         }
+        /* 25: the shop's own Mawa Modak and Mawa Barfi photos replace the catalogue ones; a photo uploaded in the admin stays */
+        if (cv < 25) {
+          const seed = {}; AD.SEED_PRODUCTS.forEach(s => { seed[s.sku] = s; });
+          list.forEach(p => {
+            if ((p.sku === 'SWT015' || p.sku === 'SWT016') && seed[p.sku] && (!p.img || p.img.indexOf('img/' + p.sku + '.jpg') === 0)) p.img = seed[p.sku].img;
+          });
+        }
         set('products', list);
         set('catalogVersion', AD.CATALOG_VERSION);
       }
