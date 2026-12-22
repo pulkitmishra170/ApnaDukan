@@ -982,3 +982,44 @@ button.pc-img{display:block;width:100%;padding:0;border:0;cursor:zoom-in;font:in
 .pf-info[open]{padding-bottom:14px}
 .pf-info summary{cursor:pointer;font-weight:700}
 .pf-info textarea.in{resize:vertical;min-height:56px;font:inherit}
+
+/* ---------- admin: Sales report (js/sales.js) ---------- */
+.sl{display:grid;gap:14px}
+.sl-bar .btn{white-space:nowrap}
+.sl-date{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.sl-dates{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sl .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.sl-date .in{width:auto;min-height:36px;padding:4px 8px}
+.sl-period{margin:0;font-size:15px}
+.sl-k{cursor:default}
+.sl-k>span{color:var(--mut);font-size:14px;font-weight:600}
+.sl-k b{font-size:26px}
+.sl-d{font-weight:700;color:var(--mut)}
+.sl-d.up{color:#15803d}.sl-d.down{color:#b91c1c}
+.sl-big{margin:0;font-size:22px;font-weight:800}
+/* column chart: one baseline, columns at most 24px wide with a 2px gap, 4px rounded tops */
+.sl-chart{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:22px}
+.sl-y{display:flex;flex-direction:column;justify-content:space-between;height:200px;font-size:12px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums;transform:translateY(-.5em)}
+.sl-plot{position:relative;min-width:0;margin-right:72px}   /* the right margin holds the average line's label */
+.sl-grid{position:absolute;inset:0 0 auto 0;height:200px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.sl-grid i{display:block;height:1px;background:var(--line)}
+.sl-cols{position:relative;height:200px;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:end}
+.sl-col{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;padding:0 1px;outline:none;cursor:default}
+.sl-col i{display:block;width:100%;max-width:24px;min-height:0;background:var(--g);border-radius:4px 4px 0 0}
+.sl-col:hover i,.sl-col:focus-visible i{background:var(--g2)}
+.sl-col:focus-visible{box-shadow:inset 0 0 0 2px #4ade80;border-radius:4px}
+.sl-col em{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;pointer-events:none}
+.sl-x{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));font-size:11px;color:var(--mut);margin-top:6px;border-top:1px solid var(--line2);padding-top:4px}
+.sl-x span{white-space:nowrap;overflow:visible;text-align:left}
+.sl-avg{position:absolute;left:0;right:-4px;height:0;border-top:1.5px dashed var(--mut);pointer-events:none;z-index:1}
+.sl-avg span{position:absolute;left:100%;top:0;transform:translateY(-50%);margin-left:6px;font-size:11px;line-height:1.25;color:var(--mut);white-space:nowrap}
+.sl-h{cursor:default;border-radius:8px;outline:none}
+.sl-h:focus-visible{box-shadow:0 0 0 2px #4ade80}
+.sl-tv summary{cursor:pointer;font-size:13px;color:var(--mut);width:max-content}
+.sl-tv table{margin-top:8px}
+.sl-t td small{font-size:12px}
+.sl-share{display:inline-block;width:60px;height:8px;border-radius:999px;background:var(--g50);vertical-align:middle;overflow:hidden}
+.sl-share i{display:block;height:100%;background:var(--g);border-radius:999px}
+.sl-tip{position:fixed;z-index:120;display:grid;gap:2px;padding:8px 10px;background:#0f172a;color:#fff;border-radius:10px;font-size:13px;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:260px}
+.sl-tip b{font-size:15px}
+.sl-tip small{color:#cbd5e1}

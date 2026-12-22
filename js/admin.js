@@ -8,10 +8,10 @@
   const cfg = () => AD.db.settings();
 
   const NAV = [
-    ['dashboard', 'Dashboard', 'chart'], ['pos', 'POS Billing', 'receipt'], ['inventory', 'Inventory & Prices', 'package'],
+    ['dashboard', 'Dashboard', 'chart'], ['sales', 'Sales Report', 'trend'], ['pos', 'POS Billing', 'receipt'], ['inventory', 'Inventory & Prices', 'package'],
     ['orders', 'Online Orders', 'truck'], ['complaints', 'Complaints', 'chat'], ['invoices', 'Invoice History', 'file'], ['settings', 'Shop Settings', 'settings']
   ];
-  const TITLES = { dashboard: 'Dashboard', pos: 'POS billing desk', inventory: 'Inventory & live prices', orders: 'Online orders', complaints: 'Customer complaints', invoices: 'Invoice history', settings: 'Shop settings' };
+  const TITLES = { dashboard: 'Dashboard', sales: 'Sales report', pos: 'POS billing desk', inventory: 'Inventory & live prices', orders: 'Online orders', complaints: 'Customer complaints', invoices: 'Invoice history', settings: 'Shop settings' };
   const hashFor = t => t === 'dashboard' ? '#admin' : '#admin-' + t;
   let tab = 'dashboard';
   const F = { inv: { q: '', cat: 'all', low: false }, ord: 'all', cmp: 'open', loc: { st: '', city: '', area: '' }, ih: { q: '', from: '', to: '', src: 'all' } };
@@ -193,7 +193,7 @@
       kpi('truck', 'k-a' + (pend.length ? ' hot' : ''), pend.length, 'Pending online orders', packed.length + ' packed, awaiting delivery' + (packed.filter(o => TK.plan(o).late).length ? ' · ' + packed.filter(o => TK.plan(o).late).length + ' late' : ''), '#admin-orders') +
       kpi('alert', 'k-r' + (low.length ? ' alert' : ''), low.length, 'Low-stock alerts', 'Items below ' + s.lowStock + ' units', '#admin-inventory') +
       '</div><div class="cols">' +
-      '<section class="panel"><h3>Sales, last 7 days <span class="mut">' + inr(week) + '</span></h3><div class="bars">' +
+      '<section class="panel"><h3>Sales, last 7 days <span class="mut">' + inr(week) + '</span> <a class="link" href="#admin-sales">Sales report ' + ic('arrowRight', 14) + '</a></h3><div class="bars">' +
       days.map(d => '<div class="brow ' + (d.today ? 'today' : '') + '"><span>' + d.label + '</span><span class="bar"><i style="width:' + (d.v / maxD * 100) + '%"></i></span><b>' + inr(d.v) + '</b></div>').join('') + '</div></section>' +
       '<section class="panel"><h3>Low-stock alerts <a class="link" href="#admin-inventory">Inventory ' + ic('arrowRight', 14) + '</a></h3>' +
       (low.length ? '<div class="lows">' + low.slice(0, 8).map(p => '<div class="lrow"><div><b>' + esc(p.name) + '</b><small>' + esc(p.sku) + ' · <span class="red">' + num(p.stock) + ' ' + esc(p.unit) + ' left</span></small></div>' +
@@ -1736,7 +1736,7 @@
     }
   });
 
-  const VIEWS = { dashboard: vDashboard, pos: vPos, inventory: vInventory, orders: vOrders, complaints: vComplaints, invoices: vInvoices, settings: vSettings };
+  const VIEWS = { dashboard: vDashboard, sales: () => AD.sales.view($('#aview')), pos: vPos, inventory: vInventory, orders: vOrders, complaints: vComplaints, invoices: vInvoices, settings: vSettings };
 
   /* called when another tab changes data */
   function refresh(key) {

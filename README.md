@@ -38,6 +38,17 @@ If an order in the shop's own city (Pune by default) takes longer than **30 minu
 - **Assign one to every city order:** on the order card, open *Assign a delivery boy* and enter his name and mobile. Names he has used before are suggested, along with his number. A city order can't be marked **Out for delivery** until a delivery boy is assigned. **Change delivery boy** swaps him while the order is on its way.
 - **The customer sees him live:** their tracking page shows *Your delivery boy: Raju* with a button to call him, and *Delivered by Raju* afterwards. In live mode a shopper's phone checks for changes every 15 seconds while an order is on its way.
 
+### Sales report
+Admin → **Sales Report** (also linked from the Dashboard's 7-day chart). Pick *Today*, *Yesterday*, *Last 7 days*, *This month*, *Last month*, *This financial year* (from 1 April), or any From–To dates.
+- **Totals:** sales, bills, average bill, items sold and GST collected. Each one is compared with the same number of days just before (▲ / ▼ and the %).
+- **Charts:** sales by hour (one day), by day (up to two months) or by month, with the average shown as a dashed line. Point at a column to see its sales and number of bills.
+- **Breakdowns:** counter or online, how customers paid, by category, and the busiest hour of the day.
+- **Best sellers:** the top 15 products by sales, with quantity sold, number of bills and share of sales.
+- **In stock but not selling:** products with no sales in the period, the money tied up in their stock, and when each last sold.
+- **Export CSV:** every product's sales for the period, plus the products that didn't sell.
+
+Every chart has *Show as a table*. Sales are the GST bills issued (GST included, after discounts). Refunds and late-delivery waivers are in the audit export below. TEST bills are left out unless *Include TEST bills* is ticked.
+
 ### Audit export for your accountant
 Admin → Invoice history → *Audit export for your accountant*. Pick the dates (or *This month*, *Last month*, *This financial year* from 1 April) and download:
 - **Money ledger CSV:** every rupee in and out, one row per event, in date order: counter bills, online UPI payments the shop confirmed (with the UPI reference), money collected at the door (with the delivery boy), refunds, late-delivery waivers and repayments to delivery boys for nearby-store purchases (with the shop's loss or gain). Amounts still owed (refunds not yet paid, delivery boys not yet repaid) and UPI payments not yet confirmed are in their own *Pending* columns, so they never mix with money that really moved. Totals and net money in are on the last line.
