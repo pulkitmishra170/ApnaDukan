@@ -29,7 +29,7 @@
       '<div><h1>Run the whole dukan from one screen</h1><ul class="feat">' +
       [['receipt', 'Counter billing with automatic CGST + SGST'], ['zap', 'Change today’s prices and stock, live on the website'], ['truck', 'Turn online orders into GST bills in one click'], ['printer', 'Thermal 80 mm and A4 invoices']].map(f => '<li>' + ic(f[0], 20) + f[1] + '</li>').join('') +
       '</ul></div><small>' + (AD.cloud.on ? 'Live: orders, stock and bills sync across all your devices.' : 'All data is saved in this browser on this computer.') + '</small></div>' +
-      /* glass look + sounds: js/glass.js, css/styles.css */
+      /* glass look: js/glass.js, css/styles.css */
       '<div class="login-f glass-ui glass-bg"><form class="login-card glass-card" data-submit="login" novalidate>' +
       '<div class="login-top"><a href="index.html" class="back">' + ic('arrowLeft', 16) + ' Go to the shop</a></div>' +
       (setup ? '<div><h2>Set up your admin login</h2><p class="mut">First time on this computer: choose the email and password that will open the back office here.</p></div>'

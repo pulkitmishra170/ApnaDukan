@@ -6,7 +6,7 @@
    - Anything on another site (Supabase, Google Fonts, the mandi feed) is never touched: live data always comes
      straight from the network.
    Change VERSION to throw away every saved copy (normally not needed). */
-const VERSION = 'v1';
+const VERSION = 'v2';   // v2: drops copies saved before the sounds were removed
 const CACHE = 'apnadukan-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'img/icons/icon-192.png', 'img/icons/icon-512.png'];
 

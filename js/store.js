@@ -869,7 +869,7 @@
         '<p class="mut sm auth-alt">Already have an account? <button type="button" class="link" data-act="auth-tab" data-m="login">Log in</button></p></form></div>'
     });
     m.el.querySelector('.modal').classList.add('auth-m', 'glass-card');
-    /* glass look + sounds (js/glass.js, css/styles.css), with a sound on/off button by the close button */
+    /* glass look (js/glass.js, css/styles.css) */
     m.el.classList.add('auth-w', 'glass-ui', 'glass-bg');
     authTab(mode || 'login', m.el);
     return m;

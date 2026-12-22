@@ -374,7 +374,7 @@ button.chip:hover{background:#fbbf24}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 
-/* ---------- frosted glass for the login screens (sounds and the moving light: js/glass.js) ----------
+/* ---------- frosted glass for the login screens (the moving light: js/glass.js) ----------
    .glass-bg   soft coloured lights drifting behind, so there is something to see through the glass
    .glass-card the glass panel: bright spot at --gx/--gy, one shine when it appears
    .glass-ui   fields, buttons and icon buttons inside it */
