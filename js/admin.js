@@ -31,7 +31,7 @@
       '</ul></div><small>' + (AD.cloud.on ? 'Live: orders, stock and bills sync across all your devices.' : 'All data is saved in this browser on this computer.') + '</small></div>' +
       /* glass look + sounds: js/glass.js, css/styles.css */
       '<div class="login-f glass-ui glass-bg"><form class="login-card glass-card" data-submit="login" novalidate>' +
-      '<div class="login-top"><a href="index.html" class="back">' + ic('arrowLeft', 16) + ' Go to the shop</a>' + (AD.sfx ? AD.sfx.button() : '') + '</div>' +
+      '<div class="login-top"><a href="index.html" class="back">' + ic('arrowLeft', 16) + ' Go to the shop</a></div>' +
       (setup ? '<div><h2>Set up your admin login</h2><p class="mut">First time on this computer: choose the email and password that will open the back office here.</p></div>'
         : '<div><h2>Admin login</h2><p class="mut">For the shop owner and staff only. Customers log in on the shop page.</p></div>') +
       '<label class="f">Email<input id="lg-email" class="in" type="email" autocomplete="username" required></label>' +
@@ -78,8 +78,8 @@
 
   function doLogin() {
     const email = $('#lg-email').value.trim().toLowerCase(), pw = $('#lg-pw').value, err = $('#lg-err');
-    const shake = () => { const card = $('.login-card'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); if (AD.sfx) AD.sfx.play('error'); };
-    const welcome = () => { if (AD.sfx) AD.sfx.play('ok'); clearFails(); seenAt = 0; seen(); AD.ui.toast('Welcome back! You are logged in.'); location.hash = '#admin'; };
+    const shake = () => { const card = $('.login-card'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); };
+    const welcome = () => { clearFails(); seenAt = 0; seen(); AD.ui.toast('Welcome back! You are logged in.'); location.hash = '#admin'; };
     if (!needSetup() && lockLeft()) { err.textContent = lockMsg(lockLeft()); shake(); return; }
     if (AD.cloud.on) {
       const b = $('.login-card button[type=submit]');
@@ -94,7 +94,7 @@
       const bad = credProblem(email, pw, $('#lg-pw2').value);
       if (bad) { err.textContent = bad; shake(); return; }
       b.disabled = true;
-      storeCred(email, pw).then(() => { if (AD.sfx) AD.sfx.play('ok'); AD.db.login(email); clearFails(); seenAt = 0; seen(); AD.ui.toast('Admin login created. Use it next time you open the back office.'); location.hash = '#admin'; },
+      storeCred(email, pw).then(() => { AD.db.login(email); clearFails(); seenAt = 0; seen(); AD.ui.toast('Admin login created. Use it next time you open the back office.'); location.hash = '#admin'; },
         e => { b.disabled = false; err.textContent = e.message; shake(); });
       return;
     }
@@ -155,7 +155,7 @@
       '<div class="who">' + ic('user', 16) + '<span>' + esc(sess.email) + '</span></div>' +
       '<button type="button" class="nav-i" data-act="logout">' + ic('logout', 18) + '<span>Log out</span></button></div></aside>' +
       '<div class="amain"><div class="ahead"><header class="atop"><div><h1>' + TITLES[t] + '</h1><small>' + today + '</small></div>' +
-      '<div class="atop-r">' + (AD.sfx ? AD.sfx.button('sm') : '') + '<a class="btn ghost sm hide-s" href="index.html">' + ic('store', 16) + ' Storefront</a>' +
+      '<div class="atop-r"><a class="btn ghost sm hide-s" href="index.html">' + ic('store', 16) + ' Storefront</a>' +
       (t !== 'pos' ? '<a class="btn sm" href="#admin-pos">' + ic('plus', 16) + ' New bill</a>' : '') +
       '<button type="button" class="btn ghost sm show-t" data-act="logout" aria-label="Log out">' + ic('logout', 16) + '</button></div></header>' +
       '<nav class="mtabs scroll" aria-label="Admin sections">' + nav + '</nav></div>' +
@@ -414,7 +414,7 @@
       by: (AD.db.session() || {}).email || ''
     };
     AD.db.adjustStock(lines, -1);
-    AD.db.addInvoice(inv); if (AD.sfx) AD.sfx.play('ok');
+    AD.db.addInvoice(inv);
     const fmt = P.fmt;
     P = freshPos(); P.fmt = fmt; savePos();
     vPos();

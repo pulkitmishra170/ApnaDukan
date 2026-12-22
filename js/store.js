@@ -366,7 +366,6 @@
       '<input id="q" class="in" type="search" placeholder="Search “atta”, “paneer”, or “help”, “track order”…" autocomplete="off" aria-label="Search products, help, orders and account" aria-autocomplete="list" aria-controls="ac" aria-expanded="false" value="' + esc(S.q) + '" data-input="q-input">' +
       '<div class="ac" id="ac" role="listbox" hidden></div></div>' +
       '<button type="button" class="btn ghost hide-m trk-btn" data-act="open-track" aria-label="Track order">' + ic('truck', 18) + '<span class="bt">Track order</span><i class="trk-n" id="trk-n" hidden></i></button>' +
-      (AD.sfx ? AD.sfx.button('hide-m') : '') +
       '<span class="acct-w" id="acct-w">' + acctBtns() + '</span>' +
       '<button type="button" class="cart-btn hide-m" data-act="open-cart" aria-label="Open cart"><span class="cb-ic">' + ic('cart') + '<i id="cart-count" hidden>0</i></span><span id="cart-total">My Cart</span></button>' +
       '</div><nav class="wrap sh-links scroll" aria-label="Category quick links">' +
@@ -872,7 +871,6 @@
     m.el.querySelector('.modal').classList.add('auth-m', 'glass-card');
     /* glass look + sounds (js/glass.js, css/styles.css), with a sound on/off button by the close button */
     m.el.classList.add('auth-w', 'glass-ui', 'glass-bg');
-    if (AD.sfx) m.el.querySelector('[data-close]').insertAdjacentHTML('beforebegin', AD.sfx.button());
     authTab(mode || 'login', m.el);
     return m;
   }
@@ -889,23 +887,23 @@
   async function custLogin(form) {
     const id = $('#al-id').value.trim(), pw = $('#al-pw').value, err = $('#al-err');
     err.textContent = '';
-    if (!id || !pw) { err.textContent = 'Enter your mobile number or email, and your password.'; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); if (AD.sfx) AD.sfx.play('error'); return; }
+    if (!id || !pw) { err.textContent = 'Enter your mobile number or email, and your password.'; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); return; }
     authBusy(form, true);
     try { afterAuth(await AD.acct.login(id, pw), false); }
-    catch (e) { err.textContent = e.message; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); if (AD.sfx) AD.sfx.play('error'); }
+    catch (e) { err.textContent = e.message; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); }
     finally { authBusy(form, false); }
   }
   async function custRegister(form) {
     const err = $('#ar-err');
     err.textContent = '';
-    if ($('#ar-pw').value !== $('#ar-pw2').value) { err.textContent = 'The two passwords don’t match.'; $('#ar-pw2').focus(); if (AD.sfx) AD.sfx.play('error'); return; }
+    if ($('#ar-pw').value !== $('#ar-pw2').value) { err.textContent = 'The two passwords don’t match.'; $('#ar-pw2').focus(); return; }
     authBusy(form, true);
     try { afterAuth(await AD.acct.register({ name: $('#ar-name').value, mobile: $('#ar-mob').value, email: $('#ar-email').value, password: $('#ar-pw').value }), true); }
-    catch (e) { err.textContent = e.message; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); if (AD.sfx) AD.sfx.play('error'); }
+    catch (e) { err.textContent = e.message; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); }
     finally { authBusy(form, false); }
   }
   function afterAuth(me, isNew) {
-    if (AD.sfx) AD.sfx.play('ok');
+
     AD.ui.closeAll();
     AD.ui.toast(isNew ? 'Welcome to ' + cfg().shopName + ', ' + me.name.split(' ')[0] + '! Your account is ready.' : 'Welcome back, ' + me.name.split(' ')[0] + '!');
     refreshAcctUI();
@@ -1328,7 +1326,7 @@
     AD.db.set('custCity', { pin, city, area });
     AD.db.set('custPin', pin);
     AD.db.set('cart', []);
-    S.step = 'done'; S.lastOrder = order.no; if (AD.sfx) AD.sfx.play('ok');
+    S.step = 'done'; S.lastOrder = order.no;
     renderDrawer(); updateCartUI(); renderGrid(); refreshLive();
     AD.ui.toast('Order ' + order.no + ' placed successfully');
     /* live mode: the bill goes to the customer's email and mobile by itself (netlify/functions/send-bill.mjs) */

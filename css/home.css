@@ -598,7 +598,6 @@ button.ro:hover{background:var(--g50)}
 .auth-w .auth-why{background:rgba(240,253,244,.7)}
 .auth-w .auth-tabs button{position:relative;overflow:hidden}
 .auth-w .auth-f.shake{animation:shake .4s}
-.auth-w .sfx-btn{margin-left:auto}
 
 /* ---------- install the app (js/pwa.js) ---------- */
 [data-pwa-offer][hidden]{display:none!important}
