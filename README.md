@@ -113,6 +113,9 @@ Customers can report a problem with an order: a damaged or expired item, a wrong
   4. In Netlify → *Site configuration → Environment variables*, add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `BREVO_API_KEY`, `BILL_FROM_EMAIL`, `FAST2SMS_API_KEY` (and the DLT ones if used). Then *Deploys → Trigger deploy*. **Never put these keys in the website's files.**
   5. Admin → Settings → **Check setup** should show Email: ready and SMS: ready.
 
+### Order again
+In **My orders**, every delivered or cancelled order has an **Order again** button, and its tracking page has *Order these items again*. Either one adds that order's items to the cart, on top of anything already there, in the same pack sizes and at today's prices. It never adds more than is in stock. Items that are out of stock, no longer sold, sold in a different pack now, or not delivered to the customer's area are left out, and the message names each one with the reason. Orders still on their way don't show the button.
+
 ### Accounts and passwords
 - Customer and admin passwords are never saved as typed. Only a salted PBKDF2-SHA-256 hash is kept.
 - Customers log in with their mobile number or email. If a customer forgets their password, they call the shop (the login window says so).

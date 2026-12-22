@@ -485,7 +485,8 @@
           '<span class="tk-c-h"><b>' + esc(o.no) + '</b>' + testPill(o) + '<span class="pill ' + esc(o.status) + '">' + esc(o.status) + '</span></span>' +
           '<small>Ordered ' + esc(when(p.t0)) + ' · ' + n + ' item' + (n > 1 ? 's' : '') + ' · ' + inr(T.payable(o).total) + '</small>' +
           (o.status === 'Cancelled' ? '' : '<span class="tk-mini"><i data-tk-bar="' + esc(o.no) + '" style="width:' + (p.prog * 100).toFixed(1) + '%"></i></span>') +
-          '<span class="tk-c-eta" data-tk-eta="' + esc(o.no) + '">' + cardEta(o) + '</span></button>';
+          '<span class="tk-c-eta" data-tk-eta="' + esc(o.no) + '">' + cardEta(o) + '</span></button>' +
+          (againOk(o) ? '<button type="button" class="btn ghost sm tk-again" data-act="order-again" data-no="' + esc(o.no) + '" aria-label="Order again: the items from ' + esc(o.no) + '">' + ic('cart', 16) + ' Order again</button>' : '');
       }).join('') : '<div class="box empty-c">' + ic('package', 44) + '<h3>No orders yet</h3><p>Orders you place from your account show up here with live delivery tracking.</p><button type="button" class="btn" data-act="close-drawer">Start shopping</button></div>') +
       '<form class="box form tk-find" data-submit="trk-find" novalidate><h3>Track another order</h3><p class="mut sm">Ordered on another phone or browser? Enter the order number from your receipt.</p>' +
       '<label class="f">Order number<input class="in" id="tk-no" placeholder="e.g. ORD-2026-0007" autocomplete="off"></label>' +
@@ -537,6 +538,7 @@
       })() + '</div>' +
       (canCancel(o) ? '<button type="button" class="ac-row tk-cancel" data-act="cust-cancel" data-no="' + esc(o.no) + '"><span class="ac-ri red">' + ic('x', 20) + '</span><span><b>Cancel this order</b><small>' + (AD.upi.paidOnline(o) ? 'You paid ' + inr(o.payment.amount) + ' online: the shop refunds it to you' : 'Free: you haven’t paid anything, so there is nothing to pay or refund') + '</small></span>' + ic('arrowRight', 18) + '</button>'
         : isLive(o) ? '<p class="mut sm tk-nocancel">' + ic('phone', 14) + ' ' + (o.invoiceNo ? 'This order is already billed' : 'This order is already on its way') + '. To cancel it, call the shop on ' + esc(cfg().phone) + '.</p>' : '') +
+      (againOk(o) ? '<button type="button" class="ac-row tk-again-row" data-act="order-again" data-no="' + esc(o.no) + '"><span class="ac-ri">' + ic('cart', 20) + '</span><span><b>Order these items again</b><small>Adds them to your cart at today’s prices. You can change it before checkout.</small></span>' + ic('arrowRight', 18) + '</button>' : '') +
       (o.status === 'Cancelled' ? '' : '<button type="button" class="ac-row" data-act="help-new" data-no="' + esc(o.no) + '"><span class="ac-ri amb">' + ic('alert', 20) + '</span><span><b>Problem with this order?</b><small>Report damaged, expired, wrong or missing items</small></span>' + ic('arrowRight', 18) + '</button>') +
       '<div class="box tk-addr">' + ic('pin', 18) + '<div><b>Delivering to ' + esc(o.customer.name) + '</b><small>' + esc(o.customer.address) + '</small><small>' + esc(o.customer.phone) + ' · ' + esc(AD.invoice.modeName(o.payment.mode) + AD.invoice.whenPaid(o)) + '</small></div></div>' +
       '</div><div class="dr-f row2"><button type="button" class="btn ghost" data-act="print-order" data-no="' + esc(o.no) + '">' + ic('printer', 18) + ' Receipt</button>' +
@@ -583,6 +585,38 @@
     openTrack(o.no);
   }
   function liveCount() { return myOrders().filter(isLive).length; }
+
+  /* "Order again": put a past order's items back in the cart, on top of what is already there. Each line keeps its pack
+     size (matched by its label, since the shop can reorder or edit pack sizes) and is capped by today's stock.
+     Today's prices apply. Items that can't be added are listed in the message, with the reason. */
+  const againOk = o => !!o && !isLive(o) && Array.isArray(o.lines) && o.lines.length > 0;
+  function orderAgain(no) {
+    const o = AD.db.getOrder(no); if (!againOk(o)) return;
+    const c = getCart(), z = zone(), skipped = [], touched = [];
+    let added = 0;
+    o.lines.forEach(l => {
+      const p = AD.db.getProduct(l.pid);
+      if (!p) { skipped.push(l.name + ' (no longer sold)'); return; }
+      const vi = AD.variants(p).findIndex(v => v.l === l.label);
+      if (vi < 0) { skipped.push(p.name + ' ' + l.label + ' (pack no longer sold)'); return; }
+      if (blocked(p, z)) { skipped.push(p.name + ' (delivered only within ' + cfg().city + ')'); return; }
+      const m = +AD.vOf(p, vi).m || 1;
+      const used = c.filter(x => x.pid === p.id).reduce((a, x) => a + x.qty * AD.vOf(p, x.vi).m, 0);
+      const n = Math.max(0, Math.min(+l.qty || 0, Math.floor((p.stock - used + 1e-9) / m)));
+      if (!n) { skipped.push(p.name + ' (out of stock)'); return; }
+      let x = c.find(y => y.pid === p.id && y.vi === vi);
+      if (!x) { x = { pid: p.id, vi, qty: 0 }; c.push(x); }
+      x.qty += n; added += n; touched.push(p.id);
+      if (n < l.qty) skipped.push(p.name + ' (only ' + n + ' of ' + l.qty + ' in stock)');
+    });
+    if (!added) { AD.ui.toast('None of the items from ' + o.no + ' can be added right now: ' + skipped.join(', '), 'warn'); return; }
+    saveCart(c);
+    touched.forEach(refreshCard);
+    S.trackNo = null; S.step = 'cart';
+    if (S.drawer === 'cart') renderDrawer(); else openDrawer('cart');
+    AD.ui.toast(added + ' item' + (added > 1 ? 's' : '') + ' from ' + o.no + ' added to your cart' +
+      (skipped.length ? '. Not added: ' + skipped.join(', ') : '. Prices are today’s.'), skipped.length ? 'warn' : undefined);
+  }
   /* a customer can cancel their own order, free of charge (they pay only on delivery), until it leaves the shop:
      not once it is shipped / out for delivery, delivered, or already turned into a GST bill */
   const canCancel = o => !!o && (o.status === 'Pending' || o.status === 'Packed') && !o.invoiceNo &&
@@ -1349,6 +1383,7 @@
     },
     'cp-photo-x': () => { S.cpPhoto = ''; const im = $('#cp-prev'); im.hidden = true; im.removeAttribute('src'); $('#cp-ph-x').hidden = true; $('#cp-ph-t').textContent = 'Add a photo'; },
     'trk-open': el => openTrack(el.dataset.no),
+    'order-again': el => orderAgain(el.dataset.no),
     'cust-cancel': el => { custCancel(el.dataset.no); },
     'upi-utr': form => { upiUtr(form); },
     'trk-list': () => { S.trackNo = null; renderDrawer(); },

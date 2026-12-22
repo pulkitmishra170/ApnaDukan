@@ -387,6 +387,9 @@ button.ro:hover{background:var(--g50)}
 /* order list */
 .tk-card{display:grid;gap:7px;width:100%;text-align:left;color:inherit;font:inherit;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;transition:transform .25s var(--spring),box-shadow .25s,border-color .2s}
 .tk-card:hover{transform:translateY(-2px);box-shadow:var(--sh);border-color:var(--g200)}
+/* "Order again" under a finished order: tucked up against its card, on the right */
+.tk-again{justify-self:end;margin-top:-6px;gap:6px}
+.tk-again-row b{color:var(--g2)}
 .tk-c-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tk-card small{color:var(--mut);font-size:13px}
 .tk-mini{height:6px;border-radius:999px;background:var(--g100);overflow:hidden}
