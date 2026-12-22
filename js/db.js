@@ -88,14 +88,13 @@
           const was = { DRY011: 'dairy', SNK012: 'snacks', SNK034: 'snacks' };
           list.forEach(p => { if (was[p.sku] && p.cat === was[p.sku]) p.cat = 'sweets'; });
         }
-        /* 24: sweets photos corrected: the shop's catalogue photo is used where it has none yet, and the Mawa Modak and
-           Mawa Barfi photos (which showed other sweets) are dropped, unless the shop uploaded its own */
+        /* 24: sweets photos corrected (Kandi Pedha added; Mawa Modak and Mawa Barfi replaced, as they showed other
+           sweets): a sweet still on a catalogue photo, or with none, gets the current one; a photo the shop uploaded stays */
         if (cv < 24) {
           const seed = {}; AD.SEED_PRODUCTS.forEach(s => { seed[s.sku] = s; });
           list.forEach(p => {
-            if (!/^SWT/.test(p.sku) || !seed[p.sku]) return;
-            if (p.img === 'img/' + p.sku + '.jpg?v=6' && !seed[p.sku].img) p.img = '';
-            else if (!p.img && seed[p.sku].img) p.img = seed[p.sku].img;
+            const s = seed[p.sku]; if (!/^SWT/.test(p.sku) || !s) return;
+            if (!p.img || p.img.indexOf('img/' + p.sku + '.jpg') === 0) p.img = s.img;
           });
         }
         set('products', list);

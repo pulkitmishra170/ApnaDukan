@@ -222,6 +222,8 @@ The photos for DAL001, DAL002, DAL003, DAL005, DRY001, DRY002, DRY003, DRY004, D
 | SWT012.jpg | Anshuanshu333 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Anshu%27s_Kitchen%27s_Gujiya.jpg |
 | SWT013.jpg | Thamizhpparithi Maari | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Badusha.jpg |
 | SWT014.jpg | Unknown (public domain; a Dharwad pedha, the same brown, sugar-coated style as Satara kandi pedha) | Public domain | https://commons.wikimedia.org/wiki/File:Dharwad_peda.jpg |
+| SWT015.jpg | Marajozkee | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Modak_mithai.jpg |
+| SWT016.jpg | Miansari66 | Public domain | https://commons.wikimedia.org/wiki/File:Barfi.JPG |
 | SWT017.jpg | Patelaahil | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Milk_cake.jpg |
 | SWT018.jpg | Milind Bhadvankar | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kalakand_-_Our_home_at_Pune_-_Maharashtra_-IMG_20200824_184539.jpg |
 | SWT019.jpg | Premnath Thirumalaisamy (original file) ; cropped by Off-shell | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:1_Gulab_Jamun_Mithai_Sweets_of_India_cropped.jpg |
