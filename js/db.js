@@ -22,8 +22,10 @@
     cache[k] = v;
     return v;
   }
+  let stockPing = false;
   function set(k, v) {
     cache[k] = v;
+    if (k === 'products' && !stockPing) { stockPing = true; setTimeout(() => { stockPing = false; window.dispatchEvent(new Event('ad:products')); }, 0); }   /* low-stock alerts (js/stock.js) */
     if (hook && hook.shared(k)) { hook.push(k, v); return true; }
     if (!ok) return false;
     try { localStorage.setItem(NS + k, JSON.stringify(v)); return true; }
@@ -37,6 +39,7 @@
 
   const db = {
     NS, ok, get, set, del,
+    forget(k) { if (!(hook && hook.shared(k))) delete cache[k]; },   /* re-read a key another tab changed */
     useCloud(h) { hook = h; },
     put(k, v) { cache[k] = v; },           // cloud data arriving: update memory only, no write-back
     has(k) { return k in cache; },

@@ -38,6 +38,15 @@ If an order in the shop's own city (Pune by default) takes longer than **30 minu
 - **Assign one to every city order:** on the order card, open *Assign a delivery boy* and enter his name and mobile. Names he has used before are suggested, along with his number. A city order can't be marked **Out for delivery** until a delivery boy is assigned. **Change delivery boy** swaps him while the order is on its way.
 - **The customer sees him live:** their tracking page shows *Your delivery boy: Raju* with a button to call him, and *Delivered by Raju* afterwards. In live mode a shopper's phone checks for changes every 15 seconds while an order is on its way.
 
+### Low-stock alerts
+The back office warns you before shelves run empty:
+- **Alert bar** on every back-office page: how many items are out of stock, running low, or may run out within 3 days at their recent selling speed. A red count on *Inventory & Prices* shows the same. Close the bar (×) to hide it until tomorrow; it comes back if the count changes.
+- **Pop-up** the moment an item drops low or sells out (after a counter bill, an online order or a stock edit). Turn on **desktop notifications** in the reorder list to be told even while you're in another tab.
+- **Reorder list** (button on the bar or the Dashboard): every item needing stock, most urgent first, with how fast it sells and how long it will last, and a suggested amount to order. Change any amount, then **Send on WhatsApp** to your supplier, **Copy list**, or download a **CSV**.
+- **Restock** straight from the Dashboard; the box is filled with the suggested amount.
+
+Settings: *Shop settings → Low-stock alert below* (10 units by default), *Warn when stock lasts under* (3 days; 0 turns this off) and *Reorder list: order enough for* (7 days). A product can have its own level: *Inventory → edit → Low-stock alert below* (for example 50 kg for rice). Selling speed comes from the last 14 days of bills and online orders.
+
 ### Sales report
 Admin → **Sales Report** (also linked from the Dashboard's 7-day chart). Pick *Today*, *Yesterday*, *Last 7 days*, *This month*, *Last month*, *This financial year* (from 1 April), or any From–To dates.
 - **Totals:** sales, bills, average bill, items sold and GST collected. Each one is compared with the same number of days just before (▲ / ▼ and the %).

@@ -159,8 +159,9 @@
       (t !== 'pos' ? '<a class="btn sm" href="#admin-pos">' + ic('plus', 16) + ' New bill</a>' : '') +
       '<button type="button" class="btn ghost sm show-t" data-act="logout" aria-label="Log out">' + ic('logout', 16) + '</button></div></header>' +
       '<nav class="mtabs scroll" aria-label="Admin sections">' + nav + '</nav></div>' +
-      '<main class="aview" id="aview"></main></div></div>';
+      (AD.stock ? AD.stock.bar() : '') + '<main class="aview" id="aview"></main></div></div>';
     VIEWS[t]();
+    if (AD.stock) { AD.stock.badge(); AD.stock.check(); }
   }
 
   /* ======================= DASHBOARD ======================= */
@@ -170,7 +171,7 @@
     const todays = inv.filter(i => AD.dayKey(i.date) === tk);
     const sales = todays.reduce((a, i) => a + i.t.total, 0);
     const pend = ords.filter(o => o.status === 'Pending'), packed = ords.filter(o => o.status === 'Packed');
-    const low = prods.filter(p => p.stock < s.lowStock).sort((a, b) => a.stock - b.stock);
+    const alerts = AD.stock.list(), low = alerts.filter(x => x.state !== 'soon'), soon = alerts.length - low.length;
     const days = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(); d.setDate(d.getDate() - i);
@@ -191,14 +192,17 @@
       kpi('wallet', 'k-g', inr(sales), 'Today’s total sales', todays.length + ' bill' + (todays.length === 1 ? '' : 's') + ' today', '#admin-invoices') +
       kpi('receipt', 'k-b', num(inv.length, 0), 'Total bills generated', 'Next: ' + esc(AD.db.peekNo('INV')), '#admin-invoices') +
       kpi('truck', 'k-a' + (pend.length ? ' hot' : ''), pend.length, 'Pending online orders', packed.length + ' packed, awaiting delivery' + (packed.filter(o => TK.plan(o).late).length ? ' · ' + packed.filter(o => TK.plan(o).late).length + ' late' : ''), '#admin-orders') +
-      kpi('alert', 'k-r' + (low.length ? ' alert' : ''), low.length, 'Low-stock alerts', 'Items below ' + s.lowStock + ' units', '#admin-inventory') +
+      kpi('alert', 'k-r' + (low.length ? ' alert' : ''), low.length, 'Low-stock alerts', (low.filter(x => x.state === 'out').length ? low.filter(x => x.state === 'out').length + ' out of stock · ' : '') + (soon ? soon + ' may run out soon' : 'Below their alert level'), '#admin-inventory') +
       '</div><div class="cols">' +
       '<section class="panel"><h3>Sales, last 7 days <span class="mut">' + inr(week) + '</span> <a class="link" href="#admin-sales">Sales report ' + ic('arrowRight', 14) + '</a></h3><div class="bars">' +
       days.map(d => '<div class="brow ' + (d.today ? 'today' : '') + '"><span>' + d.label + '</span><span class="bar"><i style="width:' + (d.v / maxD * 100) + '%"></i></span><b>' + inr(d.v) + '</b></div>').join('') + '</div></section>' +
-      '<section class="panel"><h3>Low-stock alerts <a class="link" href="#admin-inventory">Inventory ' + ic('arrowRight', 14) + '</a></h3>' +
-      (low.length ? '<div class="lows">' + low.slice(0, 8).map(p => '<div class="lrow"><div><b>' + esc(p.name) + '</b><small>' + esc(p.sku) + ' · <span class="red">' + num(p.stock) + ' ' + esc(p.unit) + ' left</span></small></div>' +
-        '<span class="rs"><input class="cell-in" id="rs-' + p.id + '" type="number" min="1" step="1" value="20" aria-label="Units to add for ' + esc(p.name) + '"><button type="button" class="btn sm soft" data-act="restock" data-id="' + p.id + '">Restock</button></span></div>').join('') + '</div>'
-        : '<p class="ok-msg">' + ic('checkCircle', 18) + ' Every item has at least ' + s.lowStock + ' units in stock.</p>') + '</section>' +
+      '<section class="panel"><h3>Low-stock alerts ' + (alerts.length ? '<button type="button" class="link" data-act="st-list">Reorder list ' + ic('arrowRight', 14) + '</button>' : '<a class="link" href="#admin-inventory">Inventory ' + ic('arrowRight', 14) + '</a>') + '</h3>' +
+      (alerts.length ? '<div class="lows">' + alerts.slice(0, 8).map(x => { const p = x.p;
+        return '<div class="lrow"><div><b>' + esc(p.name) + '</b> ' + AD.stock.pill(x) + '<small>' + esc(p.sku) + ' · <span class="red">' + num(p.stock) + ' ' + esc(p.unit) + ' left</span> · alert below ' + num(x.level) +
+          (x.rate ? ' · sells ' + AD.stock.rateText(x) + ', lasts ' + AD.stock.daysText(x).toLowerCase() : '') + '</small></div>' +
+        '<span class="rs"><input class="cell-in" id="rs-' + p.id + '" type="number" min="0.5" step="' + (p.unit === 'kg' || p.unit === 'L' ? '0.5' : '1') + '" value="' + (x.suggest || x.level) + '" aria-label="Units to add for ' + esc(p.name) + '"><button type="button" class="btn sm soft" data-act="restock" data-id="' + p.id + '">Restock</button></span></div>'; }).join('') +
+        (alerts.length > 8 ? '<button type="button" class="btn ghost sm" data-act="st-list">See all ' + alerts.length + ' in the reorder list</button>' : '') + '</div>'
+        : '<p class="ok-msg">' + ic('checkCircle', 18) + ' Every item is above its low-stock alert level.</p>') + '</section>' +
       '<section class="panel"><h3>Online orders to handle <a class="link" href="#admin-orders">All orders ' + ic('arrowRight', 14) + '</a></h3>' +
       (pend.concat(packed).length ? pend.concat(packed).slice(0, 5).map(o => '<div class="lrow"><div><b>' + esc(o.no) + ' · ' + esc(o.customer.name) + '</b><small>' + esc(AD.fmtTime(o.date)) + ' · ' + inr(o.t.total) + ' · ' + esc(AD.invoice.modeName(o.payment.mode)) + '</small></div>' +
         '<button type="button" class="btn sm ' + (o.status === 'Pending' ? '' : 'ghost') + '" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + (o.status === 'Pending' ? 'Packed' : 'Delivered') + '">Mark ' + (o.status === 'Pending' ? 'packed' : 'delivered') + '</button></div>').join('')
@@ -287,7 +291,7 @@
     const el = $('#pos-tiles'); if (!el) return;
     const s = cfg(), list = posFiltered();
     el.innerHTML = list.length ? list.map(p => {
-      const vi = AD.defVi(p), low = p.stock < s.lowStock;
+      const vi = AD.defVi(p), low = p.stock < AD.stock.level(p);
       return '<button type="button" class="tile" data-act="pos-add" data-id="' + p.id + '"' + (p.stock <= 0 ? ' disabled' : '') + '>' + AD.img(p) +
         '<span><b>' + esc(p.name) + '</b><small>' + esc(p.sku) + ' · ' + esc(AD.vOf(p, vi).l) + '</small>' +
         '<span class="trw"><span class="tp">' + inr(AD.vPrice(p, vi)) + '</span><small class="' + (p.stock <= 0 ? 'red' : low ? 'amb' : '') + '">' + (p.stock <= 0 ? 'Out of stock' : num(p.stock) + ' ' + esc(p.unit) + ' left') + '</small></span></span></button>';
@@ -433,7 +437,7 @@
       '<label class="toggle"><input type="checkbox" id="inv-low" data-change="inv-low"' + (F.inv.low ? ' checked' : '') + '><span>Low stock only</span></label><span class="grow"></span>' +
       '<button type="button" class="btn ghost" data-act="inv-csv">' + ic('download', 18) + ' Export CSV</button>' +
       '<button type="button" class="btn" data-act="inv-new">' + ic('plus', 18) + ' Add product</button></div>' +
-      '<p class="hint">' + ic('zap', 16) + ' Type a new MRP, price, GST or stock straight into the table. Changes go live on the storefront the moment you leave the box. Red rows are below ' + s.lowStock + ' units. Price, MRP and stock are per unit; pack sizes are worked out from them.</p>' +
+      '<p class="hint">' + ic('zap', 16) + ' Type a new MRP, price, GST or stock straight into the table. Changes go live on the storefront the moment you leave the box. Red rows are below their low-stock alert level (' + s.lowStock + ' units unless a product sets its own). Price, MRP and stock are per unit; pack sizes are worked out from them.</p>' +
       '<div class="tbl-w"><table class="t inv-t"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th class="num">MRP ₹</th><th class="num">Price ₹</th><th>GST</th><th class="num">Stock</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="inv-body"></tbody></table></div>';
     invStats(); invRows(); mkBox();
   }
@@ -485,13 +489,13 @@
   function invStats() {
     const el = $('#inv-stats'); if (!el) return;
     const s = cfg(), all = AD.db.products();
-    const low = all.filter(p => p.stock > 0 && p.stock < s.lowStock).length, out = all.filter(p => p.stock <= 0).length;
+    const low = all.filter(p => p.stock > 0 && p.stock < AD.stock.level(p)).length, out = all.filter(p => p.stock <= 0).length;
     const value = all.reduce((a, p) => a + p.price * p.stock, 0);
     el.innerHTML = '<div><b>' + all.length + '</b><span>Products</span></div><div class="' + (low ? 'amb' : '') + '"><b>' + low + '</b><span>Low stock</span></div>' +
       '<div class="' + (out ? 'red' : '') + '"><b>' + out + '</b><span>Out of stock</span></div><div><b>' + inr(value) + '</b><span>Stock value at selling price</span></div>';
   }
   function invRow(p) {
-    const s = cfg(), c = AD.catById(p.cat) || { short: p.cat }, low = p.stock < s.lowStock;
+    const s = cfg(), c = AD.catById(p.cat) || { short: p.cat }, low = p.stock < AD.stock.level(p);
     const x = AD.expiry(p);
     const st = (x && x.expired ? '<span class="pill out" title="Expiry date ' + esc(AD.fmtYmd(p.info.exp)) + ' has passed: customers can’t buy it. Update the dates when fresh stock arrives.">Expired</span> ' :
         x && x.soon ? '<span class="pill low" title="Expiry date ' + esc(AD.fmtYmd(p.info.exp)) + '">' + (x.days ? 'Expires in ' + x.days + ' day' + (x.days > 1 ? 's' : '') : 'Expires today') + '</span> ' : '') +
@@ -509,7 +513,7 @@
   }
   function invList() {
     const s = cfg(), q = F.inv.q.trim().toLowerCase();
-    return AD.db.products().filter(p => (F.inv.cat === 'all' || p.cat === F.inv.cat) && (!F.inv.low || p.stock < s.lowStock) &&
+    return AD.db.products().filter(p => (F.inv.cat === 'all' || p.cat === F.inv.cat) && (!F.inv.low || p.stock < AD.stock.level(p)) &&
       (!q || (p.name + ' ' + p.sku + ' ' + (p.alt || '')).toLowerCase().includes(q)));
   }
   function invRows() {
@@ -558,7 +562,8 @@
         '<label class="f">MRP (₹ per unit)<input id="pf-mrp" class="in" type="number" min="0" step="0.5" value="' + esc(p.mrp) + '"></label>' +
         '<label class="f">Selling price (₹ per unit)<input id="pf-price" class="in" type="number" min="0" step="0.5" value="' + esc(p.price) + '"></label>' +
         '<label class="f">GST slab<select id="pf-gst" class="in">' + opt(AD.GST_SLABS.map(g => [g, g + '%']), p.gst) + '</select></label>' +
-        '<label class="f">Stock (units)<input id="pf-stock" class="in" type="number" min="0" step="1" value="' + esc(p.stock) + '"></label></div>' +
+        '<label class="f">Stock (units)<input id="pf-stock" class="in" type="number" min="0" step="1" value="' + esc(p.stock) + '"></label>' +
+        '<label class="f">Low-stock alert below <small>(units; empty = shop setting, ' + esc(cfg().lowStock) + ')</small><input id="pf-reorder" class="in" type="number" min="0" step="0.5" value="' + esc(p.reorderAt || '') + '" placeholder="' + esc(cfg().lowStock) + '"></label></div>' +
         '<label class="f">Other names for search <small>(Hindi / Marathi, comma or space separated)</small><input id="pf-alt" class="in" value="' + esc(p.alt || '') + '" placeholder="e.g. pyaz kanda"></label>' +
         '<div class="vars"><div class="lbl">Pack sizes <small class="mut">Multiplier × unit price; optional extra % off for bigger packs</small></div><div id="pf-vars"></div>' +
         '<button type="button" class="btn ghost sm" id="pf-addv">' + ic('plus', 16) + ' Add pack size</button></div>' +
@@ -614,7 +619,7 @@
       const d = {
         name: E('#pf-name').value.trim(), sku: E('#pf-sku').value.trim().toUpperCase(), cat: E('#pf-cat').value, unit: E('#pf-unit').value,
         mrp: r2(parseFloat(E('#pf-mrp').value)), price: r2(parseFloat(E('#pf-price').value)), gst: +E('#pf-gst').value,
-        stock: r3(parseFloat(E('#pf-stock').value) || 0), alt: E('#pf-alt').value.trim(), featured: E('#pf-feat').checked, img
+        stock: r3(parseFloat(E('#pf-stock').value) || 0), reorderAt: Math.max(0, r3(parseFloat(E('#pf-reorder').value) || 0)), alt: E('#pf-alt').value.trim(), featured: E('#pf-feat').checked, img
       };
       const vv = vars.filter(v => String(v.l).trim() && +v.m > 0).map(v => { const o = { l: String(v.l).trim(), m: +v.m }; if (+v.d > 0) o.d = +v.d; return o; });
       const probs = [];
@@ -1169,6 +1174,8 @@
       fld('shopName', 'Shop name') + fld('tagline', 'Tagline') + fld('address', 'Address') + fld('city', 'City') + fld('state', 'State') + fld('pincode', 'Pincode', 'text', ' inputmode="numeric" maxlength="6"') +
       fld('phone', 'Phone') + fld('gstin', 'GSTIN', 'text', ' maxlength="15"') + fld('hours', 'Opening hours') +
       fld('lowStock', 'Low-stock alert below (units)', 'number', ' min="1" step="1"') +
+      fld('stockDays', 'Warn when stock lasts under (days)', 'number', ' min="0" max="60" step="1"') +
+      fld('reorderDays', 'Reorder list: order enough for (days)', 'number', ' min="1" max="90" step="1"') +
       '<label class="f">Default print format<select id="set-printFmt" class="in"><option value="thermal"' + (s.printFmt === 'thermal' ? ' selected' : '') + '>Thermal 80 mm</option><option value="a4"' + (s.printFmt === 'a4' ? ' selected' : '') + '>A4</option></select></label></div>' +
       '<label class="f">Invoice footer note<input id="set-footerNote" class="in" value="' + esc(s.footerNote) + '"></label>' +
       '<div class="err" id="set-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save settings</button></form>' +
@@ -1229,7 +1236,7 @@
   function saveSettings() {
     const s = Object.assign({}, cfg());
     ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
-    ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
+    ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'stockDays', 'reorderDays', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
     s.demoMode = $('#set-demoMode').checked;
     s.autoSend = $('#set-autoSend').checked;
@@ -1244,6 +1251,7 @@
     if (!s.stateEta || !s.indiaEta) probs.push('delivery times for your state and the rest of India');
     if (s.gstin && !/^[0-9A-Z]{15}$/i.test(s.gstin)) probs.push('a 15-character GSTIN');
     if (!(s.lowStock >= 1)) probs.push('a low-stock level of at least 1');
+    if (!(s.reorderDays >= 1)) probs.push('a reorder period of at least 1 day');
     if (s.upiId && !AD.upi.VPA.test(s.upiId)) probs.push('a UPI ID like yourshop@okaxis (or leave it empty)');
     if (probs.length) { $('#set-err').textContent = $('#dlv-err').textContent = $('#upi-err').textContent = 'Please give ' + probs.join(', ') + '.'; return; }
     s.gstin = s.gstin.toUpperCase();
@@ -1585,8 +1593,8 @@
     },
     'inv-csv': () => {
       const rows = [['SKU', 'Product', 'Category', 'Unit', 'MRP', 'Selling Price', 'GST %', 'Stock', 'Pack Sizes', 'Status']];
-      const lim = cfg().lowStock;
-      AD.db.products().forEach(p => rows.push([p.sku, p.name, (AD.catById(p.cat) || {}).name || p.cat, p.unit, p.mrp, p.price, p.gst, p.stock, AD.variants(p).map(v => v.l).join(' | '), p.stock <= 0 ? 'Out of stock' : p.stock < lim ? 'Low stock' : 'In stock']));
+      const lv = p => AD.stock.level(p);
+      AD.db.products().forEach(p => rows.push([p.sku, p.name, (AD.catById(p.cat) || {}).name || p.cat, p.unit, p.mrp, p.price, p.gst, p.stock, AD.variants(p).map(v => v.l).join(' | '), p.stock <= 0 ? 'Out of stock' : p.stock < lv(p) ? 'Low stock' : 'In stock']));
       AD.csv(rows, 'apnadukan-inventory-' + AD.dayKey() + '.csv');
     },
     /* orders */

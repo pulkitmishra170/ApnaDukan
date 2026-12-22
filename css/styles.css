@@ -1023,3 +1023,22 @@ button.pc-img{display:block;width:100%;padding:0;border:0;cursor:zoom-in;font:in
 .sl-tip{position:fixed;z-index:120;display:grid;gap:2px;padding:8px 10px;background:#0f172a;color:#fff;border-radius:10px;font-size:13px;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:260px}
 .sl-tip b{font-size:15px}
 .sl-tip small{color:#cbd5e1}
+
+/* ---------- low-stock alerts (js/stock.js) ---------- */
+.st-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px max(16px,2vw) 0;padding:10px 12px 10px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:14px;animation:st-in .35s ease}
+.st-bar.hot{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.st-bar>span{flex:1;min-width:200px}
+.st-bar b{font-weight:800}
+.st-bar .icon-btn{width:36px;height:36px;background:transparent;border-color:transparent;color:inherit}
+.st-bar .icon-btn:hover{background:rgba(0,0,0,.05)}
+@keyframes st-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.pill.soon{background:#fef9c3;color:#854d0e}
+.lrow .pill{display:inline-block;width:max-content;justify-self:start;align-self:flex-start;font-size:11px;padding:1px 7px;margin:2px 0}
+.lrow small{display:block}
+.lows>.btn{justify-self:start;margin-top:4px}
+.st-t td{vertical-align:middle}
+.st-t .st-q{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.st-t .cell-in{width:76px}
+.st-notify{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:13px;color:var(--ink2)}
+.st-notify>span{flex:1;min-width:220px}
+@media (prefers-reduced-motion:reduce){.st-bar{animation:none}}

@@ -172,7 +172,7 @@
   function stockInfo(p) {
     if (AD.isExpired(p)) return { c: 'out', t: 'Expired: not for sale' };
     if (p.stock <= 0) return { c: 'out', t: 'Out of stock' };
-    if (p.stock < cfg().lowStock) return { c: 'low', t: 'Only ' + num(p.stock) + ' ' + p.unit + ' left' };
+    if (p.stock < (+p.reorderAt > 0 ? +p.reorderAt : cfg().lowStock)) return { c: 'low', t: 'Only ' + num(p.stock) + ' ' + p.unit + ' left' };
     return { c: 'ok', t: 'In stock' };
   }
 

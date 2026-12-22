@@ -383,6 +383,8 @@
     lateFreeMins: 30,         // a city order that takes longer than this is free (nothing collected, refund if billed); 0 = off
     lateFreeMax: 600,         // ...free up to this many rupees (delivery charge included); the customer pays the rest. 0 = no limit
     lowStock: 10,
+    stockDays: 3,       // also warn when an item will run out within this many days at its recent selling speed (0 = off)
+    reorderDays: 7,     // the reorder list suggests enough for this many days of sales
     printFmt: 'thermal',
     footerNote: 'Thank you for shopping with us! Please check your items before leaving the counter.'
   };
