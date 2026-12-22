@@ -399,6 +399,7 @@
       '<div><h4>Your account</h4><button type="button" class="flink" data-act="acct">' + (AD.acct.me() ? 'My account' : 'Log in / Create account') + '</button>' +
       '<button type="button" class="flink" data-act="open-track-list">My orders</button><button type="button" class="flink" data-act="open-track-list">Track an order</button>' +
       '<button type="button" class="flink" data-act="help">Help & complaints</button>' +
+      '<button type="button" class="flink" data-act="pwa-install" data-pwa-offer' + (AD.pwa && AD.pwa.canOffer() ? '' : ' hidden') + '>Install the app</button>' +
       '<a class="flink" href="img/CREDITS.md" target="_blank" rel="noopener">Photo credits (Wikimedia Commons)</a></div>' +
       '</div><div class="wrap foot-b">© ' + new Date().getFullYear() + ' ' + esc(s.shopName) + ', ' + esc(s.city) + '. GSTIN ' + esc(s.gstin) + '.</div></footer>';
   }
@@ -856,6 +857,7 @@
       '<div class="ac-stats"><div><b>' + mine.length + '</b><small>Orders</small></div><div><b>' + live + '</b><small>On the way</small></div><div><b>' + inr(spent) + '</b><small>Spent</small></div></div>' +
       '<button type="button" class="ac-row" data-act="open-track-list"><span class="ac-ri">' + ic('package', 20) + '</span><span><b>My orders</b><small>Track deliveries and see receipts</small></span>' + ic('arrowRight', 18) + '</button>' +
       '<button type="button" class="ac-row" data-act="help"><span class="ac-ri">' + ic('help', 20) + '</span><span><b>Help & complaints</b><small>Damaged, expired, wrong or missing items</small></span>' + ic('arrowRight', 18) + '</button>' +
+      '<button type="button" class="ac-row" data-act="pwa-install" data-pwa-offer' + (AD.pwa && AD.pwa.canOffer() ? '' : ' hidden') + '><span class="ac-ri">' + ic('download', 20) + '</span><span><b>Install the app</b><small>Order in a tap from your home screen</small></span>' + ic('arrowRight', 18) + '</button>' +
       '<div class="box"><h3>' + ic('pin', 18) + ' Saved delivery address</h3>' + (a && a.address ? '<p class="ac-addr">' + esc([a.address, a.area, a.city, a.state].filter(Boolean).join(', ')) + ' – ' + esc(a.pin || '') + '</p><small class="mut">Filled in for you at checkout. It updates each time you order.</small>'
         : '<p class="mut sm">Your address is saved automatically when you place your first order.</p>') + '</div>' +
       '<form class="box form" data-submit="acct-save" novalidate><h3>Profile</h3>' +

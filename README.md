@@ -128,6 +128,15 @@ Enter these in Admin → Products → edit a product → *Details shown to custo
 
 **Expiry dates stop sales.** The dates are for the stock you are selling now, so update them when new stock arrives. From the day after the expiry date, the product shows as **Expired**: customers can't add it to the cart or order it, and in live mode the database refuses it too (re-run `supabase-setup.sql` after this update). Admin → Inventory shows *Expired* or *Expires in N days* (within a week) next to the stock. The POS billing desk doesn't block expired items, so check the pack at the counter.
 
+### Install as an app
+On the live site (https), customers can put ApnaDukan on their home screen like an app. It opens on its own without the browser, starts fast, and still opens with no connection, showing the products from the last visit. Orders still need a connection.
+- **Android and computers (Chrome, Edge, Samsung Internet):** an *Install* banner appears at the top of the shop, and there is *Install the app* in the footer and in My account. Tapping it opens the browser's own install prompt.
+- **iPhone and iPad:** Safari has no install prompt, so the same buttons show the three steps (Share → Add to Home Screen → Add).
+- **Not now** on the banner hides it for 14 days. Once the app is installed, every install button disappears inside the app.
+- **Files:** `manifest.webmanifest` (name, colours, icons), `sw.js` (keeps the offline copy, at the top of the site), `js/pwa.js` (the buttons) and `img/icons/` (the icon; `icon.svg` and `icon-maskable.svg` are the sources of the PNGs).
+- **Updates:** pages, scripts and styles are always fetched fresh when online, so a deploy shows up straight away. The offline copy is only a fallback. Nothing from Supabase is ever stored by `sw.js`.
+- **Opening `index.html` as a file** (Start ApnaDukan.bat) works as before; install needs the real https site.
+
 ### Accounts and passwords
 - Customer and admin passwords are never saved as typed. Only a salted PBKDF2-SHA-256 hash is kept.
 - Customers log in with their mobile number or email. If a customer forgets their password, they call the shop (the login window says so).

@@ -1,0 +1,20 @@
+{
+  "name": "ApnaDukan: Taaza rashan, bharosemand daam",
+  "short_name": "ApnaDukan",
+  "description": "Your neighbourhood grocery store: fresh vegetables, fruits, atta, dals, oils, dairy and home essentials at today's market rates, delivered fast.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8FAFC",
+  "theme_color": "#15803D",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": ["shopping", "food"],
+  "icons": [
+    { "src": "img/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

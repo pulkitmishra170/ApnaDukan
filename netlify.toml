@@ -45,6 +45,16 @@
   for = "/css/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+# Install as an app (js/pwa.js): the service worker must never be served from a cache, or phones keep an old one
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 # ---------- Never serve internal files ----------
 # A backstop for deploys that skip the build step (such as dragging the folder onto Netlify Drop).

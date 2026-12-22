@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- ApnaDukan app icon: the favicon's shopping bag on the shop green. Source for icon-*.png -->
+<rect width="512" height="512" rx="112" fill="#15803D"/>
+<path d="M192 208a64 64 0 0 1 128 0" stroke="#F59E0B" stroke-width="34" stroke-linecap="round" fill="none"/>
+<path d="M128 208h256l-24 176a24 24 0 0 1-24 21H176a24 24 0 0 1-24-21z" fill="#fff"/>
+</svg>

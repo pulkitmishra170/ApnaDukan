@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- Maskable version: full-bleed green, bag inside the central safe zone (phones crop to a circle or squircle) -->
+<rect width="512" height="512" fill="#15803D"/>
+<g transform="translate(256 256) scale(.72) translate(-256 -260)">
+<path d="M192 208a64 64 0 0 1 128 0" stroke="#F59E0B" stroke-width="34" stroke-linecap="round" fill="none"/>
+<path d="M128 208h256l-24 176a24 24 0 0 1-24 21H176a24 24 0 0 1-24-21z" fill="#fff"/>
+</g>
+</svg>

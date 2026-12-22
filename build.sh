@@ -7,7 +7,7 @@ ESBUILD=esbuild@0.28.2   # pinned: change only on purpose, then test the minifie
 
 rm -rf site
 mkdir -p site/js/vendor site/css
-cp -r index.html admin.html 404.html img site/
+cp -r index.html admin.html 404.html manifest.webmanifest sw.js img site/   # sw.js stays at the top: it only controls pages in its own folder and below
 cp js/vendor/*.js site/js/vendor/          # already minified; copied as-is so its SHA-256 still matches
 
 npx --yes "$ESBUILD" js/*.js --minify --legal-comments=inline --charset=utf8 --log-level=warning --outdir=site/js
