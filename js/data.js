@@ -44,7 +44,7 @@
     'SNK001', 'SNK002', 'SNK003', 'SNK004', 'SNK005',
     'SNK006', 'SNK007', 'SNK008', 'SNK009', 'SNK010', 'SNK011', 'SNK012', 'SNK013', 'SNK014', 'SNK015', 'SNK016',
     'SNK017', 'SNK018', 'SNK019', 'SNK020', 'SNK021', 'SNK022', 'SNK023', 'SNK024', 'SNK025', 'SNK026', 'SNK027', 'SNK028',
-    'SNK029', 'SNK030', 'SNK031', 'SNK032', 'SNK033', 'SNK034', 'SNK035',
+    'SNK029', 'SNK030', 'SNK031', 'SNK032', 'SNK033', 'SNK034',
     'DRK001', 'DRK002', 'DRK003', 'DRK004', 'DRK005', 'DRK006', 'DRK007', 'DRK008', 'DRK009', 'DRK010', 'DRK011', 'DRK012', 'DRK013', 'DRK014',
     'DRK015', 'DRK016', 'DRK017', 'DRK018', 'DRK019', 'DRK020', 'DRK021', 'DRK022', 'DRK023', 'DRK024', 'DRK025', 'DRK026', 'DRK027'];
   const HERO_PHOTO = 'img/hero.jpg';
@@ -274,7 +274,7 @@
     ['SNK017', 'Toothpaste', 'toothpaste manjan dant', 'snacks', 'pack', 95, 110, 5, 40, [{ l: '150 g', m: 1 }, { l: 'Pack of 2 (150 g)', m: 2, d: 5 }], '', 0],
     ['SNK018', 'Toothbrush (Pack of 3)', 'toothbrush dant brush', 'snacks', 'pack', 90, 120, 5, 30, [{ l: 'Pack of 3', m: 1 }], '', 0],
     ['SNK019', 'Shampoo Sachets (Strip of 16)', 'shampoo sachet', 'snacks', 'pack', 32, 32, 5, 60, [{ l: 'Strip of 16', m: 1 }, { l: '2 strips', m: 2 }], '', 0],
-    ['SNK020', 'Liquid Hand Wash', 'hand wash handwash liquid soap', 'snacks', 'pack', 99, 115, 18, 30, [{ l: '200 ml', m: 1 }, { l: '750 ml refill', m: 3, d: 10 }], '', 0],
+    ['SNK020', 'Dettol Liquid Handwash', 'hand wash handwash liquid soap dettol haath dhone ka sabun', 'snacks', 'pack', 99, 115, 18, 30, [{ l: '200 ml', m: 1 }, { l: '750 ml refill', m: 3, d: 10 }], '', 0],
     ['SNK021', 'Agarbatti (Incense Sticks)', 'agarbatti udbatti incense sticks', 'snacks', 'pack', 50, 60, 5, 50, [{ l: '1 pack', m: 1 }, { l: 'Pack of 3', m: 3, d: 5 }], '', 0],
     ['SNK022', 'White Candles', 'mombatti menbatti candle', 'snacks', 'pack', 60, 70, 5, 30, [{ l: 'Pack of 6', m: 1 }, { l: 'Pack of 12', m: 2, d: 5 }], '', 0],
     ['SNK023', 'Garbage Bags (Medium)', 'garbage bags kachra thaili dustbin bags', 'snacks', 'pack', 90, 110, 18, 40, [{ l: '30 bags', m: 1 }, { l: '90 bags', m: 3, d: 6 }], '', 0],
@@ -291,8 +291,6 @@
     ['SNK032', 'Strawberry Jam', 'jam strawberry jam fruit jam', 'snacks', 'jar', 160, 190, 5, 25, [{ l: '200 g', m: 0.4 }, { l: '500 g', m: 1 }], '', 0],
     ['SNK033', 'Peanut Butter', 'peanut butter shengdana butter', 'snacks', 'jar', 220, 260, 5, 20, [{ l: '500 g', m: 1 }, { l: '1 kg', m: 2, d: 4 }], '', 0],
     ['SNK034', 'Soan Papdi', 'soan papdi son papdi patisa sweets mithai', 'snacks', 'pack', 80, 95, 5, 30, [{ l: '250 g', m: 1 }, { l: '500 g', m: 2, d: 3 }], '', 0],
-    /* added 22 Dec 2026 with the shop's own photo */
-    ['SNK035', 'Dettol Liquid Handwash', 'handwash hand wash liquid soap dettol haath dhone ka sabun', 'snacks', 'pack', 89, 99, 18, 30, [{ l: '200 ml pump', m: 1 }, { l: 'Pump + 175 ml refill', m: 1.8, d: 5 }], '', 0],
     /* Drinks & Beverages, added 19 Dec 2026 at typical Pune shop prices. GST from 22 Sep 2025: fruit-juice, milk and
        plant-milk drinks 5%; soft drinks and other sweetened, flavoured or caffeinated drinks 40%; plain soda water 5% */
     // Indian drinks
@@ -330,9 +328,9 @@
   AD.SEED_PRODUCTS = RAW.map((r, i) => ({
     id: 'p-' + r[0].toLowerCase(), sku: r[0], name: r[1], alt: r[2], cat: r[3], unit: r[4],
     price: r[5], mrp: r[6], gst: r[7], stock: r[8], variants: r[9].map(v => Object.assign({}, v)),
-    img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=5' : '', featured: !!r[11], order: i
+    img: PHOTOS.includes(r[0]) ? 'img/' + r[0] + '.jpg?v=6' : '', featured: !!r[11], order: i
   }));
-  AD.CATALOG_VERSION = 21;   // 21: Harpic and Dettol names · 20: liquid handwash, new toilet cleaner photo · 19: Drinks & Beverages section (water moves there) · 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
+  AD.CATALOG_VERSION = 22;   // 22: hand wash becomes Dettol with the shop's photo (the separate SNK035 is removed) · 21: Harpic name · 20: new toilet cleaner photo · 19: Drinks & Beverages section (water moves there) · 4: the shop's own photos · 5: drinking water · 6: 23 more vegetables · 7: their photos · 8: 10 more fruits · 9: 12 dairy & bakery · 10: 7 oils & ghee · 11: 14 atta, rice & grains · 12: 9 dals & pulses · 13: 16 spices, sugar & beverages · 14: 23 snacks & household essentials · 15: groundnut oil photo · 16: matches, aluminium foil & chocolate · 17: 39 more across every category · 18: condensed milk, ice cream & hing
   AD.SEED_ADDED = { SPC007: 5 };   // products added to the catalogue later: SKU -> version, so older browsers get them too
   for (let i = 11; i <= 33; i++) AD.SEED_ADDED['VEG0' + i] = 6;   // 6: VEG011–VEG033
   for (let i = 5; i <= 14; i++) AD.SEED_ADDED['FRT' + String(i).padStart(3, '0')] = 8;   // 8: FRT005–FRT014
@@ -348,7 +346,6 @@
     'SPC024', 'SPC025', 'SPC026', 'SPC027', 'SPC028', 'SPC029', 'SPC030', 'SPC031', 'SNK032', 'SNK033', 'SNK034'].forEach(s => { AD.SEED_ADDED[s] = 17; });   // 17: 39 more across every category
   ['DRY021', 'DRY022', 'SPC032'].forEach(s => { AD.SEED_ADDED[s] = 18; });   // 18: condensed milk, ice cream & hing
   for (let i = 1; i <= 27; i++) AD.SEED_ADDED['DRK' + String(i).padStart(3, '0')] = 19;   // 19: DRK001–DRK027
-  AD.SEED_ADDED.SNK035 = 20;   // 20: liquid handwash
 
   AD.HERO_IMG = HERO_PHOTO;
 

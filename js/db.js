@@ -69,11 +69,17 @@
         });
         /* 19: drinking water moves to the new Drinks section; its GST becomes 5% (from 22 Sep 2025) unless the shop changed it */
         if (cv < 19) list.forEach(p => { if (p.sku === 'SPC007' && p.cat === 'spices') { p.cat = 'drinks'; if (+p.gst === 18) p.gst = 5; } });
-        /* 21: toilet cleaner and handwash take their brand names, unless the shop renamed them */
-        if (cv < 21) list.forEach(p => {
-          if (p.sku === 'SNK028' && p.name === 'Toilet Cleaner') p.name = 'Harpic Power Plus Toilet Cleaner';
-          if (p.sku === 'SNK035' && p.name === 'Liquid Handwash') p.name = 'Dettol Liquid Handwash';
-        });
+        /* 21: the toilet cleaner takes its brand name, unless the shop renamed it */
+        if (cv < 21) list.forEach(p => { if (p.sku === 'SNK028' && p.name === 'Toilet Cleaner') p.name = 'Harpic Power Plus Toilet Cleaner'; });
+        /* 22: the hand wash becomes Dettol, unless the shop renamed it; SNK035 (a second, Dettol hand wash added in
+           version 20) merges into it, so it goes unless the shop changed its name or price */
+        if (cv < 22) {
+          list.forEach(p => { if (p.sku === 'SNK020' && p.name === 'Liquid Hand Wash') p.name = 'Dettol Liquid Handwash'; });
+          for (let i = list.length - 1; i >= 0; i--) {
+            const p = list[i];
+            if (p.id === 'p-snk035' && +p.price === 89 && /^(Dettol )?Liquid Handwash$/.test(p.name)) list.splice(i, 1);
+          }
+        }
         set('products', list);
         set('catalogVersion', AD.CATALOG_VERSION);
       }
