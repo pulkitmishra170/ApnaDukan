@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Delivery · ApnaDukan</title>
+<meta name="theme-color" content="#15803D">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f8fafc;color:#0f172a;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+header{background:#15803D;color:#fff;padding:16px 20px;font-weight:800;font-size:18px}
+main{max-width:480px;margin:0 auto;padding:16px;display:grid;gap:14px}
+section{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+p{margin:0 0 12px}
+small,.mut{color:#64748b}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+a.b,button{display:block;width:100%;min-height:52px;padding:12px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+#go{background:#15803D;border-color:#15803D;color:#fff;font-size:18px}
+#stop{border-color:#fca5a5;color:#b91c1c}
+.st{padding:12px 14px;border-radius:12px;background:#f1f5f9;font-weight:600}
+.st.on{background:#dcfce7;color:#166534}
+.st.bad{background:#fef2f2;color:#991b1b}
+</style>
+</head>
+<body>
+<header>ApnaDukan · Delivery</header>
+<main>
+<noscript><section>This page needs JavaScript. Please switch it on in your browser.</section></noscript>
+<section id="over" hidden role="status"></section>
+<section id="job" hidden>
+<small>Order <b id="no"></b></small>
+<h1 id="name"></h1>
+<p id="addr"></p>
+<div class="row"><a class="b" id="call">Call customer</a><a class="b" id="maps" target="_blank" rel="noopener noreferrer">Directions</a></div>
+</section>
+<section id="share" hidden>
+<p class="st" id="st" role="status"></p>
+<button type="button" id="go">Share my live location</button>
+<button type="button" id="stop" hidden>Stop sharing</button>
+<p class="mut" style="margin:12px 0 0;font-size:14px">Only this customer sees where you are, and only until the order is delivered. The shop keeps no record of your route. Keep this page open on screen: when you switch to another app or lock the phone, your location stops updating.</p>
+</section>
+</main>
+<script src="js/config.js"></script>
+<script src="js/rider.js"></script>
+</body>
+</html>

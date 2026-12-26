@@ -324,6 +324,85 @@ end $$;
 revoke all on function public.upi_submit(text, text, text) from public;
 grant execute on function public.upi_submit(text, text, text) to anon, authenticated;
 
+-- 4d. Live GPS of the delivery boy (js/gps.js, rider.html). He opens a private link and chooses to share his location.
+--     Only his last position is kept, never a trail. It is deleted when the order is delivered, cancelled, removed or given
+--     to another delivery boy, and only the customer who placed that order can read it, while it is out for delivery.
+--     The table has row level security and no policies, so only the functions below can touch it.
+create table if not exists public.ad_rider (
+  order_no text primary key,
+  key      text not null,                      -- in his link; never part of the order, which the customer can read
+  lat      double precision,
+  lng      double precision,
+  acc      real,                               -- accuracy in metres
+  at       timestamptz
+);
+alter table public.ad_rider enable row level security;
+revoke all on public.ad_rider from anon, authenticated;
+
+create or replace function public.rider_clean() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.coll = 'orders' then
+    if tg_op = 'DELETE' then delete from ad_rider where order_no = old.id;
+    elsif new.data ->> 'status' in ('Delivered', 'Cancelled') or new.data #>> '{rider,phone}' is distinct from old.data #>> '{rider,phone}' then
+      delete from ad_rider where order_no = old.id;
+    end if;
+  end if;
+  return null;
+end $$;
+drop trigger if exists ad_rider_clean on public.ad_docs;
+create trigger ad_rider_clean after update or delete on public.ad_docs for each row execute function public.rider_clean();
+
+-- staff: the key for the private link of this order's delivery boy
+create or replace function public.rider_link(p_no text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  o jsonb;
+  k text;
+begin
+  if not public.is_admin() then raise exception 'Admins only'; end if;
+  select data into o from ad_docs where coll = 'orders' and id = p_no;
+  if o is null or o ->> 'status' in ('Delivered', 'Cancelled') or coalesce(o #>> '{rider,phone}', '') = '' then raise exception 'This order has no delivery boy on the way'; end if;
+  insert into ad_rider (order_no, key) values (p_no, replace(gen_random_uuid()::text, '-', '')) on conflict (order_no) do nothing;
+  select key into k from ad_rider where order_no = p_no;
+  return k;
+end $$;
+
+-- the delivery boy's page: where the order goes, and (once he shares it, and only while it is out for delivery) his position
+create or replace function public.rider_ping(p_no text, p_key text, p_lat double precision default null, p_lng double precision default null, p_acc real default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  o      jsonb;
+  is_out boolean;
+begin
+  if not exists (select 1 from ad_rider where order_no = p_no and key = p_key) then return jsonb_build_object('state', 'bad'); end if;
+  select data into o from ad_docs where coll = 'orders' and id = p_no;
+  if o is null then return jsonb_build_object('state', 'bad'); end if;
+  if o ->> 'status' in ('Delivered', 'Cancelled') then return jsonb_build_object('state', 'done'); end if;
+  is_out := o ->> 'status' = 'Packed' and exists (select 1 from jsonb_array_elements(coalesce(o -> 'history', '[]'::jsonb)) h where h ->> 's' = 'Out for delivery');
+  if is_out and p_lat between 6 and 38 and p_lng between 68 and 98 then     -- inside India
+    update ad_rider set lat = p_lat, lng = p_lng, acc = p_acc, at = now() where order_no = p_no;
+  end if;
+  return jsonb_build_object('state', case when is_out then 'out' else 'wait' end,
+    'name', o #>> '{customer,name}', 'phone', o #>> '{customer,phone}', 'address', o #>> '{customer,address}');
+end $$;
+
+-- the customer: where he is now (checked with the order's private key); null when he isn't sharing
+create or replace function public.rider_where(p_no text, p_key text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('lat', r.lat, 'lng', r.lng, 'acc', r.acc, 'age', round(extract(epoch from now() - r.at)))
+    from ad_rider r join ad_docs d on d.coll = 'orders' and d.id = r.order_no
+   where r.order_no = p_no and coalesce(p_key, '') <> '' and d.data ->> 'key' = p_key and d.data ->> 'status' = 'Packed'
+     and r.at > now() - interval '10 minutes';
+$$;
+revoke all on function public.rider_clean() from public, anon, authenticated;
+revoke all on function public.rider_link(text) from public, anon;
+revoke all on function public.rider_ping(text, text, double precision, double precision, real) from public;
+revoke all on function public.rider_where(text, text) from public;
+grant execute on function public.rider_link(text) to authenticated;
+grant execute on function public.rider_ping(text, text, double precision, double precision, real) to anon, authenticated;
+grant execute on function public.rider_where(text, text) to anon, authenticated;
+
 -- 5. A shopper reads back only their own orders, using the private key saved on their phone
 create or replace function public.my_orders(keys text[]) returns setof jsonb
 language sql stable security definer set search_path = public as $$

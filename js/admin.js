@@ -780,9 +780,27 @@
       '<label class="f">His mobile<input class="in" id="rdm-' + n + '" inputmode="numeric" maxlength="10" autocomplete="off" value="' + esc(r ? r.phone : '') + '"></label></div>' +
       '<div class="err" id="rde-' + n + '" role="alert"></div>' +
       '<button type="button" class="btn sm" data-act="rd-save" data-no="' + n + '">' + ic('check', 16) + ' ' + (r ? 'Change delivery boy' : 'Assign delivery boy') + '</button>';
+    const gps = r ? '<div class="oc-gps"><button type="button" class="btn ghost sm" data-act="rd-gps" data-no="' + n + '">' + ic('pin', 16) + ' Live GPS link for ' + esc(r.name) + '</button></div>' : '';
     return pick + (r
-      ? '<details class="pk-box on" id="rd-' + n + '"><summary>' + ic('truck', 16) + ' <b>Delivery boy: ' + esc(r.name) + '</b> <small class="mut"><a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + '</a> · the customer can see this · change</small></summary>' + form + '</details>'
+      ? '<details class="pk-box on" id="rd-' + n + '"><summary>' + ic('truck', 16) + ' <b>Delivery boy: ' + esc(r.name) + '</b> <small class="mut"><a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + '</a> · the customer can see this · change</small></summary>' + form + '</details>' + gps
       : '<details class="pk-box" id="rd-' + n + '"><summary>' + ic('truck', 16) + ' <b>Assign a delivery boy</b> <small class="mut">needed before it goes out for delivery</small></summary>' + form + '</details>');
+  }
+  /* the private link he opens on his phone to share his live location with this customer (js/gps.js) */
+  async function gpsLink(no) {
+    const o = AD.db.getOrder(no); if (!o || !o.rider) return;
+    let url;
+    try { url = await AD.gps.link(no); } catch (e) { AD.ui.toast('Could not make the GPS link: ' + e.message, 'err'); return; }
+    const msg = 'Delivery ' + no + ': open this link, then press “Share my live location”. Keep the page open while you ride. ' + url;
+    const m = AD.ui.modal({
+      title: 'Live GPS · ' + no,
+      body: '<p>Send this link to <b>' + esc(o.rider.name) + '</b> (' + esc(o.rider.phone) + '). He opens it on his phone and presses <b>Share my live location</b>. The customer then sees him move on the map while the order is out for delivery.</p>' +
+        (AD.cloud.on ? '' : '<p class="hint warn">' + ic('alert', 16) + ' <span><b>The shop is not online yet.</b> Until it is connected to Supabase, this link works only in this browser on this computer, not on his phone.</span></p>') +
+        '<label class="f">Private link<input class="in" id="gps-url" readonly value="' + esc(url) + '"></label>' +
+        '<p class="mut sm">The link shows him the customer’s name, mobile and address, so send it only to him. It stops working when the order is delivered or given to someone else.</p>',
+      foot: '<button type="button" class="btn ghost" id="gps-copy">' + ic('file', 16) + ' Copy link</button><a class="btn" id="gps-wa" target="_blank" rel="noopener" href="' + esc('https://wa.me/91' + o.rider.phone + '?text=' + encodeURIComponent(msg)) + '">' + ic('send', 16) + ' Send on WhatsApp</a>'
+    });
+    m.el.querySelector('#gps-copy').addEventListener('click', () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => AD.ui.toast('Link copied'),
+      () => { m.el.querySelector('#gps-url').select(); AD.ui.toast('Press Ctrl+C to copy the link', 'warn'); }));
   }
   function saveRider(no) {
     const o = AD.db.getOrder(no); if (!o || o.status === 'Cancelled' || o.status === 'Delivered') return;
@@ -1475,6 +1493,7 @@
     'pk-assign': el => { assignPickup(el.dataset.no); },
     'pk-step': el => { pickupStep(el.dataset.no, el.dataset.s); },
     'rd-save': el => saveRider(el.dataset.no),
+    'rd-gps': el => gpsLink(el.dataset.no),
     'rd-boy': el => {
       const b = knownBoys().find(x => x.name.toLowerCase() === el.value.trim().toLowerCase()), ph = document.getElementById('rdm-' + el.dataset.no);
       if (b && ph && !ph.value) ph.value = b.phone || '';

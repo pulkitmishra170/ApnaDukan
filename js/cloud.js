@@ -281,6 +281,17 @@
       }
       return { error: 'not_found' };
     },
+    /* live GPS of the delivery boy (js/gps.js): his private link (admins), and where he is (the customer, with the order's private key) */
+    async riderLink(no) {
+      const r = await sb.rpc('rider_link', { p_no: no });
+      if (r.error) throw new Error(/rider_link/.test(r.error.message) ? 'Run the latest supabase-setup.sql in Supabase first.' : r.error.message);
+      return r.data;
+    },
+    async riderWhere(order) {
+      const r = await sb.rpc('rider_where', { p_no: order.no, p_key: order.key || '' });
+      if (r.error) throw new Error(r.error.message);
+      return r.data;
+    },
     /* storefront complaint: the database checks the order's private key, so only the person who
        placed an order can complain about it, and gives the complaint the next CMP number */
     async raiseComplaint(c, order) {
