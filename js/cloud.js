@@ -122,7 +122,7 @@
       const fresh = !del && !(key in snap);
       apply(row.coll, row.id, data, del);
       if (admin && fresh && row.coll === 'complaints') AD.ui.toast('New complaint ' + row.id + ' from ' + ((data.customer || {}).name || 'a customer') + ': ' + (data.type || 'order problem'), 'warn');
-      if (admin && fresh && row.coll === 'orders') AD.ui.toast('New order ' + row.id + ' from ' + ((data.customer || {}).name || 'a customer') + ' · ' + AD.inr((data.t || {}).total || 0));
+      if (admin && row.coll === 'orders') window.dispatchEvent(new Event('ad:orders'));   // new-order and late alerts (js/due.js)
       later();
     }).subscribe();
   }

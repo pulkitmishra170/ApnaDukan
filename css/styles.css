@@ -440,6 +440,7 @@ button.chip:hover{background:#fbbf24}
 .aview{padding:20px max(16px,2vw) 48px;display:grid;gap:16px;align-content:start}
 .hint{display:flex;gap:8px;align-items:flex-start;background:var(--amb50);border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin:0;font-size:14px;color:#78350f}
 .hint .ic{color:var(--amb7);margin-top:2px}
+.hint>.btn{flex:none}
 .demo-note{margin:0}
 
 /* dashboard */
@@ -1022,6 +1023,13 @@ button.pc-img{display:block;width:100%;padding:0;border:0;cursor:zoom-in;font:in
 .sl-tip{position:fixed;z-index:120;display:grid;gap:2px;padding:8px 10px;background:#0f172a;color:#fff;border-radius:10px;font-size:13px;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:260px}
 .sl-tip b{font-size:15px}
 .sl-tip small{color:#cbd5e1}
+
+/* ---------- delivery clock for city orders (js/due.js) ---------- */
+.du-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px max(16px,2vw) 0;padding:10px 12px 10px 14px;border-radius:14px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:14px}
+.du-bar.behind{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.du-bar.late{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.du-bar>span{flex:1;min-width:200px}
+.du-bar .du-t{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* ---------- low-stock alerts (js/stock.js) ---------- */
 .st-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px max(16px,2vw) 0;padding:10px 12px 10px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:14px;animation:st-in .35s ease}

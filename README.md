@@ -24,6 +24,13 @@ Every online order shows a live tracker in **Admin → Online orders**. It has t
   - Orders outside the city: Mark packed → Mark shipped → Out for delivery → Mark delivered.
 - **Customer view:** the customer's tracker in the shop uses the same data (`js/track.js`), so it shows exactly what the shop confirmed. Steps the shop hasn't confirmed yet are estimated from the order time and the delivery zone.
 
+### Delivery clock (15 minutes in the city)
+The customer's countdown starts the moment they order, so every back-office page shows a bar with the most urgent city order: the time left, and what to do next (pack it, send it out, or mark it delivered).
+- **Bar colour:** green when on schedule, orange when a step is behind, red once the order is late. In a 15-minute delivery, an order should be packed by about 4½ minutes and out for delivery by about 7.
+- **Pop-ups:** one when an order arrives, when a step falls behind, and when it is late. Turn on **desktop alerts** in Online orders to see them while you are in another tab or program. Keep the back office open, or nothing can alert you.
+- **Online orders** lists the order due first on top.
+- **Changing the time:** Admin → Shop settings → *Time (minutes)*. TEST and sample orders are left out of the clock unless demo mode is on.
+
 ### Late city orders are free
 If an order in the shop's own city (Pune by default) takes longer than **30 minutes**, it is free **up to ₹600**, delivery charge included. A ₹450 order costs the customer nothing; on a ₹900 order they pay ₹300.
 - **Not billed yet:** the order's bill drops by the waived amount. The order card says *Don't collect any money*, or *Collect only ₹X* when the order is over the limit.
@@ -112,7 +119,8 @@ Turn it on by entering your shop's **UPI ID** (e.g. `apnadukan@okaxis`) in Admin
 - **Refunds:** a paid order that is cancelled, or that turns free because it was late, shows **Refund ₹X**. Send it back from your UPI app, then click **Mark refunded**.
 
 ### Help & complaints
-Customers can report a problem with an order: a damaged or expired item, a wrong or missing item, poor quality, late delivery or a billing problem.
+Customers can report a problem with an order: a damaged or expired item, an order that hasn’t arrived, a wrong or missing item, poor quality, late delivery or a billing problem.
+- **Not received or late:** marking the order delivered resolves these complaints and replies to the customer. A complaint stays open for staff if the customer wants a refund, or complained after the order was already marked delivered. For older ones, Admin → Complaints has a **Resolve … delivered since the complaint** button.
 - **Where customers find it:** the "Something wrong with your order?" section on the home page, the **Help** button in the header, **Help & complaints** in the footer and in My account, and **Problem with this order?** on every order's tracking page.
 - **What they fill in:** the order, what went wrong, which items, whether they want a refund or a replacement, a description and an optional photo. Each complaint gets a number such as `CMP-2026-0001`.
 - **Customers must be logged in**, and can only complain about their own orders. The customer's name and mobile number come from the order, not from the form.

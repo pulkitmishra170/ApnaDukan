@@ -948,6 +948,7 @@
     ['Wrong item sent', 'Not what I ordered', true],
     ['Item missing', 'Paid for but not in the bag', true],
     ['Poor quality / not fresh', 'Stale, rotten or spoiled', true],
+    ['Order not received', 'It hasn’t reached me', false],
     ['Late delivery', 'Came much later than promised', false],
     ['Billing problem', 'Charged wrongly or too much', false],
     ['Something else', 'Any other problem', false]

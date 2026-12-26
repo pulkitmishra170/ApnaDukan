@@ -161,6 +161,7 @@
       '<nav class="mtabs scroll" aria-label="Admin sections">' + nav + '</nav></div>' +
       (AD.stock ? AD.stock.bar() : '') + '<main class="aview" id="aview"></main></div></div>';
     VIEWS[t]();
+    if (AD.due) AD.due.tick();
     if (AD.stock) { AD.stock.badge(); AD.stock.check(); }
   }
 
@@ -869,10 +870,10 @@
   function vOrders() {
     const all = AD.db.orders(), ords = all.filter(locMatch), counts = { all: ords.length };
     STEPS.concat('Cancelled').forEach(s => { counts[s] = ords.filter(o => o.status === s).length; });
-    const list = F.ord === 'all' ? ords : ords.filter(o => o.status === F.ord);
+    const list = AD.due.sort(F.ord === 'all' ? ords : ords.filter(o => o.status === F.ord));   /* the order due first on top (js/due.js) */
     $('#aview').innerHTML = '<div class="ftabs scroll">' + ['all'].concat(STEPS, 'Cancelled').map(s => '<button type="button" class="ftab ' + (F.ord === s ? 'on' : '') + '" data-act="ord-filter" data-v="' + s + '">' + (s === 'all' ? 'All orders' : s) + ' <i>' + counts[s] + '</i></button>').join('') + '</div>' +
       locBar(all) +
-      '<p class="hint">' + ic('zap', 16) + ' New storefront orders show up here straight away, even from another browser tab. Stock is held back when the order is placed and returned if you cancel it.</p>' +
+      '<p class="hint">' + ic('zap', 16) + ' New storefront orders show up here straight away, even from another browser tab. The one due first is on top. Stock is held back when the order is placed and returned if you cancel it. ' + AD.due.notifyBtn() + '</p>' +
       (function () { const ow = nbOwed(); return ow.length ? '<p class="hint warn">' + ic('wallet', 16) + ' <b>' + inr(ow.reduce((a, o) => a + o.nearby.paid, 0)) + ' owed to delivery boys</b> for items they bought at nearby stores (' + ow.map(o => esc(o.nearby.boy.name) + ': ' + inr(o.nearby.paid) + ' for ' + esc(o.no)).join(', ') + '). Repay them and click <b>Mark repaid</b> on the order.</p>' : ''; })() +
       '<datalist id="pk-boys">' + knownBoys().map(b => '<option value="' + esc(b.name) + '" label="' + esc(b.phone || '') + '">').join('') + '</datalist>' +
       (list.length ? '<div class="ocards">' + list.map(orderCard).join('') + '</div>' : '<div class="empty">' + ic('truck', 36) + '<h3>No ' + (F.ord === 'all' ? '' : F.ord.toLowerCase() + ' ') + 'orders' + (F.loc.st ? ' for ' + esc(F.loc.area || F.loc.city || F.loc.st) : '') + '</h3><p>' + (F.loc.st ? 'Try another area, city or state, or clear the location filter.' : 'Orders placed on the storefront will appear here.') + '</p>' +
@@ -1391,10 +1392,34 @@
     const list = F.cmp === 'all' ? all : F.cmp === 'open' ? all.filter(c => c.status !== 'Resolved') : all.filter(c => (c.status || 'Open') === F.cmp);
     const tabs = [['open', 'Needs attention'], ['Open', 'New'], ['In progress', 'In progress'], ['Resolved', 'Resolved'], ['all', 'All']];
     $('#aview').innerHTML = '<div class="ftabs scroll">' + tabs.map(x => '<button type="button" class="ftab ' + (F.cmp === x[0] ? 'on' : '') + '" data-act="cmp-filter" data-v="' + esc(x[0]) + '">' + esc(x[1]) + ' <i>' + counts[x[0]] + '</i></button>').join('') + '</div>' +
-      '<p class="hint">' + ic('chat', 16) + ' Customers raise complaints from the shop page (Help & complaints) about their own orders. Your reply and the status show up in their account.</p>' +
+      '<p class="hint">' + ic('chat', 16) + ' Customers raise complaints from the shop page (Help & complaints) about their own orders. Your reply and the status show up in their account.</p>' + deliveryHint() +
       '<datalist id="pk-boys">' + knownBoys().map(b => '<option value="' + esc(b.name) + '" label="' + esc(b.phone || '') + '">').join('') + '</datalist>' +
       (list.length ? '<div class="ocards">' + list.map(complaintCard).join('') + '</div>'
         : '<div class="empty">' + ic('checkCircle', 36) + '<h3>' + (F.cmp === 'open' ? 'No complaints need attention' : 'No complaints here') + '</h3><p>New complaints from customers will appear here.</p></div>');
+  }
+  /* "Order not received" and "Late delivery" complaints are settled by the delivery itself: once the order is marked delivered they
+     are resolved, with a reply. Left for staff: a refund was asked for, or the customer complained after the order was marked
+     delivered (it may never have reached them). */
+  const DELIVERY_TYPES = ['Order not received', 'Late delivery'];
+  const deliveryOpen = () => AD.db.complaints().filter(c => c.status !== 'Resolved' && DELIVERY_TYPES.includes(c.type));
+  function settledAt(c) {
+    const o = AD.db.getOrder(c.orderNo), at = o && o.status === 'Delivered' ? TK.hist(o, 'Delivered') : null;
+    return at && c.want !== 'Refund' && at > new Date(c.date).getTime() ? at : null;
+  }
+  function settleDelivered(orderNo) {
+    const done = deliveryOpen().filter(c => (!orderNo || c.orderNo === orderNo) && settledAt(c));
+    done.forEach(c => AD.db.updateComplaint(c.no, {
+      status: 'Resolved', reply: c.reply || 'Sorry for the delay. Your order ' + c.orderNo + ' was delivered on ' + AD.fmtDT(settledAt(c)) + '. If it hasn’t reached you, please call the shop.',
+      history: (c.history || []).concat({ s: 'Resolved', at: Date.now() })
+    }));
+    return done.length;
+  }
+  function deliveryHint() {
+    const l = deliveryOpen(); if (!l.length) return '';
+    const n = l.filter(settledAt).length, left = l.length - n;
+    return '<p class="hint warn">' + ic('truck', 16) + ' <span><b>' + l.length + ' open delivery complaint' + (l.length > 1 ? 's' : '') + '</b> (not received or late). ' +
+      (left ? left + ' need' + (left > 1 ? '' : 's') + ' you: deliver the order, or call the customer if it is already marked delivered or they want a refund. ' : '') +
+      (n ? '<button type="button" class="btn sm" data-act="cmp-settle">' + ic('checkCircle', 14) + ' Resolve ' + n + ' delivered since the complaint</button>' : '') + '</span></p>';
   }
   function setComplaint(no, status) {
     const c = AD.db.getComplaint(no); if (!c) return;
@@ -1418,6 +1443,7 @@
       if (s === 'Resolved' && ta && !ta.value.trim() && !(await AD.ui.confirm('Mark ' + no + ' resolved without a reply? The customer will only see “Resolved”.', { ok: 'Mark resolved' }))) return;
       setComplaint(no, s);
     },
+    'cmp-settle': () => { const n = settleDelivered(); AD.ui.toast(n + ' delivery complaint' + (n === 1 ? '' : 's') + ' resolved. The customers see your reply.'); render('complaints'); },
     'cmp-reply': el => { setComplaint(el.dataset.no, null); },
     'pk-assign': el => { assignPickup(el.dataset.no); },
     'pk-step': el => { pickupStep(el.dataset.no, el.dataset.s); },
@@ -1605,6 +1631,7 @@
       if (k === 'city') F.loc.area = '';
       vOrders(); const s = $('#ord-' + k); if (s) s.focus();
     },
+    'ord-due': () => { F.ord = 'all'; F.loc = { st: '', city: '', area: '' }; if (tab === 'orders') { vOrders(); window.scrollTo({ top: 0 }); } else location.hash = '#admin-orders'; },
     'ord-edit': el => editOrder(el.dataset.no),
     'ord-loc-clear': () => { F.loc = { st: '', city: '', area: '' }; vOrders(); },
     'ord-loc-pick': el => {
@@ -1622,6 +1649,7 @@
       /* Shipped / Out for delivery are tracking steps: the status stays "Packed" */
       AD.db.updateOrder(o.no, s === 'Shipped' || s === 'Out for delivery' ? { history } : { status: s, history });
       if (s === 'Delivered' && applyLate(AD.db.getOrder(o.no))) { const lo = AD.db.getOrder(o.no); AD.ui.toast(o.no + ' took longer than ' + ((o.promise || {}).freeAfterMins || TK.lateMins()) + ' minutes, so ' + (TK.allFree(lo) ? 'it is free' : inr(TK.waived(lo)) + ' is waived') + ': ' + (lo.refund ? 'refund ' + inr(lo.refund.amount) : TK.allFree(lo) ? 'don’t collect any money' : 'collect only ' + inr(lo.t.total)) + '.', 'warn'); }
+      if (s === 'Delivered' && settleDelivered(o.no)) AD.ui.toast('The delivery complaint about ' + o.no + ' is resolved, with a reply to the customer');
       AD.ui.toast(o.no + (s === 'Out for delivery' ? ' is out for delivery' : ' marked ' + s.toLowerCase()));
       render(tab);
     },
@@ -1749,6 +1777,7 @@
   /* called when another tab changes data */
   function refresh(key) {
     if (!AD.db.session()) { location.hash = '#login'; return; }
+    if (AD.due) AD.due.tick();   /* also while a bill is being typed at the counter */
     const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.closest('#aview');
     if (tab === 'pos') { posTiles(); if (!typing) { loadPos(); posLines(); posTotals(); } return; }
     if (!typing && !AD.ui.top()) render(tab);
