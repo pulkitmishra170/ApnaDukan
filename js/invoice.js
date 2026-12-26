@@ -10,6 +10,37 @@
   /* 'on delivery' after the payment mode, except for orders paid online */
   const whenPaid = doc => doc.kind === 'order' && (doc.payment || {}).mode !== 'COD' && (doc.payment || {}).mode !== 'UPI-Online' ? ' on delivery' : '';
 
+  /* ---------- rubber stamps: PAID green, REFUNDED blue, CANCELLED red (on each product), not paid: none ----------
+     PAID: counter bills; online orders once the shop confirmed the UPI payment, or once delivered and paid at the door.
+     REFUNDED: once the shop pressed "Mark refunded". Nothing is stamped while money is still to come or only claimed.
+     A bill made from an online order follows that order, so an old bill shows the right stamp when it is opened again. */
+  const orderOf = doc => doc.kind === 'order' ? doc : doc.orderNo ? AD.db.getOrder(doc.orderNo) : null;
+  const isCancelled = doc => (orderOf(doc) || {}).status === 'Cancelled';
+  function stampOf(doc) {
+    const o = orderOf(doc);
+    if (!o) return doc.kind === 'order' || doc.orderNo ? null : { word: 'PAID', at: doc.date };
+    const P = o.payment || {}, R = o.refund;
+    if (R && R.status === 'Done' && R.amount > 0) return { word: 'REFUNDED', at: R.doneAt || R.at, amount: R.amount };
+    if (P.mode === 'UPI-Online' && P.status === 'Paid') return { word: 'PAID', at: P.paidAt || o.date };
+    if (o.status === 'Delivered' && !(P.mode === 'UPI-Online' && P.status === 'Submitted') && doc.t.total > 0) return { word: 'PAID', at: AD.track.hist(o, 'Delivered') || o.date };
+    return null;
+  }
+  let stampId = 0;
+  function stamp(doc) {
+    const x = stampOf(doc); if (!x) return '';
+    const id = 'stp' + (++stampId), shop = String(AD.db.settings().shopName || '').toUpperCase().slice(0, 30), back = x.word === 'REFUNDED', date = AD.fmtDate(x.at);
+    return '<svg class="stamp ' + (back ? 'refunded' : 'paid') + '" viewBox="0 0 120 120" role="img" aria-label="' + (back ? 'Refunded ' + esc(inr(x.amount)) : 'Paid') + ' on ' + esc(date) + '"><g transform="rotate(-14 60 60)">' +
+      '<circle cx="60" cy="60" r="57" class="ln" stroke-width="3"/><circle cx="60" cy="60" r="52" class="ln" stroke-width="1"/>' +
+      '<path id="' + id + '" d="M21 60a39 39 0 0 1 78 0" fill="none"/>' +
+      '<text font-size="11"' + (shop.length > 15 ? ' textLength="118" lengthAdjust="spacingAndGlyphs"' : ' letter-spacing="1"') + '><textPath href="#' + id + '" startOffset="50%">' + esc(shop) + '</textPath></text>' +
+      (back ? '<path class="ln" d="M52 37l6 6 11-12" stroke-width="4"/>' : '') +
+      '<path class="ln" d="M9 47h102M9 74h102" stroke-width="2"/>' +
+      (back ? '<text x="60" y="66.5" font-size="17">REFUNDED</text><text x="60" y="87" font-size="11">' + esc(inr(x.amount)) + '</text>'
+        : '<text x="60" y="70" font-size="27" letter-spacing="3">PAID</text>') +
+      '<text x="60" y="' + (back ? 99 : 90) + '" font-size="9.5">' + esc(date) + '</text></g></svg>';
+  }
+  const cancelMark = doc => isCancelled(doc) ? ' <span class="stamp-x">CANCELLED</span>' : '';
+
   function thermal(doc) {
     const s = AD.db.settings(), t = doc.t, isOrder = doc.kind === 'order';
     const kv = (a, b, cls) => '<div class="kv ' + (cls || '') + '"><span>' + a + '</span><span>' + b + '</span></div>';
@@ -30,7 +61,7 @@
       '<div class="trow th"><span>Item</span><span>Qty</span><span>Rate</span><span>Amt</span></div>' +
       '<div class="hr"></div>' +
       t.rows.map(r =>
-        '<div class="ti"><div>' + esc(r.name) + ' <small>(' + esc(r.label) + ') GST ' + (+r.gst || 0) + '%</small></div>' +
+        '<div class="ti"><div>' + esc(r.name) + ' <small>(' + esc(r.label) + ') GST ' + (+r.gst || 0) + '%</small>' + cancelMark(doc) + '</div>' +
         '<div class="trow"><span></span><span>' + AD.num(r.qty, 3) + '</span><span>' + money(r.price) + '</span><span>' + money(r.gross) + '</span></div>' +
         (r.lineDisc > 0 ? '<div class="trow"><span>  Discount</span><span></span><span></span><span>-' + money(r.lineDisc) + '</span></div>' : '') +
         '</div>').join('') +
@@ -57,6 +88,7 @@
       (doc.payment && doc.payment.mode === 'Cash' && doc.payment.tendered ? kv('Cash received', money(doc.payment.tendered)) + kv('Balance returned', money(doc.payment.change || 0)) : '') +
       (doc.payment && doc.payment.ref ? kv('Ref', esc(doc.payment.ref)) : '') +
       (t.savings > 0 ? '<div class="save">You saved ₹' + money(t.savings) + ' on MRP</div>' : '') +
+      (stampOf(doc) ? '<div class="tc">' + stamp(doc) + '</div>' : '') +
       '<div class="tc foot">' + esc(s.footerNote) + '</div>' +
       '</div>';
   }
@@ -64,7 +96,7 @@
   function a4(doc) {
     const s = AD.db.settings(), t = doc.t, isOrder = doc.kind === 'order', c = doc.customer || {}, X = !!t.inter;
     const rows = t.rows.map((r, i) =>
-      '<tr><td>' + (i + 1) + '</td><td><b>' + esc(r.name) + '</b><br><small>' + esc(r.sku || '') + ' · ' + esc(r.label) + '</small></td>' +
+      '<tr><td>' + (i + 1) + '</td><td><b>' + esc(r.name) + '</b>' + cancelMark(doc) + '<br><small>' + esc(r.sku || '') + ' · ' + esc(r.label) + '</small></td>' +
       '<td class="n">' + (+r.gst || 0) + '%</td><td class="n">' + AD.num(r.qty, 3) + '</td><td class="n">' + money(r.price) + '</td>' +
       '<td class="n">' + money(r.lineDisc + r.billShare) + '</td><td class="n">' + money(r.taxable) + '</td>' +
       (X ? '<td class="n" colspan="2">' + money(r.tax) + '</td>' : '<td class="n">' + money(r.tax / 2) + '</td><td class="n">' + money(r.tax / 2) + '</td>') +
@@ -104,7 +136,7 @@
       (doc.payment && doc.payment.mode === 'Cash' && doc.payment.tendered ? tr('Cash received', money(doc.payment.tendered)) + tr('Balance returned', money(doc.payment.change || 0)) : '') +
       '</table></div>' +
       (t.savings > 0 ? '<div class="a4-save">Customer saved ₹' + money(t.savings) + ' against MRP on this bill.</div>' : '') +
-      '<div class="a4-sign"><div class="mut">' + esc(s.footerNote) + '</div><div class="sig">For ' + esc(s.shopName) + '<div class="sigline">Authorised signatory</div></div></div>' +
+      '<div class="a4-sign"><div class="mut">' + esc(s.footerNote) + '</div>' + stamp(doc) + '<div class="sig">For ' + esc(s.shopName) + '<div class="sigline">Authorised signatory</div></div></div>' +
       '<div class="a4-cg">This is a computer-generated ' + (isOrder ? 'receipt' : 'invoice') + '. Prices are inclusive of GST.</div>' +
       '</div>';
   }
@@ -122,13 +154,15 @@
     if (c.name) L.push('Customer: ' + c.name + (c.phone ? ' (' + c.phone + ')' : ''));
     if (c.address) L.push('Address: ' + c.address);
     L.push('', 'ITEMS');
-    t.rows.forEach((r, i) => L.push((i + 1) + '. ' + r.name + ' (' + r.label + ') × ' + AD.num(r.qty, 3) + ' @ ' + m0(r.price) + ' = ' + m0(r.gross) + (r.lineDisc > 0 ? ' (−' + m0(r.lineDisc) + ' discount)' : '')));
+    t.rows.forEach((r, i) => L.push((i + 1) + '. ' + r.name + ' (' + r.label + ') × ' + AD.num(r.qty, 3) + ' @ ' + m0(r.price) + ' = ' + m0(r.gross) + (r.lineDisc > 0 ? ' (−' + m0(r.lineDisc) + ' discount)' : '') + (isCancelled(doc) ? ' [CANCELLED]' : '')));
     L.push('', 'Items: ' + t.count + ' · Gross: ' + m0(t.gross));
     if (t.itemDisc + t.billDisc > 0) L.push('Discount: −' + m0(t.itemDisc + t.billDisc));
     if (t.extra > 0) L.push('Delivery: ' + m0(t.extra));
     L.push('Taxable value: ₹' + money(t.taxable), t.inter ? 'IGST: ₹' + money(t.igst) : 'CGST: ₹' + money(t.cgst) + ' · SGST: ₹' + money(t.sgst));
     if (t.roundOff) L.push('Round off: ' + (t.roundOff > 0 ? '+' : '') + money(t.roundOff));
     L.push('TOTAL: ₹' + money(t.total) + ' (' + AD.rupeesInWords(t.total) + ')', 'Payment: ' + modeName(doc.payment && doc.payment.mode) + whenPaid(doc));
+    const st = stampOf(doc);
+    if (st) L.push('Status: ' + st.word + (st.amount ? ' ' + m0(st.amount) : '') + ' on ' + AD.fmtDate(st.at));
     if (t.savings > 0) L.push('You saved ' + m0(t.savings) + ' on MRP.');
     L.push('', s.footerNote || 'Thank you for shopping with us!', 'Prices include GST. This is a computer-generated ' + (isOrder ? 'receipt' : 'invoice') + '.');
     return L.join('\n');
@@ -258,7 +292,7 @@
       if (o.autoPrint) setTimeout(() => INV.print(doc, f), 450);
       return m;
     },
-    modeName, whenPaid
+    modeName, whenPaid, stampOf
   };
   AD.invoice = INV;
 })();

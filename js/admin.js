@@ -877,9 +877,10 @@
       lateBox(o) + upiBox(o) + '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + esc(o.t.count) + ' products' + (o.status === 'Cancelled' ? ' · cancelled' : o.lateFree ? (TK.allFree(o) ? ' · free order' : ' · late: ' + inr(TK.waived(o)) + ' off') : '') + '</span><b>' + (o.status === 'Cancelled' ? '<s>' + inr(o.t.total) + '</s>' : inr(o.t.total)) + '</b></div>' +
       '<div class="oc-a">' + (nx ? '<button type="button" class="btn sm" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + esc(nx.s) + '">' + ic(nx.icon, 16) + ' ' + esc(nx.label) + '</button>' : '') +
       (o.invoiceNo ? '<button type="button" class="btn ghost sm" data-act="iv-view" data-no="' + esc(o.invoiceNo) + '">' + ic('printer', 16) + ' ' + esc(o.invoiceNo) + '</button>'
-        : o.status !== 'Cancelled' && !o.auto ? '<button type="button" class="btn ghost sm" data-act="ord-bill" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Convert to GST bill</button>' : '') +
+        : o.status !== 'Cancelled' && !o.auto ? '<button type="button" class="btn ghost sm" data-act="ord-bill" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Convert to GST bill</button>'
+        : o.status === 'Cancelled' || o.auto ? '<button type="button" class="btn ghost sm" data-act="ord-receipt" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Receipt</button>' : '') +
       (canEdit(o) ? '<button type="button" class="btn ghost sm" data-act="ord-edit" data-no="' + esc(o.no) + '">' + ic('pin', 16) + ' Edit address</button>' : '') +
-      (o.status !== 'Delivered' && o.status !== 'Cancelled' && !o.invoiceNo ? '<button type="button" class="btn ghost sm danger-t" data-act="ord-cancel" data-no="' + esc(o.no) + '">Cancel</button>' : '') +
+      (o.status !== 'Delivered' && o.status !== 'Cancelled' && !o.invoiceNo && !o.auto ? '<button type="button" class="btn ghost sm danger-t" data-act="ord-cancel" data-no="' + esc(o.no) + '">Cancel</button>' : '') +
       '</div></article>';
   }
   /* State → City → Area filter, built only from places that actually have orders */
@@ -1259,6 +1260,7 @@
       '<p class="mut sm">ApnaDukan version <b id="app-ver">' + AD.VERSION + '</b></p><div class="dtools"><button type="button" class="btn ghost" data-act="backup">' + ic('download', 18) + ' Download backup (.json)</button>' +
       '<label class="btn ghost file">' + ic('upload', 18) + ' Restore from backup<input type="file" accept="application/json,.json" data-change="restore"></label>' +
       '<button type="button" class="btn ghost" data-act="inv-csv">' + ic('download', 18) + ' Export inventory CSV</button>' +
+      '<button type="button" class="btn ghost" data-act="demo-stamps">' + ic('receipt', 18) + ' Show bill stamps (sample orders)</button>' +
       '<button type="button" class="btn ghost" data-act="clear-demo">' + ic('trash', 18) + ' Clear demo bills & orders</button>' +
       '<button type="button" class="btn danger" data-act="reset-all">' + ic('refresh', 18) + ' Reset everything to the starting catalogue</button></div>' +
       '</section>' +
@@ -1715,7 +1717,7 @@
       if (set.size === o.t.rows.length) AD.ui.toast('All ' + set.size + ' items packed for ' + o.no + '. Click “Mark packed”.');
     },
     'ord-cancel': el => {
-      const o = AD.db.getOrder(el.dataset.no); if (!o || o.status === 'Cancelled') return;
+      const o = AD.db.getOrder(el.dataset.no); if (!o || o.status === 'Cancelled' || o.auto) return;   /* TEST orders never took stock, so none may go back */
       const paid = o.refund ? 0 : paidAmount(o), late = TK.isLive(o) && TK.plan(o).late;
       const opt = (v, t, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(t) + '</option>';
       const m = AD.ui.modal({
@@ -1743,6 +1745,20 @@
       });
     },
     'ord-bill': el => orderToBill(el.dataset.no),
+    'demo-stamps': () => {
+      const L = AD.demo.samples();
+      if (!L) { AD.ui.toast(AD.cloud.on ? 'Sample orders are off while the shop is online' : AD.db.settings().demoMode ? 'Add some stock first: sample orders use your products' : 'Tick “Demo mode” and save the settings first', 'warn'); return; }
+      const m = AD.ui.modal({
+        title: 'Bill stamps',
+        body: '<p class="mut sm">Five TEST orders, one for each case. They are also in Online orders. They don’t change your stock or sales, and go away when you switch demo mode off.</p><ul class="st-key">' +
+          L.map(x => '<li><div><b>' + esc(x.title) + '</b><small>' + esc(x.note) + '</small></div>' +
+            (x.stamp ? '<span class="stamp-x ' + x.stamp.cls + '">' + x.stamp.word + '</span><small>' + x.stamp.name + '</small>' : '<small>No stamp</small>') +
+            '<button type="button" class="btn ghost sm" data-act="ord-receipt" data-no="' + esc(x.no) + '">' + ic('receipt', 16) + ' Open bill</button></li>').join('') + '</ul>',
+        foot: '<button type="button" class="btn" data-close>Close</button>'
+      });
+      return m;
+    },
+    'ord-receipt': el => { const o = AD.db.getOrder(el.dataset.no); if (o) AD.invoice.open(o); },
     'mk-run': async el => {
       if (!AD.mandi) return;
       el.disabled = true; el.textContent = 'Checking…';
