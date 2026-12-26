@@ -154,5 +154,29 @@
   /* is the late order completely free (rather than ₹X off)? */
   const allFree = o => o.lateFree ? (o.lateFree.off == null || +o.lateFree.off >= +o.lateFree.was) : !capped(o);
 
-  AD.track = { HOUR, DAY, isLive, tOf, sameDay, fTime, fDate, when, ago, span, etaRange, plan, count, nextStep, hist, lateMins, lateMinsFor, promiseFor, lateMax, lateCap, lateFree, freeBill, payable, waived, allFree };
+  /* ---------- refunds ----------
+     o.refund is the current one ({ amount, status: Due | Done }); earlier ones that were already paid back are kept in o.refunded.
+     owe() adds money to give back without losing or repeating what was refunded before. */
+  const refundsOf = o => ((o && o.refunded) || []).concat((o && o.refund) || []);
+  const refundSum = o => AD.r2(refundsOf(o).reduce((a, r) => a + (+r.amount || 0), 0));
+  function owe(o, amount, more) {
+    amount = AD.r2(amount); if (!(amount > 0)) return {};
+    const R = o.refund, now = Date.now();
+    if (R && R.status !== 'Done') return { refund: Object.assign({}, R, more, { amount: AD.r2((+R.amount || 0) + amount) }) };
+    return Object.assign({ refund: Object.assign({ amount, status: 'Due', at: now }, more) }, R ? { refunded: (o.refunded || []).concat(R) } : {});
+  }
+  /* one product (line i) taken out of an order → { line, lines, t, lateFree, refund }: the new bill and the money to give back.
+     The delivery charge stays as it was: a smaller order never costs the customer more delivery. paid = what they paid online. */
+  function withoutLine(o, i, paid) {
+    const lines = o.lines.filter((l, j) => j !== i), inter = !!o.t.inter, bill = (l, x) => AD.computeBill(l, null, x, inter);
+    let t = bill(lines, +o.t.extra || 0), late = o.lateFree;
+    if (late) {                                              /* already free or part-free for being late: keep it so */
+      const was = +late.was || 0, full = bill(lines, Math.max(0, AD.r2(was - bill(o.lines, 0).total)));
+      t = freeBill(Object.assign({}, o, { lines, t: full }));
+      late = Object.assign({}, late, { was: full.total, off: Math.max(0, AD.r2(full.total - t.total)) });
+    }
+    return { line: o.lines[i], lines, t, lateFree: late, refund: Math.max(0, AD.r2((+paid || 0) - t.total - refundSum(o))) };
+  }
+
+  AD.track = { refundsOf, refundSum, owe, withoutLine, HOUR, DAY, isLive, tOf, sameDay, fTime, fDate, when, ago, span, etaRange, plan, count, nextStep, hist, lateMins, lateMinsFor, promiseFor, lateMax, lateCap, lateFree, freeBill, payable, waived, allFree };
 })();

@@ -2,6 +2,12 @@
 
 The version number is `AD.VERSION` in `js/data.js`. It is shown in Admin → Shop settings.
 
+## 1.2.2 (December 2026)
+
+- Cancel one product in an order (the red ✕ next to it in Online orders), until the order is delivered or has a GST bill. The total, GST, packing list, stock and refund follow; the rest of the order carries on.
+- The bill lists that product stamped **CANCELLED**, and **REFUNDED** with the amount once its money is sent back. The customer sees it in their order with the reason.
+- Several refunds on one order now add up instead of replacing each other. Run `supabase-setup.sql` again to get this online too.
+
 ## 1.2.1 (December 2026)
 
 - Stamps on bills, 80 mm and A4: green **PAID** once the money is in, blue **REFUNDED** with a tick once the refund is marked done, and red **CANCELLED** on each product of a cancelled order. Unpaid bills have no stamp.

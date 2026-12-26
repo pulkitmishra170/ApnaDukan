@@ -701,6 +701,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 /* rubber stamps on bills: PAID green, REFUNDED blue, CANCELLED red on each product */
 .stamp.paid{color:#15803d}
 .stamp.refunded{color:#1d4ed8}
+.inv .stamp-x.refunded{color:#1d4ed8;border-color:#1d4ed8}
 .st-key{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .st-key li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .st-key li>div{flex:1 1 180px;display:grid}
@@ -849,6 +850,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .oc-pick input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--g);flex:none}
 .oc-items li.picked .oc-pick>span{text-decoration:line-through;text-decoration-color:var(--g);color:var(--mut)}
 .it-st{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:#dbeafe;color:#1e40af;white-space:nowrap;vertical-align:1px}
+.it-r{display:inline-flex;align-items:center;gap:6px;flex:none}
+.it-x{width:32px;height:32px;margin:-6px -6px -6px 0;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--red);cursor:pointer}
+.it-x:hover{background:#fee2e2}
+.it-c s{color:var(--mut)}
+.it-st.bad{background:#fee2e2;color:var(--red)}
 .it-st.fin{background:var(--g100);color:var(--g2)}
 @keyframes atk-ring{0%{box-shadow:0 0 0 0 rgba(245,158,11,.45)}100%{box-shadow:0 0 0 8px rgba(245,158,11,0)}}
 @keyframes atk-bob{50%{transform:translateY(-1.5px)}}

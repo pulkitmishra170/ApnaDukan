@@ -689,6 +689,9 @@
     return (x.state === 'est' ? '~' : 'by ') + short(x.est);
   }
   /* online UPI: what the money side of the order looks like, and the buttons to confirm it */
+  const ITEM_WHY = ['Out of stock', 'Damaged or poor quality', 'Customer changed their mind', 'Added by mistake', 'Other'];
+  /* one product can be cancelled for as long as the whole order can */
+  const canDrop = o => !!o && !o.auto && !o.invoiceNo && o.status !== 'Delivered' && o.status !== 'Cancelled';
   const CANCEL_WHY = ['Late delivery', 'Customer changed their mind', 'Out of stock', 'Can’t deliver to this address', 'Customer not reachable', 'Other'];
   function upiBox(o) {
     const P = o.payment || {}, rf = o.refund, U = AD.upi;
@@ -705,7 +708,9 @@
         Awaiting: '<b>Not paid online yet</b>. If it stays unpaid, collect ' + amt + ' at the door by UPI or cash.'
       }[P.status] || '') + '</span>' + btns + '</div>';
     }
-    /* money owed back for a cancelled order (a late free order shows its refund in lateBox) */
+    const before = (o.refunded || []).reduce((a, r) => a + r.amount, 0);
+    if (before) h += '<div class="atk free">' + ic('check', 16) + ' <span>Refunded earlier: ' + inr(before) + '.</span></div>';
+    /* money owed back for a cancelled order or product (a late free order shows its refund in lateBox) */
     if (rf && !TK.lateFree(o)) h += '<div class="atk free">' + ic('refresh', 16) + ' <span>' + (rf.status === 'Done' ? 'Refunded ' + inr(rf.amount) + ' ' + esc(short(rf.doneAt)) + '.' : '<b>Refund ' + inr(rf.amount) + '</b> to the customer’s UPI' + (P.utr ? ' (they paid with ref ' + esc(P.utr) + ')' : '') + '.') + '</span>' +
       (rf.status !== 'Done' ? ' <button type="button" class="btn sm" data-act="ord-refund" data-no="' + esc(o.no) + '">' + ic('check', 14) + ' Mark refunded</button>' : '') + '</div>';
     return h;
@@ -837,8 +842,9 @@
         return '<li class="' + (picking && on ? 'picked' : '') + '">' +
           (picking ? '<label class="oc-pick"><input type="checkbox" data-change="ord-pick" data-no="' + esc(o.no) + '" data-i="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + esc(r.qty) + '</small></span></label>'
             : '<span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + esc(r.qty) + '</small>' + (done ? ' <em class="it-st ' + (o.status === 'Delivered' ? 'fin' : '') + '">' + ic(stage[0], 11) + ' ' + esc(o.status === 'Delivered' ? 'Delivered' : stage[1].split(' · ')[0]) + '</em>' : '') + '</span>') +
-          '<span>' + inr(r.gross) + '</span></li>';
+          '<span class="it-r">' + inr(r.gross) + (canDrop(o) ? '<button type="button" class="it-x" data-act="ord-item-cancel" data-no="' + esc(o.no) + '" data-i="' + i + '" title="Cancel this product" aria-label="Cancel ' + esc(r.name) + ' in ' + esc(o.no) + '">' + ic('x', 14) + '</button>' : '') + '</span></li>';
       }).join('') +
+      (o.cancelled || []).map(l => '<li class="it-c"><span><s>' + esc(l.name) + ' <small>' + esc(l.label) + ' × ' + esc(l.qty) + '</small></s> <em class="it-st bad">Cancelled</em> <small>' + (l.by === 'customer' ? 'by the customer' : 'by the shop') + ': ' + esc(l.why) + '</small></span><s>' + inr(l.price * l.qty) + '</s></li>').join('') +
       (o.t.extra ? '<li><span>Delivery charge</span><span>' + inr(o.t.extra) + '</span></li>' : '') + '</ul>';
   }
   /* every second while Online orders is open: move countdowns and bars, redraw a card only when its stage changes */
@@ -955,7 +961,7 @@
     const preview = () => {
       const pin = q('#eo-pin').value, z = AD.deliveryZone(pin, s, area()), out = q('#eo-sum');
       if (!z) { out.innerHTML = pin.length === 6 ? '<span class="zn bad">' + ic('alert', 14) + ' ' + esc(pin) + ' is not a valid Indian pincode</span>' : ''; return null; }
-      const sub = o.lines.reduce((a, l) => a + l.price * l.qty, 0), fee = sub >= z.freeAbove ? 0 : z.fee;
+      const sub = o.lines.concat(o.cancelled || []).reduce((a, l) => a + l.price * l.qty, 0), fee = sub >= z.freeAbove   /* a cancelled product never costs them free delivery */ ? 0 : z.fee;
       const t = AD.computeBill(o.lines, null, fee, z.inter);
       const veg = !z.perishOk ? o.lines.filter(l => { const p = AD.db.getProduct(l.pid); return p && AD.PERISHABLE.includes(p.cat); }) : [];
       const label = z.zone === 'local' ? 'Express · ' + s.city : z.label;
@@ -1014,13 +1020,13 @@
     if (o.invoiceNo) {
       const inv = AD.db.getInvoice(o.invoiceNo), off = Math.min(cap, inv ? inv.t.total : o.t.total);
       patch.lateFree.off = off;
-      patch.refund = { amount: off, status: 'Due', at: now };
+      Object.assign(patch, TK.owe(o, off));
     } else {
       patch.t = TK.freeBill(o);
       const off = Math.max(0, r2(o.t.total - patch.t.total));
       patch.lateFree.off = off;
       /* already paid online: give back the waived part */
-      if (paidAmount(o)) patch.refund = { amount: Math.min(paidAmount(o), off), status: 'Due', at: now };
+      if (paidAmount(o)) Object.assign(patch, TK.owe(o, Math.min(r2(paidAmount(o) - TK.refundSum(o)), off)));
     }
     AD.db.updateOrder(o.no, patch);
     return true;
@@ -1129,12 +1135,12 @@
       if (o.status === 'Delivered' && dAt && !(online && (P.status === 'Paid' || P.status === 'Submitted')) && o.t.total > 0)
         add(dAt, 'Collected at the door', o.no, bill, party, AD.invoice.modeName(online ? 'UPI' : P.mode), '', o.t.total, 0, 0, 0, 0, 'Received on delivery', o.rider ? 'Delivered by ' + o.rider.name : '', o.demo);
       if (o.lateFree) add(o.lateFree.at, 'Late-delivery waiver', o.no, bill, party, '', '', 0, 0, 0, 0, TK.waived(o), 'Not charged', 'Free up to the promised limit: delivery took longer than promised', o.demo);
-      const R = o.refund;
-      if (R && R.amount > 0) {
-        const why = o.status === 'Cancelled' ? 'Order cancelled' + (o.cancelReason ? ': ' + o.cancelReason : '') : o.lateFree ? 'Late delivery' : '';
+      TK.refundsOf(o).forEach(R => {
+        if (!(R.amount > 0)) return;
+        const why = R.items && (o.status !== 'Cancelled' || R !== o.refund) ? 'Product cancelled: ' + (o.cancelled || []).map(l => l.name).join(', ') : o.status === 'Cancelled' ? 'Order cancelled' + (o.cancelReason ? ': ' + o.cancelReason : '') : o.lateFree ? 'Late delivery' : '';
         if (R.status === 'Done') add(R.doneAt || R.at, 'Refund to customer', o.no, bill, party, '', '', 0, R.amount, 0, 0, 0, 'Refunded', why, o.demo);
         else add(R.at, 'Refund to customer', o.no, bill, party, '', '', 0, 0, 0, R.amount, 0, 'Owed: not refunded yet', why, o.demo);
-      }
+      });
       const nb = o.nearby;
       if (nb && nb.paid > 0) {
         const diff = r2(nb.paid - (nb.shopValue || 0)), note = 'Bought at a nearby store for this order; shop price ' + inr(nb.shopValue || 0) + (diff > 0 ? ', shop lost ' + inr(diff) : diff < 0 ? ', shop gained ' + inr(-diff) : '');
@@ -1718,7 +1724,7 @@
     },
     'ord-cancel': el => {
       const o = AD.db.getOrder(el.dataset.no); if (!o || o.status === 'Cancelled' || o.auto) return;   /* TEST orders never took stock, so none may go back */
-      const paid = o.refund ? 0 : paidAmount(o), late = TK.isLive(o) && TK.plan(o).late;
+      const paid = Math.max(0, r2(paidAmount(o) - TK.refundSum(o))), late = TK.isLive(o) && TK.plan(o).late;
       const opt = (v, t, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(t) + '</option>';
       const m = AD.ui.modal({
         title: 'Cancel ' + o.no,
@@ -1737,10 +1743,47 @@
         if (!why) { $m('#cx-other').setAttribute('aria-invalid', 'true'); $m('#cx-other').focus(); return; }
         AD.db.adjustStock(cur.lines, 1);
         const now = Date.now(), patch = { status: 'Cancelled', cancelledBy: by, cancelReason: why, history: (cur.history || []).concat({ s: 'Cancelled', at: now, by, why }) };
-        if (paid) patch.refund = { amount: paid, status: 'Due', at: now };
+        if (paid) Object.assign(patch, TK.owe(cur, Math.max(0, r2(paidAmount(cur) - TK.refundSum(cur)))));
         AD.db.updateOrder(cur.no, patch);
         m.close();
         AD.ui.toast(cur.no + ' cancelled (' + (by === 'customer' ? 'by the customer' : 'by the shop') + ': ' + why + '), stock returned' + (paid ? '. Refund ' + inr(paid) + ' to the customer.' : '.'));
+        render('orders');
+      });
+    },
+    /* cancel one product: the bill, GST, stock and refund follow, and the rest of the order carries on */
+    'ord-item-cancel': el => {
+      const o = AD.db.getOrder(el.dataset.no), i = +el.dataset.i; if (!canDrop(o) || !o.lines[i]) return;
+      if (o.lines.length === 1) { AD.actions['ord-cancel']({ dataset: { no: o.no } }); return; }      /* the last product: that is the whole order */
+      const l = o.lines[i], x = TK.withoutLine(o, i, paidAmount(o));
+      const opt = (v, t, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(t) + '</option>';
+      const m = AD.ui.modal({
+        title: 'Cancel one product',
+        body: '<p><b>' + esc(l.name) + '</b> <small class="mut">' + esc(l.label || '') + ' × ' + esc(l.qty) + '</small> from ' + esc(o.no) + ' for ' + esc(o.customer.name) + '. ' + (o.lines.length > 2 ? 'The other ' + (o.lines.length - 1) + ' products stay' : 'The other product stays') + ' in the order.</p>' +
+          '<p>New total <b id="ci-total">' + inr(x.t.total) + '</b> <s class="mut">' + inr(o.t.total) + '</s>' + (x.refund > 0 ? ' · refund <b id="ci-refund">' + inr(x.refund) + '</b> to the customer' : '') + '</p>' +
+          '<label class="f">Who asked to cancel?<select class="in" id="ci-by">' + opt('shop', 'The shop', true) + opt('customer', 'The customer') + '</select></label>' +
+          '<label class="f">Reason<select class="in" id="ci-why">' + ITEM_WHY.map(w => opt(w, w)).join('') + '</select></label>' +
+          '<label class="f" id="ci-ow" hidden>Other reason<input class="in" id="ci-other" maxlength="120" placeholder="Short reason the customer will see"></label>' +
+          '<label class="tgl"><input type="checkbox" id="ci-stock"><span class="tgl-ui" aria-hidden="true"></span><span><b>Put it back into stock</b><small class="mut">Leave off if it is out of stock or damaged</small></span></label>',
+        foot: '<button type="button" class="btn ghost" data-close>Keep product</button><button type="button" class="btn danger" id="ci-go">Cancel this product</button>'
+      });
+      const $m = s => m.el.querySelector(s);
+      $m('#ci-why').addEventListener('change', () => { const v = $m('#ci-why').value; $m('#ci-ow').hidden = v !== 'Other'; $m('#ci-stock').checked = v !== ITEM_WHY[0] && v !== ITEM_WHY[1]; });
+      $m('#ci-go').addEventListener('click', () => {
+        const cur = AD.db.getOrder(o.no), same = cur && cur.lines[i] && cur.lines.length === o.lines.length && cur.lines[i].pid === l.pid && cur.lines[i].vi === l.vi;
+        if (!canDrop(cur) || !same) { m.close(); AD.ui.toast('This order changed in the meantime. Please look at it again.', 'warn'); render('orders'); return; }
+        let why = $m('#ci-why').value; if (why === 'Other') why = $m('#ci-other').value.trim();
+        if (!why) { $m('#ci-other').setAttribute('aria-invalid', 'true'); $m('#ci-other').focus(); return; }
+        const y = TK.withoutLine(cur, i, paidAmount(cur)), back = $m('#ci-stock').checked;
+        const patch = Object.assign({
+          lines: y.lines, t: y.t, picked: (cur.picked || []).filter(j => j !== i).map(j => j > i ? j - 1 : j),
+          cancelled: (cur.cancelled || []).concat(Object.assign({}, y.line, { at: Date.now(), by: $m('#ci-by').value === 'customer' ? 'customer' : 'shop', why, refund: y.refund }))
+        }, y.lateFree ? { lateFree: y.lateFree } : {}, TK.owe(cur, y.refund, { items: true }));
+        /* still to be paid online: ask for the new total */
+        if (AD.upi.isOnline(cur) && !AD.upi.paidOnline(cur)) patch.payment = Object.assign({}, cur.payment, { amount: y.t.total });
+        if (back) AD.db.adjustStock([y.line], 1);
+        AD.db.updateOrder(cur.no, patch);
+        m.close();
+        AD.ui.toast(l.name + ' cancelled in ' + cur.no + '. New total ' + inr(y.t.total) + (y.refund > 0 ? ', refund ' + inr(y.refund) + ' to the customer' : '') + (back ? ', stock returned.' : '.'));
         render('orders');
       });
     },
@@ -1750,7 +1793,7 @@
       if (!L) { AD.ui.toast(AD.cloud.on ? 'Sample orders are off while the shop is online' : AD.db.settings().demoMode ? 'Add some stock first: sample orders use your products' : 'Tick “Demo mode” and save the settings first', 'warn'); return; }
       const m = AD.ui.modal({
         title: 'Bill stamps',
-        body: '<p class="mut sm">Five TEST orders, one for each case. They are also in Online orders. They don’t change your stock or sales, and go away when you switch demo mode off.</p><ul class="st-key">' +
+        body: '<p class="mut sm">Six TEST orders, one for each case. They are also in Online orders. They don’t change your stock or sales, and go away when you switch demo mode off.</p><ul class="st-key">' +
           L.map(x => '<li><div><b>' + esc(x.title) + '</b><small>' + esc(x.note) + '</small></div>' +
             (x.stamp ? '<span class="stamp-x ' + x.stamp.cls + '">' + x.stamp.word + '</span><small>' + x.stamp.name + '</small>' : '<small>No stamp</small>') +
             '<button type="button" class="btn ghost sm" data-act="ord-receipt" data-no="' + esc(x.no) + '">' + ic('receipt', 16) + ' Open bill</button></li>').join('') + '</ul>',
@@ -1790,6 +1833,7 @@
       if (!(await AD.ui.confirm('Mark the UPI payment for ' + o.no + ' as not received? The customer is asked to pay again, or to pay at the door.', { title: 'Payment not received', ok: 'Not received', danger: true }))) return;
       const patch = { payment: Object.assign({}, o.payment, { status: 'NotReceived', checkedAt: Date.now() }) };
       if (o.refund && o.refund.status !== 'Done') patch.refund = null;          /* nothing arrived, so nothing to give back */
+      if (o.cancelled) { patch.payment.amount = o.t.total; patch.cancelled = o.cancelled.map(l => Object.assign({}, l, { refund: 0 })); }
       AD.db.updateOrder(o.no, patch);
       AD.ui.toast(o.no + ': payment marked not received.', 'warn');
       vOrders();

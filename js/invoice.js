@@ -20,7 +20,9 @@
     const o = orderOf(doc);
     if (!o) return doc.kind === 'order' || doc.orderNo ? null : { word: 'PAID', at: doc.date };
     const P = o.payment || {}, R = o.refund;
-    if (R && R.status === 'Done' && R.amount > 0) return { word: 'REFUNDED', at: R.doneAt || R.at, amount: R.amount };
+    /* money back for single cancelled products is stamped on those products; the bill itself stays PAID */
+    const back = AD.track.refundSum(o), onItems = o.status === 'Cancelled' ? 0 : (o.cancelled || []).reduce((a, l) => a + (+l.refund || 0), 0);
+    if (R && R.status === 'Done' && back - onItems > 0.005) return { word: 'REFUNDED', at: R.doneAt || R.at, amount: back };
     if (P.mode === 'UPI-Online' && P.status === 'Paid') return { word: 'PAID', at: P.paidAt || o.date };
     if (o.status === 'Delivered' && !(P.mode === 'UPI-Online' && P.status === 'Submitted') && doc.t.total > 0) return { word: 'PAID', at: AD.track.hist(o, 'Delivered') || o.date };
     return null;
@@ -39,6 +41,9 @@
         : '<text x="60" y="70" font-size="27" letter-spacing="3">PAID</text>') +
       '<text x="60" y="' + (back ? 99 : 90) + '" font-size="9.5">' + esc(date) + '</text></g></svg>';
   }
+  /* products cancelled one by one: listed after the others, not counted in any total */
+  const dropped = doc => (orderOf(doc) || {}).cancelled || [];
+  const dropMark = (doc, l) => ' <span class="stamp-x">CANCELLED</span>' + (l.refund > 0 && ((orderOf(doc) || {}).refund || {}).status === 'Done' ? ' <span class="stamp-x refunded">REFUNDED ' + esc(inr(l.refund)) + '</span>' : '');
   const cancelMark = doc => isCancelled(doc) ? ' <span class="stamp-x">CANCELLED</span>' : '';
 
   function thermal(doc) {
@@ -65,6 +70,8 @@
         '<div class="trow"><span></span><span>' + AD.num(r.qty, 3) + '</span><span>' + money(r.price) + '</span><span>' + money(r.gross) + '</span></div>' +
         (r.lineDisc > 0 ? '<div class="trow"><span>  Discount</span><span></span><span></span><span>-' + money(r.lineDisc) + '</span></div>' : '') +
         '</div>').join('') +
+      dropped(doc).map(l => '<div class="ti"><div>' + esc(l.name) + ' <small>(' + esc(l.label) + ')</small>' + dropMark(doc, l) + '</div>' +
+        '<div class="trow"><span></span><span>' + AD.num(l.qty, 3) + '</span><span>' + money(l.price) + '</span><span><s>' + money(l.price * l.qty) + '</s></span></div></div>').join('') +
       '<div class="hr"></div>' +
       kv('Items: ' + (+t.count || 0) + ' &nbsp; Qty: ' + AD.num(t.qty, 3), '') +
       kv('Gross amount', money(t.gross)) +
@@ -100,7 +107,9 @@
       '<td class="n">' + (+r.gst || 0) + '%</td><td class="n">' + AD.num(r.qty, 3) + '</td><td class="n">' + money(r.price) + '</td>' +
       '<td class="n">' + money(r.lineDisc + r.billShare) + '</td><td class="n">' + money(r.taxable) + '</td>' +
       (X ? '<td class="n" colspan="2">' + money(r.tax) + '</td>' : '<td class="n">' + money(r.tax / 2) + '</td><td class="n">' + money(r.tax / 2) + '</td>') +
-      '<td class="n"><b>' + money(r.net) + '</b></td></tr>').join('');
+      '<td class="n"><b>' + money(r.net) + '</b></td></tr>').join('') +
+      dropped(doc).map(l => '<tr><td>–</td><td><b>' + esc(l.name) + '</b>' + dropMark(doc, l) + '<br><small>' + esc(l.sku || '') + ' · ' + esc(l.label) + '</small></td><td class="n">' + (+l.gst || 0) + '%</td><td class="n">' + AD.num(l.qty, 3) + '</td><td class="n">' + money(l.price) + '</td>' +
+        '<td class="n" colspan="4"></td><td class="n"><s>' + money(l.price * l.qty) + '</s></td></tr>').join('');
     const pos = (X && c.state) || (doc.source === 'Online' && c.state) || s.state;   // counter sales are supplied at the shop
     const tr = (a, b, cls) => '<tr class="' + (cls || '') + '"><td>' + a + '</td><td class="n">' + b + '</td></tr>';
     return '<div class="inv a4' + (doc.demo ? ' test' : '') + '">' +
@@ -155,6 +164,7 @@
     if (c.address) L.push('Address: ' + c.address);
     L.push('', 'ITEMS');
     t.rows.forEach((r, i) => L.push((i + 1) + '. ' + r.name + ' (' + r.label + ') × ' + AD.num(r.qty, 3) + ' @ ' + m0(r.price) + ' = ' + m0(r.gross) + (r.lineDisc > 0 ? ' (−' + m0(r.lineDisc) + ' discount)' : '') + (isCancelled(doc) ? ' [CANCELLED]' : '')));
+    dropped(doc).forEach(l => L.push('- ' + l.name + ' (' + l.label + ') × ' + AD.num(l.qty, 3) + ' [CANCELLED, not charged]'));
     L.push('', 'Items: ' + t.count + ' · Gross: ' + m0(t.gross));
     if (t.itemDisc + t.billDisc > 0) L.push('Discount: −' + m0(t.itemDisc + t.billDisc));
     if (t.extra > 0) L.push('Delivery: ' + m0(t.extra));

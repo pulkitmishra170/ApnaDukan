@@ -279,6 +279,8 @@ language plpgsql security definer set search_path = public as $$
 declare
   o jsonb;
   l jsonb;
+  r jsonb;
+  owed numeric;
 begin
   select data into o from ad_docs where coll = 'orders' and id = p_no for update;
   if o is null or coalesce(o ->> 'key', '') = '' or o ->> 'key' <> coalesce(p_key, '') then raise exception 'CANT_CANCEL: we could not find that order'; end if;
@@ -292,8 +294,17 @@ begin
   end loop;
   -- paid online already: the money is owed back
   if o #>> '{payment,mode}' = 'UPI-Online' and o #>> '{payment,status}' in ('Submitted', 'Paid') then
-    o := o || jsonb_build_object('refund', jsonb_build_object('amount', coalesce((o #>> '{payment,amount}')::numeric, (o #>> '{t,total}')::numeric),
-      'status', 'Due', 'at', (extract(epoch from now()) * 1000)::bigint));
+    -- less what was refunded before for single cancelled products (the same rule as owe() in js/track.js)
+    r := case when jsonb_typeof(o -> 'refund') = 'object' then o -> 'refund' end;
+    if jsonb_typeof(o -> 'refunded') is distinct from 'array' then o := o - 'refunded'; end if;
+    owed := coalesce((o #>> '{payment,amount}')::numeric, (o #>> '{t,total}')::numeric) - coalesce((r ->> 'amount')::numeric, 0)
+      - coalesce((select sum((x ->> 'amount')::numeric) from jsonb_array_elements(coalesce(o -> 'refunded', '[]'::jsonb)) x), 0);
+    if owed > 0 and r is not null and r ->> 'status' <> 'Done' then
+      o := o || jsonb_build_object('refund', r || jsonb_build_object('amount', (r ->> 'amount')::numeric + owed));
+    elsif owed > 0 then
+      if r is not null then o := o || jsonb_build_object('refunded', coalesce(o -> 'refunded', '[]'::jsonb) || jsonb_build_array(r)); end if;
+      o := o || jsonb_build_object('refund', jsonb_build_object('amount', owed, 'status', 'Due', 'at', (extract(epoch from now()) * 1000)::bigint));
+    end if;
   end if;
   o := o || jsonb_build_object('status', 'Cancelled', 'cancelledBy', 'customer',
     'history', coalesce(o -> 'history', '[]'::jsonb) || jsonb_build_array(jsonb_build_object('s', 'Cancelled', 'at', (extract(epoch from now()) * 1000)::bigint, 'by', 'customer')));

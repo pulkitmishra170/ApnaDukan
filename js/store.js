@@ -657,7 +657,7 @@
       '<div class="tk-meta" id="tk-meta">' + trkMeta(o, p) + '</div></div>' +
       (o.status === 'Cancelled' ? '<div class="box tk-late tk-cancelled" role="status">' + ic('x', 20) + '<div><b>Order cancelled</b><small>' +
         (o.cancelledBy === 'customer' ? 'You cancelled this order' : 'The shop cancelled this order') + (T.hist(o, 'Cancelled') ? ' on ' + esc(when(T.hist(o, 'Cancelled'))) : '') + (o.cancelReason ? ' (reason: ' + esc(o.cancelReason.charAt(0).toLowerCase() + o.cancelReason.slice(1)) + ')' : '') +
-        '. ' + (o.refund ? (o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : 'You paid ' + inr(o.refund.amount) + ' online: the shop will refund it to you.') : 'You haven’t been charged anything.') + '</small></div></div>' : '') +
+        '. ' + (o.refund ? (o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : 'You paid online: the shop will refund ' + inr(o.refund.amount) + ' to you.') : 'You haven’t been charged anything.') + '</small></div></div>' : '') +
       (T.lateFree(o) ? '<div class="box tk-free" role="status">' + ic('tag', 20) + '<div><b>' + (T.allFree(o) ? 'This order is free' : inr(T.waived(o)) + ' off this order') + '</b><small>Sorry, we took longer than ' + esc((o.promise || {}).freeAfterMins || T.lateMins()) + ' minutes' + (T.allFree(o) ? '. ' : ', so the first ' + inr(T.lateCap(o)) + ' is on us. ') +
         (o.refund && o.refund.status === 'Done' ? 'We have refunded ' + inr(o.refund.amount) + ' to you.' : o.refund ? 'We will refund ' + inr(o.refund.amount) + ' to you.' : T.allFree(o) ? 'You don’t pay anything: please don’t give the rider any money.' : 'Please pay the rider only ' + inr(T.payable(o).total) + '.') + '</small></div></div>'
         : p.late ? '<div class="box tk-late" role="status">' + ic('alert', 20) + '<div><b>Running late</b><small>It was expected by ' + esc(when(p.due)) + ' and the shop hasn’t marked it delivered yet. Call the shop on ' + esc(cfg().phone) + ' if you need help.</small></div></div>' : '') +
@@ -670,7 +670,7 @@
       '<div class="box"><h3>Items (' + o.lines.reduce((a, l) => a + l.qty, 0) + ')</h3><div class="tk-items">' + o.lines.map(l => {
         const pr = AD.db.getProduct(l.pid) || { name: l.name, cat: '', sku: l.sku, img: '' };
         return '<div class="tk-it">' + AD.img(pr) + '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + esc(l.qty) + '</small></span><b>' + inr(l.price * l.qty) + '</b></div>';
-      }).join('') + '</div>' + (function () {
+      }).join('') + (o.cancelled || []).map(l => '<div class="tk-it tk-gone">' + AD.img(AD.db.getProduct(l.pid) || { name: l.name, cat: '', sku: l.sku, img: '' }) + '<span><b>' + esc(l.name) + '</b><small>' + esc(l.label) + ' × ' + esc(l.qty) + '</small><small class="tk-why">Cancelled ' + (l.by === 'customer' ? 'as you asked' : 'by the shop') + ': ' + esc(l.why) + (l.refund > 0 ? '. ' + (o.refund && o.refund.status === 'Done' ? 'Refunded ' : 'The shop will refund ') + inr(l.refund) : '') + '</small></span><s>' + inr(l.price * l.qty) + '</s></div>').join('') + '</div>' + (function () {
         const pay = T.payable(o);
         const was = o.lateFree ? +o.lateFree.was || 0 : +o.t.total || 0;
         return pay.total !== o.t.total || o.lateFree ? '<div class="r"><span>Order value</span><span><s>' + inr(was) + '</s></span></div>' +
@@ -678,7 +678,7 @@
           '<div class="r grand"><span>You pay</span><span>' + inr(pay.total) + (pay.total <= 0 ? ' <b class="green">FREE</b>' : '') + '</span></div>'
           : '<div class="r grand"><span>Total</span><span>' + inr(o.t.total) + '</span></div>';
       })() + '</div>' +
-      (canCancel(o) ? '<button type="button" class="ac-row tk-cancel" data-act="cust-cancel" data-no="' + esc(o.no) + '"><span class="ac-ri red">' + ic('x', 20) + '</span><span><b>Cancel this order</b><small>' + (AD.upi.paidOnline(o) ? 'You paid ' + inr(o.payment.amount) + ' online: the shop refunds it to you' : 'Free: you haven’t paid anything, so there is nothing to pay or refund') + '</small></span>' + ic('arrowRight', 18) + '</button>'
+      (canCancel(o) ? '<button type="button" class="ac-row tk-cancel" data-act="cust-cancel" data-no="' + esc(o.no) + '"><span class="ac-ri red">' + ic('x', 20) + '</span><span><b>Cancel this order</b><small>' + (AD.upi.paidOnline(o) ? 'You paid online: the shop refunds ' + stillBack(o) + ' to you' : 'Free: you haven’t paid anything, so there is nothing to pay or refund') + '</small></span>' + ic('arrowRight', 18) + '</button>'
         : isLive(o) ? '<p class="mut sm tk-nocancel">' + ic('phone', 14) + ' ' + (o.invoiceNo ? 'This order is already billed' : 'This order is already on its way') + '. To cancel it, call the shop on ' + esc(cfg().phone) + '.</p>' : '') +
       (againOk(o) ? '<button type="button" class="ac-row tk-again-row" data-act="order-again" data-no="' + esc(o.no) + '"><span class="ac-ri">' + ic('cart', 20) + '</span><span><b>Order these items again</b><small>Adds them to your cart at today’s prices. You can change it before checkout.</small></span>' + ic('arrowRight', 18) + '</button>' : '') +
       (o.status === 'Cancelled' ? '' : '<button type="button" class="ac-row" data-act="help-new" data-no="' + esc(o.no) + '"><span class="ac-ri amb">' + ic('alert', 20) + '</span><span><b>Problem with this order?</b><small>Report damaged, expired, wrong or missing items</small></span>' + ic('arrowRight', 18) + '</button>') +
@@ -766,21 +766,24 @@
      not once it is shipped / out for delivery, delivered, or already turned into a GST bill */
   const canCancel = o => !!o && (o.status === 'Pending' || o.status === 'Packed') && !o.invoiceNo &&
     !T.hist(o, 'Shipped') && !T.hist(o, 'Out for delivery') && !!AD.acct.me();
+  /* what they still get back: paid online, less what was already refunded */
+  const stillBack = o => inr(o.payment.amount - T.refundsOf(o).reduce((a, r) => a + (r.status === 'Done' ? +r.amount || 0 : 0), 0));
   let cancelBusy = false;
   async function custCancel(no) {
     const o = AD.db.getOrder(no);
     if (!canCancel(o) || cancelBusy) { if (o && !canCancel(o)) AD.ui.toast('This order can’t be cancelled any more. Please call the shop on ' + cfg().phone, 'warn'); return; }
-    if (!(await AD.ui.confirm('Cancel order ' + o.no + ' (' + inr(T.payable(o).total) + ')? ' + (AD.upi.paidOnline(o) ? 'You paid ' + inr(o.payment.amount) + ' online; the shop will refund it to you.' : 'You won’t be charged anything.'), { title: 'Cancel order?', ok: 'Yes, cancel it', danger: true }))) return;
+    const back = AD.upi.paidOnline(o) ? stillBack(o) : '';
+    if (!(await AD.ui.confirm('Cancel order ' + o.no + ' (' + inr(T.payable(o).total) + ')? ' + (AD.upi.paidOnline(o) ? 'You paid online; the shop will refund ' + back + ' to you.' : 'You won’t be charged anything.'), { title: 'Cancel order?', ok: 'Yes, cancel it', danger: true }))) return;
     cancelBusy = true;
     try {
       if (AD.cloud.on) await AD.cloud.cancelOrder(o);
       else {
         AD.db.adjustStock(o.lines, 1);
         const patch = { status: 'Cancelled', cancelledBy: 'customer', history: (o.history || []).concat({ s: 'Cancelled', at: Date.now(), by: 'customer' }) };
-        if (AD.upi.paidOnline(o)) patch.refund = { amount: o.payment.amount, status: 'Due', at: Date.now() };   /* paid online: owed back */
+        if (AD.upi.paidOnline(o)) Object.assign(patch, T.owe(o, o.payment.amount - T.refundSum(o)));   /* paid online: owed back, less what was refunded before */
         AD.db.updateOrder(o.no, patch);
       }
-      AD.ui.toast('Order ' + o.no + ' cancelled. ' + (AD.upi.paidOnline(o) ? 'The shop will refund ' + inr(o.payment.amount) + ' to you.' : 'You won’t be charged anything.'));
+      AD.ui.toast('Order ' + o.no + ' cancelled. ' + (back ? 'The shop will refund ' + back + ' to you.' : 'You won’t be charged anything.'));
       renderDrawer(); renderGrid(); updateCartUI();
     } catch (e) { AD.ui.toast(e.message || 'Could not cancel the order. Please call the shop.', 'err'); }
     finally { cancelBusy = false; }

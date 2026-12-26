@@ -44,6 +44,11 @@
     ['Cancelled and refunded', 'Paid online, cancelled, money sent back', { word: 'REFUNDED', cls: 'refunded', name: 'Blue' }, now => ({ status: 'Cancelled', cancelledBy: 'shop', cancelReason: 'Sample', history: [{ s: 'Pending', at: now - 50 * 6e4 }, { s: 'Cancelled', at: now - 40 * 6e4, by: 'shop' }], payment: { mode: 'UPI-Online', status: 'Paid', at: now - 50 * 6e4, paidAt: now - 48 * 6e4 }, refund: { status: 'Done', at: now - 40 * 6e4, doneAt: now - 30 * 6e4 } })],
     ['Cancelled, nothing was paid', 'Cash on delivery, cancelled before delivery', { word: 'CANCELLED', cls: 'cancelled', name: 'Red' }, now => ({ status: 'Cancelled', cancelledBy: 'customer', cancelReason: 'Sample', history: [{ s: 'Pending', at: now - 50 * 6e4 }, { s: 'Cancelled', at: now - 40 * 6e4, by: 'customer' }] })]
   ];
+  CASES.push(['One product cancelled', 'Paid online; the money for that product was sent back', { word: 'PAID', cls: 'paid', name: 'Green' }, (now, o) => {
+    const paid = o.t.total, x = AD.track.withoutLine(o, 0, paid);
+    return { lines: x.lines, t: x.t, payment: { mode: 'UPI-Online', status: 'Paid', amount: paid, at: now - 50 * 6e4, paidAt: now - 48 * 6e4 },
+      cancelled: [Object.assign({}, x.line, { at: now - 46 * 6e4, by: 'shop', why: 'Out of stock', refund: x.refund })], refund: { amount: x.refund, status: 'Done', items: true, at: now - 46 * 6e4, doneAt: now - 30 * 6e4 } };
+  }]);
   const isSample = o => /^stamp#/.test(o.auto || '');
   /* → [{ title, note, stamp, no }], or null when demo mode is off, the shop is online or there is no stock to show */
   function samples() {
@@ -53,9 +58,9 @@
     if (!CASES.every((c, i) => find(i))) {
       const now = Date.now(), made = CASES.map((c, i) => {
         const o = make(now - 50 * 6e4, 'stamp#' + i, s); if (!o) return null;
-        Object.assign(o, c[3](now));
-        if (o.payment.mode === 'UPI-Online') o.payment.amount = o.t.total;
-        if (o.refund) o.refund.amount = o.t.total;
+        Object.assign(o, c[3](now, o));
+        if (o.payment.mode === 'UPI-Online' && o.payment.amount == null) o.payment.amount = o.t.total;
+        if (o.refund && o.refund.amount == null) o.refund.amount = o.t.total;
         return o;
       });
       if (made.includes(null)) return null;
