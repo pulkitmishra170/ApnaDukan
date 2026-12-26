@@ -20,7 +20,8 @@
     411038: [18.5073, 73.8057], 411039: [18.6210, 73.8501], 411040: [18.4884, 73.8987], 411041: [18.4675, 73.8254], 411042: [18.5005, 73.8529],
     411043: [18.4654, 73.8502], 411044: [18.6598, 73.7773], 411045: [18.5590, 73.7845], 411046: [18.4537, 73.8563], 411047: [18.5990, 73.9280],
     411048: [18.4780, 73.8941], 411051: [18.4783, 73.8238], 411052: [18.4894, 73.8213], 411057: [18.6022, 73.7644], 411058: [18.4820, 73.8002],
-    411060: [18.4516, 73.8928], 411061: [18.5874, 73.8213], 411062: [18.6642, 73.8267]
+    411060: [18.4516, 73.8928], 411061: [18.5874, 73.8213], 411062: [18.6642, 73.8267],
+    412101: [18.6880, 73.7344], 412105: [18.6650, 73.8850], 412207: [18.5806, 73.9833], 412307: [18.5153, 73.9747], 412308: [18.4572, 74.0022]
   };
   AD.pinXY = pin => XY[pin] || null;
   /* "Karve Nagar 411052" per line → [{ name, pin }]; without a usable list, everything leaves from the shop itself */
@@ -48,7 +49,7 @@
   };
   /* can every city pincode be reached in the promised time? → { pins, missed: [{ pin, hub }] }, longest first */
   AD.coverage = s => {
-    const pins = Object.keys(XY).filter(p => p.slice(0, 3) === String(s.pincode).slice(0, 3));
+    const pins = Object.keys(XY).filter(p => AD.sameCity(p, s.pincode));
     const missed = pins.map(pin => ({ pin, hub: AD.hubFor(pin, s) })).filter(x => !x.hub || x.hub.total > (+s.etaMins || 15) + 0.05);
     return { pins, missed: missed.sort((a, b) => (b.hub ? b.hub.total : 999) - (a.hub ? a.hub.total : 999)) };
   };

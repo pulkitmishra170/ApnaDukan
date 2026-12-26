@@ -48,7 +48,7 @@
     const h = x.hub, p = place(o, x);
     const who = o.rider ? o.rider.name : 'The delivery boy';
     if (o.status === 'Delivered') return 'Delivered from our ' + h.label + '.';
-    if (isOut(o)) return who + ' is on the way from our ' + h.label + '. ' + (!p ? '' : p.gps === 'live' ? 'You see his live GPS position.'
+    if (isOut(o)) return who + ' is on the way from our ' + h.label + '. ' + (!p ? 'You will see him on the map when he shares his live location.' : p.gps === 'live' ? 'You see his live GPS position.'
       : p.gps ? 'This is where his phone’s GPS last was; it isn’t sending just now.' : 'His place on the map is an estimate from when he left, not GPS.');
     if (o.status === 'Packed') return who + ' collects your order from our ' + h.label + '.';
     return 'Your order is packed at our ' + h.label + ', the nearest one to you.';

@@ -445,12 +445,13 @@
     openTime: '07:00',        // the delivery clock runs only while the shop is open (Indian time): an order placed after
     closeTime: '22:00',       // closing starts its 15 minutes at the next opening. Leave either empty = open day and night
     etaMins: 15,              // everywhere in the shop's city: each order leaves from the warehouse nearest to the customer
-    /* warehouses, one per line: name and pincode (js/hubs.js). These 27 reach every Pune pincode in 15 minutes at the estimated
+    /* warehouses, one per line: name and pincode (js/hubs.js). These 32 reach every Pune pincode in 15 minutes at the estimated
        riding speed. They are planned places: Shop settings must list the ones that really exist. */
     hubs: ['Camp 411001', 'Khadki 411003', 'Deccan Gymkhana 411004', 'Yerawada 411006', 'Aundh 411007', 'Pashan 411008', 'Dapodi 411012',
       'Pimpri Colony 411017', 'Pimpri 411018', 'Bavdhan 411021', 'Ramtekdi 411022', 'Shivane 411023', 'Khadakwasla 411024', 'Donje 411025',
       'Bhosari MIDC 411026', 'Pune Airport 411032', 'Thergaon 411033', 'Akurdi 411035', 'Mundhwa 411036', 'Bibwewadi 411037', 'Kothrud 411038',
-      'Bhosari 411039', 'Wanowrie 411040', 'Baner 411045', 'Karve Nagar 411052', 'Undri 411060', 'Chikhali 411062'].join('\n'),
+      'Bhosari 411039', 'Wanowrie 411040', 'Baner 411045', 'Karve Nagar 411052', 'Undri 411060', 'Chikhali 411062',
+      'Dehu Road 412101', 'Moshi 412105', 'Wagholi 412207', 'Manjari 412307', 'Phursungi 412308'].join('\n'),
     freeAbove: 499,
     deliveryFee: 30,
     stateEta: '1–2 days',     // rest of the shop's state
@@ -578,8 +579,8 @@
      Cities without a list here get a free-text "area / locality" box instead. */
   const DELHI_AREAS = 'Connaught Place 110001|Chandni Chowk 110006|Karol Bagh 110005|Paharganj 110055|Model Town 110009|Rajouri Garden 110027|Janakpuri 110058|Dwarka 110075|Rohini 110085|Pitampura 110034|Shahdara 110032|Lajpat Nagar 110024|Defence Colony 110024|Hauz Khas 110016|Saket 110017|Greater Kailash 110048|Vasant Kunj 110070|Mayur Vihar 110091|Preet Vihar 110092|Laxmi Nagar 110092';
   const AREA_RAW = {
-    'Pune': 'Camp 411001|Koregaon Park 411001|Shivajinagar 411005|Deccan Gymkhana 411004|Erandwane 411004|Kothrud 411038|Karve Nagar 411052|Warje 411058|Aundh 411007|Baner 411045|Balewadi 411045|Pashan 411021|Bavdhan 411021|Model Colony 411016|Kasba Peth 411011|Sadashiv Peth 411030|Swargate 411042|Bibwewadi 411037|Dhankawadi 411043|Katraj 411046|Sinhagad Road 411041|Kondhwa 411048|NIBM Road 411048|Undri 411060|Wanowrie 411040|Hadapsar 411028|Magarpatta 411013|Viman Nagar 411014|Kharadi 411014|Kalyani Nagar 411006|Yerawada 411006|Vishrantwadi 411015|Dhanori 411015|Lohegaon 411047|Wagholi 412207',
-    'Pimpri-Chinchwad': 'Pimpri 411018|Chinchwad 411019|Akurdi 411035|Nigdi 411044|Bhosari 411039|Pimple Saudagar 411027|Wakad 411057|Hinjewadi 411057|Ravet 412101|Moshi 412105',
+    'Pune': 'Camp 411001|Koregaon Park 411001|Shivajinagar 411005|Deccan Gymkhana 411004|Erandwane 411004|Kothrud 411038|Karve Nagar 411052|Warje 411058|Aundh 411007|Baner 411045|Balewadi 411045|Pashan 411021|Bavdhan 411021|Model Colony 411016|Kasba Peth 411011|Sadashiv Peth 411030|Swargate 411042|Bibwewadi 411037|Dhankawadi 411043|Katraj 411046|Sinhagad Road 411041|Kondhwa 411048|NIBM Road 411048|Undri 411060|Wanowrie 411040|Hadapsar 411028|Magarpatta 411013|Viman Nagar 411014|Kharadi 411014|Kalyani Nagar 411006|Yerawada 411006|Vishrantwadi 411015|Dhanori 411015|Lohegaon 411047|Wagholi 412207|Kesnand 412207|Manjari 412307|Phursungi 412308|Uruli Devachi 412308',
+    'Pimpri-Chinchwad': 'Pimpri 411018|Chinchwad 411019|Akurdi 411035|Nigdi 411044|Bhosari 411039|Pimple Saudagar 411027|Wakad 411057|Hinjewadi 411057|Ravet 412101|Kiwale 412101|Dehu Road 412101|Moshi 412105|Charholi 412105|Alandi 412105',
     'Mumbai': 'Fort 400001|Marine Lines 400002|Colaba 400005|Grant Road 400007|Lower Parel 400013|Dadar 400014|Worli 400018|Matunga 400019|Churchgate 400020|Sion 400022|Prabhadevi 400025|Byculla 400027|Bandra 400050|Khar 400052|Santacruz 400054|Vile Parle 400057|Andheri West 400058|Andheri East 400069|Jogeshwari 400060|Goregaon 400063|Malad 400064|Kandivali 400067|Dahisar 400068|Borivali 400092|Kurla 400070|Chembur 400071|Powai 400076|Ghatkopar 400077|Bhandup 400078|Mulund 400080|Vikhroli 400083',
     'Thane': 'Thane West 400601|Thane East 400603|Kalwa 400605|Kolshet 400607|Ghodbunder Road 400615',
     'Navi Mumbai': 'Ghansoli 400701|Vashi 400703|Sanpada 400705|Nerul 400706|Airoli 400708|Koparkhairane 400709|CBD Belapur 400614|Kharghar 410210',
@@ -663,12 +664,16 @@
     const f = (x, o) => new Date(x).toLocaleString('en-IN', Object.assign({ timeZone: 'Asia/Kolkata' }, o)), day = x => f(x, { dateStyle: 'short' });
     return f(ms, { hour: 'numeric', minute: '2-digit', hour12: true }) + (day(ms) !== day(from || Date.now()) ? ' tomorrow' : '');
   };
+  /* parts of a city whose pincodes start differently: Dehu Road / Ravet / Kiwale, Moshi / Charholi / Alandi, Wagholi, Manjari, Phursungi */
+  const CITY_EXTRA = { 411: ['412101', '412105', '412207', '412307', '412308'] };
+  const cityOf = pin => { pin = String(pin || ''); return Object.keys(CITY_EXTRA).find(c => CITY_EXTRA[c].includes(pin)) || pin.slice(0, 3); };
+  AD.sameCity = (a, b) => cityOf(a) === cityOf(b);
   /* zone for a delivery pincode: local (same city), state, or india; null if not a real pincode */
   AD.deliveryZone = (pin, s) => {
     pin = String(pin || ''); s = s || AD.DEFAULT_SETTINGS;
     const state = AD.pinState(pin); if (!state) return null;
     const shopPin = String(s.pincode), shopState = AD.pinState(shopPin) || s.state;
-    const zone = pin.slice(0, 3) === shopPin.slice(0, 3) ? 'local' : state === shopState ? 'state' : 'india';
+    const zone = AD.sameCity(pin, shopPin) ? 'local' : state === shopState ? 'state' : 'india';
     const city = AD.custCityFor(pin) || (zone === 'local' ? s.city : '');
     const mins = +s.etaMins || 15, startAt = zone === 'local' ? AD.clockStart(Date.now(), s) : null;
     const z = zone === 'local' ? { mins, startAt, eta: mins + ' mins', etaLong: startAt ? 'by about ' + AD.clockText(startAt + mins * 60e3) : 'in about ' + mins + ' minutes', fee: +s.deliveryFee, freeAbove: +s.freeAbove, label: s.city }
