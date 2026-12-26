@@ -444,9 +444,13 @@
     hours: '7:00 am – 10:00 pm, all days',
     openTime: '07:00',        // the delivery clock runs only while the shop is open (Indian time): an order placed after
     closeTime: '22:00',       // closing starts its 15 minutes at the next opening. Leave either empty = open day and night
-    etaMins: 15,              // pincodes near the shop (nearPins, and always the shop's own)
-    nearPins: '411001, 411002, 411011, 411040, 411042',   // Camp, Koregaon Park, Shukrawar Peth, Kasba Peth, Wanowrie, Swargate
-    farMins: 45,              // the rest of the shop's city
+    etaMins: 15,              // everywhere in the shop's city: each order leaves from the warehouse nearest to the customer
+    /* warehouses, one per line: name and pincode (js/hubs.js). These 27 reach every Pune pincode in 15 minutes at the estimated
+       riding speed. They are planned places: Shop settings must list the ones that really exist. */
+    hubs: ['Camp 411001', 'Khadki 411003', 'Deccan Gymkhana 411004', 'Yerawada 411006', 'Aundh 411007', 'Pashan 411008', 'Dapodi 411012',
+      'Pimpri Colony 411017', 'Pimpri 411018', 'Bavdhan 411021', 'Ramtekdi 411022', 'Shivane 411023', 'Khadakwasla 411024', 'Donje 411025',
+      'Bhosari MIDC 411026', 'Pune Airport 411032', 'Thergaon 411033', 'Akurdi 411035', 'Mundhwa 411036', 'Bibwewadi 411037', 'Kothrud 411038',
+      'Bhosari 411039', 'Wanowrie 411040', 'Baner 411045', 'Karve Nagar 411052', 'Undri 411060', 'Chikhali 411062'].join('\n'),
     freeAbove: 499,
     deliveryFee: 30,
     stateEta: '1–2 days',     // rest of the shop's state
@@ -645,8 +649,6 @@
   };
   /* city for a pincode: the customer's own choice if they picked one for it, otherwise the best guess */
   AD.custCityFor = pin => { const c = AD.db && AD.db.get('custCity', null); return (c && c.pin === String(pin) && c.city) || AD.pinCity(pin); };
-  /* is this city pincode close enough for the quick delivery time? The shop's own pincode always is. */
-  AD.isNear = (pin, s) => String(pin) === String(s.pincode) || (String(s.nearPins || '').match(/\d{6}/g) || []).includes(String(pin));
   /* when the delivery clock starts for a city order placed at `ms`: null = straight away (the shop is open),
      otherwise the next opening time. Worked out in Indian time, whatever the phone is set to. Same rule in supabase-setup.sql. */
   AD.clockStart = (ms, s) => {
@@ -668,8 +670,8 @@
     const shopPin = String(s.pincode), shopState = AD.pinState(shopPin) || s.state;
     const zone = pin.slice(0, 3) === shopPin.slice(0, 3) ? 'local' : state === shopState ? 'state' : 'india';
     const city = AD.custCityFor(pin) || (zone === 'local' ? s.city : '');
-    const near = AD.isNear(pin, s), mins = near ? +s.etaMins || 15 : +s.farMins || 45, startAt = zone === 'local' ? AD.clockStart(Date.now(), s) : null;
-    const z = zone === 'local' ? { near, mins, startAt, eta: mins + ' mins', etaLong: startAt ? 'by about ' + AD.clockText(startAt + mins * 60e3) : 'in about ' + mins + ' minutes', fee: +s.deliveryFee, freeAbove: +s.freeAbove, label: s.city }
+    const mins = +s.etaMins || 15, startAt = zone === 'local' ? AD.clockStart(Date.now(), s) : null;
+    const z = zone === 'local' ? { mins, startAt, eta: mins + ' mins', etaLong: startAt ? 'by about ' + AD.clockText(startAt + mins * 60e3) : 'in about ' + mins + ' minutes', fee: +s.deliveryFee, freeAbove: +s.freeAbove, label: s.city }
       : zone === 'state' ? { eta: s.stateEta, etaLong: 'in ' + s.stateEta, fee: +s.stateFee, freeAbove: +s.stateFreeAbove, label: 'Across ' + state }
       : { eta: s.indiaEta, etaLong: 'in ' + s.indiaEta, fee: +s.indiaFee, freeAbove: +s.indiaFreeAbove, label: 'All India' };
     return Object.assign(z, { pin, zone, state, city, place: (city ? city + ', ' : '') + state + ', India', inter: state !== shopState, perishOk: zone === 'local' || !s.perishLocal });

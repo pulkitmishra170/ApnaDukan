@@ -1024,6 +1024,16 @@ button.pc-img{display:block;width:100%;padding:0;border:0;cursor:zoom-in;font:in
 .sl-tip b{font-size:15px}
 .sl-tip small{color:#cbd5e1}
 
+/* ---------- the map on the tracking page (js/map.js) ---------- */
+.tk-mapbox{padding:0}
+.tk-mapbox>p{margin:0;padding:10px 14px}
+.tk-map{height:280px;background:#e5e7eb;isolation:isolate;border-radius:16px 16px 0 0}
+.mk span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#15803D;color:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);box-sizing:border-box}
+.mk b{position:absolute;top:38px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#0f172a;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.mk-hub span{background:#0f172a}
+.mk-rider span{background:#f59e0b;color:#0f172a}
+.mk-rider b{top:-20px}
+
 /* ---------- delivery clock for city orders (js/due.js) ---------- */
 .du-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px max(16px,2vw) 0;padding:10px 12px 10px 14px;border-radius:14px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:14px}
 .du-bar.behind{background:#fff7ed;border-color:#fed7aa;color:#9a3412}

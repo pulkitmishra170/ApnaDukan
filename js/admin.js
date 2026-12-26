@@ -774,13 +774,15 @@
     const r = o.rider, n = esc(o.no), live = o.status !== 'Delivered';
     if (r && !live) return '<div class="oc-c">' + ic('truck', 16) + '<div class="mut">Delivered by <b>' + esc(r.name) + '</b> · ' + esc(r.phone) + '</div></div>';
     if (!live) return '';
+    const hub = AD.hubFor(AD.orderLoc(o).pin, cfg());
+    const pick = hub ? '<div class="oc-c oc-hub">' + ic('store', 16) + '<div>Pick up at <b>' + esc(hub.label) + '</b><div class="mut">nearest to the customer · about ' + hub.km.toFixed(1) + ' km, ' + Math.round(hub.ride) + ' min ride</div></div></div>' : '';
     const form = '<div class="row2"><label class="f">Delivery boy’s name<input class="in" id="rdn-' + n + '" list="pk-boys" maxlength="60" autocomplete="off" data-change="rd-boy" data-no="' + n + '" value="' + esc(r ? r.name : '') + '"></label>' +
       '<label class="f">His mobile<input class="in" id="rdm-' + n + '" inputmode="numeric" maxlength="10" autocomplete="off" value="' + esc(r ? r.phone : '') + '"></label></div>' +
       '<div class="err" id="rde-' + n + '" role="alert"></div>' +
       '<button type="button" class="btn sm" data-act="rd-save" data-no="' + n + '">' + ic('check', 16) + ' ' + (r ? 'Change delivery boy' : 'Assign delivery boy') + '</button>';
-    return r
+    return pick + (r
       ? '<details class="pk-box on" id="rd-' + n + '"><summary>' + ic('truck', 16) + ' <b>Delivery boy: ' + esc(r.name) + '</b> <small class="mut"><a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + '</a> · the customer can see this · change</small></summary>' + form + '</details>'
-      : '<details class="pk-box" id="rd-' + n + '"><summary>' + ic('truck', 16) + ' <b>Assign a delivery boy</b> <small class="mut">needed before it goes out for delivery</small></summary>' + form + '</details>';
+      : '<details class="pk-box" id="rd-' + n + '"><summary>' + ic('truck', 16) + ' <b>Assign a delivery boy</b> <small class="mut">needed before it goes out for delivery</small></summary>' + form + '</details>');
   }
   function saveRider(no) {
     const o = AD.db.getOrder(no); if (!o || o.status === 'Cancelled' || o.status === 'Delivered') return;
@@ -1195,16 +1197,15 @@
       '<span><b>Deliver fresh vegetables only within ' + esc(s.city) + '</b><small>Untick to sell vegetables all over India too. Fruits, dairy and packed groceries always ship everywhere.</small></span></label>' +
       '<p class="mut sm">The zone comes from the customer’s pincode. Orders to another state are billed with IGST automatically.</p>' +
       '<div class="zgrid">' +
-      '<b>' + esc(s.city) + ' (near the shop)</b>' + fld('etaMins', '<span class="sr">' + esc(s.city) + ' </span>Time (minutes)', 'number', ' min="5" step="1"') + fld('deliveryFee', '<span class="sr">' + esc(s.city) + ' </span>Charge', 'number', ' min="0" step="1"') + fld('freeAbove', '<span class="sr">' + esc(s.city) + ' </span>Free above', 'number', ' min="0" step="1"') +
+      '<b>All of ' + esc(s.city) + '</b>' + fld('etaMins', '<span class="sr">' + esc(s.city) + ' </span>Time (minutes)', 'number', ' min="5" step="1"') + fld('deliveryFee', '<span class="sr">' + esc(s.city) + ' </span>Charge', 'number', ' min="0" step="1"') + fld('freeAbove', '<span class="sr">' + esc(s.city) + ' </span>Free above', 'number', ' min="0" step="1"') +
       '<b>Rest of ' + esc(s.state) + '</b>' + fld('stateEta', '<span class="sr">State </span>Time') + fld('stateFee', '<span class="sr">State </span>Charge', 'number', ' min="0" step="1"') + fld('stateFreeAbove', '<span class="sr">State </span>Free above', 'number', ' min="0" step="1"') +
       '<b>Rest of India</b>' + fld('indiaEta', '<span class="sr">India </span>Time') + fld('indiaFee', '<span class="sr">India </span>Charge', 'number', ' min="0" step="1"') + fld('indiaFreeAbove', '<span class="sr">India </span>Free above', 'number', ' min="0" step="1"') + '</div>' +
-      '<div class="g2">' + fld('nearPins', 'Pincodes near the shop that get the ' + esc(s.city) + ' time above', 'text', ' placeholder="e.g. 411001, 411002"') +
-      fld('farMins', 'Time for the rest of ' + esc(s.city) + ' (minutes)', 'number', ' min="5" step="1"') +
-      fld('openTime', 'Delivery starts at', 'time') + fld('closeTime', 'Delivery stops at', 'time') + '</div>' +
-      '<p class="mut sm">Your own pincode (' + esc(s.pincode) + ') always counts as near. A ' + esc(s.city) + ' order placed while the shop is closed starts its clock at the next opening time. Leave both times empty to deliver day and night. During these hours this back office stays logged in, so order alerts keep coming: lock the computer when you step away. Outside them it logs out after 60 seconds without use.</p>' +
+      '<label class="f">' + esc(s.city) + ' warehouses <small>(one per line: name and pincode)</small><textarea id="set-hubs" class="in" rows="6" spellcheck="false" placeholder="Karve Nagar 411052">' + esc(s.hubs) + '</textarea></label>' + coverageNote(s) +
+      '<div class="g2">' + fld('openTime', 'Delivery starts at', 'time') + fld('closeTime', 'Delivery stops at', 'time') + '</div>' +
+      '<p class="mut sm">A ' + esc(s.city) + ' order placed while the shop is closed starts its clock at the next opening time. Leave both times empty to deliver day and night. During these hours this back office stays logged in, so order alerts keep coming: lock the computer when you step away. Outside them it logs out after 60 seconds without use.</p>' +
       fld('lateFreeMins', 'Free order if a ' + esc(s.city) + ' delivery takes longer than (minutes, 0 = off)', 'number', ' min="0" step="1"') +
       fld('lateFreeMax', 'Most a late order can be free (₹, delivery charge included, 0 = no limit)', 'number', ' min="0" step="1"') +
-      '<p class="mut sm">A late ' + esc(s.city) + ' order is free up to this amount: the rider collects only what is above it, and a bill already made is refunded up to it. Areas further from the shop get the same extra minutes on top of their own delivery time. Both settings apply to orders placed while they are on.</p>' +
+      '<p class="mut sm">A late ' + esc(s.city) + ' order is free up to this amount: the rider collects only what is above it, and a bill already made is refunded up to it. Both settings apply to orders placed while they are on.</p>' +
       '<div class="err" id="dlv-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save delivery settings</button></form>' +
       '<form class="panel" data-submit="settings" novalidate><h3>' + ic('trend', 20) + ' Daily market prices</h3>' +
       '<label class="tgl"><input type="checkbox" id="set-marketPrices"' + (s.marketPrices !== false ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
@@ -1248,10 +1249,19 @@
         '<div class="err" id="ac-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Change admin login</button></form>') +
       '</div></div>';
   }
+  /* can the warehouses keep the city's delivery time everywhere? (an estimate: js/hubs.js) */
+  function coverageNote(s) {
+    const c = AD.coverage(s), n = c.missed.length, k = AD.hubs(s).length;
+    return '<p class="hint' + (n ? ' warn' : '') + '" id="hub-cov">' + ic(n ? 'alert' : 'checkCircle', 16) + ' <span>' + (n
+      ? '<b>' + n + ' of ' + c.pins.length + ' ' + esc(s.city) + ' pincodes are too far for ' + esc(s.etaMins) + ' minutes.</b> Add a warehouse near: ' +
+        c.missed.slice(0, 8).map(x => esc((AD.pinArea(x.pin, s.city) || 'area') + ' ' + x.pin) + (x.hub ? ' (about ' + Math.ceil(x.hub.total) + ' min)' : '')).join(', ') + (n > 8 ? ' and ' + (n - 8) + ' more' : '') + '.'
+      : '<b>All ' + c.pins.length + ' ' + esc(s.city) + ' pincodes can be reached in ' + esc(s.etaMins) + ' minutes</b> from ' + (k === 1 ? 'this warehouse.' : 'these ' + k + ' warehouses.')) +
+      ' Estimated: 5 minutes to pack and leave, then riding at 20 km/h. List only warehouses that exist and hold your stock, with a delivery boy ready.</span></p>';
+  }
   function saveSettings() {
     const s = Object.assign({}, cfg());
-    ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta', 'nearPins', 'openTime', 'closeTime', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
-    ['etaMins', 'farMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'stockDays', 'reorderDays', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
+    ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta', 'hubs', 'openTime', 'closeTime', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
+    ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'stockDays', 'reorderDays', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
     s.demoMode = $('#set-demoMode').checked;
     s.autoSend = $('#set-autoSend').checked;
@@ -1263,8 +1273,8 @@
     if (!s.shopName) probs.push('a shop name');
     if (!AD.pinState(s.pincode)) probs.push('a valid 6-digit Indian pincode');
     if (!(s.etaMins >= 1)) probs.push('a delivery time in ' + (s.city || 'your city') + ' of at least 1 minute');
-    if (!(s.farMins >= 1)) probs.push('a delivery time for the rest of ' + (s.city || 'your city') + ' of at least 1 minute');
-    if (s.nearPins && !/^\d{6}([\s,]+\d{6})*$/.test(s.nearPins)) probs.push('6-digit pincodes near the shop, separated by commas');
+    const badHub = s.hubs.split('\n').map(x => x.trim()).filter(x => x && !AD.pinXY((/\d{6}$/.exec(x) || [])[0]));
+    if (badHub.length) probs.push('a name and a ' + (s.city || 'city') + ' pincode for each warehouse (check “' + badHub[0].slice(0, 40) + '”)');
     if (!s.openTime !== !s.closeTime || (s.openTime && s.openTime >= s.closeTime)) probs.push('a delivery start time earlier than the stop time (or leave both empty)');
     if (!s.stateEta || !s.indiaEta) probs.push('delivery times for your state and the rest of India');
     if (s.gstin && !/^[0-9A-Z]{15}$/i.test(s.gstin)) probs.push('a 15-character GSTIN');

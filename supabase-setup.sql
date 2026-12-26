@@ -118,7 +118,6 @@ declare
   exact      numeric;
   total      numeric;
   eta        text;
-  near       boolean;       -- a pincode near the shop (quick delivery), as AD.isNear() in js/data.js
   mins       numeric;       -- delivery time for this city order
   late_mins  numeric;
   ist        timestamp := now() at time zone 'Asia/Kolkata';
@@ -220,9 +219,7 @@ begin
     returning (data #>> '{}')::int into n;
   no := 'ORD-' || y || '-' || lpad(n::text, 4, '0');
 
-  near := c ->> 'pincode' = coalesce(s ->> 'pincode', '411001')
-          or position(c ->> 'pincode' in coalesce(s ->> 'nearPins', '411001, 411002, 411011, 411040, 411042')) > 0;
-  mins := case when near then coalesce(nullif((s ->> 'etaMins')::numeric, 0), 15) else coalesce(nullif((s ->> 'farMins')::numeric, 0), 45) end;
+  mins := coalesce(nullif((s ->> 'etaMins')::numeric, 0), 15);   -- the same everywhere in the city
   op := coalesce(s ->> 'openTime', '07:00');
   cl := coalesce(s ->> 'closeTime', '22:00');
   if dz = 'local' and op ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and cl ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
@@ -231,9 +228,7 @@ begin
       arrives := opens + mins * interval '1 minute';
     end if;
   end if;
-  -- a late order is free after this long: areas further from the shop get the same extra time on top of their own delivery time
-  late_mins := coalesce((s ->> 'lateFreeMins')::numeric, 30);
-  if late_mins > 0 and not near then late_mins := mins + greatest(0, late_mins - coalesce(nullif((s ->> 'etaMins')::numeric, 0), 15)); end if;
+  late_mins := coalesce((s ->> 'lateFreeMins')::numeric, 30);   -- a late order is free after this long
 
   eta := case dz when 'local' then mins::text || ' mins'
                  when 'state' then coalesce(s ->> 'stateEta', '1–2 days') else coalesce(s ->> 'indiaEta', '3–6 days') end;

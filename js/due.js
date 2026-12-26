@@ -31,9 +31,10 @@
     .sort((a, b) => (b.live - a.live) || (a.live ? a.due - b.due : TK.tOf(b.o) - TK.tOf(a.o))).map(x => x.o);
 
   const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const at = o => { const h = AD.hubFor(AD.orderLoc(o).pin, cfg()); return h ? ' at ' + h.label : ''; };
   const TODO = {
-    pack: x => x.p.wait ? 'pack it when the shop opens' : 'pack it now',
-    send: x => x.o.rider ? 'hand it to ' + x.o.rider.name : 'assign a delivery boy and send it out',
+    pack: x => (x.p.wait ? 'pack it when the shop opens' : 'pack it now') + at(x.o),
+    send: x => (x.o.rider ? 'hand it to ' + x.o.rider.name : 'assign a delivery boy and send it out') + at(x.o),
     deliver: x => (x.o.rider ? x.o.rider.name + ' is' : 'it is') + ' on the way. Mark it delivered when it is handed over'
   };
   const timeText = x => x.p.wait ? 'Starts ' + AD.clockText(x.p.c0) : x.left > 0 ? clock(x.left) + ' left' : 'late by ' + TK.span(-x.left);

@@ -50,7 +50,7 @@
     const t0 = tOf(o), c0 = startOf(o), r = etaRange(o), now = Date.now(), st = o.status, wait = isLive(o) && now < c0;
     const packedAt = hist(o, 'Packed'), shipAt = hist(o, 'Shipped'), outAt = hist(o, 'Out for delivery'), delAt = hist(o, 'Delivered');
     const steps = r.local
-      ? [['placed', 'Order placed', 'receipt', t0], ['packed', 'Packed', 'package', c0 + r.max * 0.3], ['out', 'Out for delivery', 'truck', c0 + r.max * 0.45], ['delivered', 'Delivered', 'home', c0 + r.max]]
+      ? [['placed', 'Order placed', 'receipt', t0], ['packed', 'Packed', 'package', c0 + r.max / 4], ['out', 'Out for delivery', 'truck', c0 + r.max / 3], ['delivered', 'Delivered', 'home', c0 + r.max]]
       : [['placed', 'Order placed', 'receipt', t0], ['packed', 'Packed', 'package', t0 + Math.min(3 * HOUR, r.min * 0.15)], ['shipped', 'Shipped', 'truck', t0 + r.min * 0.4],
         ['out', 'Out for delivery', 'pin', r.days ? at9(t0 + r.min) : t0 + r.min], ['delivered', 'Delivered', 'home', t0 + r.max]];
     const confirmed = { placed: t0, packed: packedAt, shipped: shipAt || (outAt ? -1 : null), out: outAt, delivered: delAt };
@@ -123,8 +123,7 @@
      The promise is stamped on the order when it is placed (o.promise), so changing the setting never touches older orders.
      Once the back office has applied it, the order carries lateFree {was, at} and its bill is already ₹0. */
   const lateMins = () => Math.max(0, +cfg().lateFreeMins || 0);
-  /* the promise for one delivery zone: areas further from the shop get the same extra time on top of their own delivery time */
-  const lateMinsFor = z => { const n = lateMins(); return !n || z.zone !== 'local' ? 0 : z.near === false ? z.mins + Math.max(0, n - (+cfg().etaMins || 15)) : n; };
+  const lateMinsFor = z => z.zone === 'local' ? lateMins() : 0;
   const promiseFor = z => lateMinsFor(z) ? Object.assign({ freeAfterMins: lateMinsFor(z) }, lateMax() ? { freeUpTo: lateMax() } : {}) : undefined;
   const lateMax = () => { const v = cfg().lateFreeMax; return v == null || v === '' ? 600 : Math.max(0, +v || 0); };   // 0 = no limit
   function lateFree(o) {

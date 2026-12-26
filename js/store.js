@@ -28,14 +28,12 @@
   function zone() {
     const s = cfg();
     return AD.deliveryZone(AD.db.get('custPin', '') || s.pincode, s) ||
-      { pin: String(s.pincode), zone: 'local', state: s.state, inter: false, perishOk: true, near: true, mins: +s.etaMins, eta: s.etaMins + ' mins', etaLong: 'in about ' + s.etaMins + ' minutes', fee: +s.deliveryFee, freeAbove: +s.freeAbove, label: s.city };
+      { pin: String(s.pincode), zone: 'local', state: s.state, inter: false, perishOk: true, mins: +s.etaMins, eta: s.etaMins + ' mins', etaLong: 'in about ' + s.etaMins + ' minutes', fee: +s.deliveryFee, freeAbove: +s.freeAbove, label: s.city };
   }
   /* "Delivery in 15 mins", or "Delivery by 7:15 am" while the shop is closed */
   const etaHead = z => z.startAt ? 'Delivery ' + z.etaLong.replace('about ', '') : 'Delivery in ' + z.eta;
   /* the city's delivery times, for the shop's own texts */
-  const cityEta = s => s.etaMins + ' minutes near our shop, ' + s.farMins + ' across ' + s.city;
-  /* minutes to show in the big headline: the customer's own area, when it is in the city */
-  const heroMins = s => { const z = zone(); return z.zone === 'local' ? z.mins : s.etaMins; };
+  const cityEta = s => s.etaMins + ' minutes across ' + s.city;
   const blocked = (p, z) => !z.perishOk && AD.PERISHABLE.includes(p.cat);
   const where = z => z.place || (z.zone === 'local' ? cfg().city + ', ' : '') + z.state + ', India';
   function cartTotals() {
@@ -393,7 +391,7 @@
   function hero(s) {
     return '<section class="hero"><div class="hero-bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div><div class="wrap hero-in"><div class="hero-txt">' +
       '<span class="chip live"><i class="dot" aria-hidden="true"></i>' + ic('leaf', 16) + ' Fresh from the ' + esc(s.city) + ' mandi every morning</span>' +
-      '<h1>Daily rashan at your door in <span class="hl">' + esc(heroMins(s)) + ' minutes<svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9C55 3 140 2 197 6"/></svg></span></h1>' +
+      '<h1>Daily rashan at your door in <span class="hl">' + esc(s.etaMins) + ' minutes<svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9C55 3 140 2 197 6"/></svg></span></h1>' +
       '<p>Sabzi, fruits, atta, dals, oils, dairy and home essentials from ' + esc(s.shopName) + ', priced at today’s market rates with GST shown on every bill.</p>' +
       '<div class="hero-chips"><button type="button" class="chip" data-act="loc">' + ic('pin', 16) + ' Now delivering all over India</button>' +
       '<span class="chip">' + ic('truck', 16) + ' Free delivery above ' + inr(s.freeAbove) + ' in ' + esc(s.city) + '</span>' +
@@ -402,7 +400,7 @@
       '<button type="button" class="btn line big" data-act="set-cat" data-cat="veg">Today’s sabzi</button></div></div>' +
       '<div class="hero-art-w"><div class="hero-art">' + HERO_SVG + (AD.HERO_IMG ? '<img data-hero src="' + AD.HERO_IMG + '" alt="Onions, potatoes and fresh vegetables at a market stall">' : '') +
       '<div class="rates" id="rates">' + rates() + '</div></div>' +
-      '<div class="float f1" aria-hidden="true"><span class="fi">' + ic('zap', 20) + '</span><span><b>' + esc(heroMins(s)) + ' min delivery</b><small>in ' + esc(s.city) + '</small></span></div>' +
+      '<div class="float f1" aria-hidden="true"><span class="fi">' + ic('zap', 20) + '</span><span><b>' + esc(s.etaMins) + ' min delivery</b><small>in ' + esc(s.city) + '</small></span></div>' +
       '<div class="float f2" aria-hidden="true"><span class="fi">' + ic('shield', 20) + '</span><span><b>0% GST</b><small>on fresh produce</small></span></div>' +
       '<span class="orb o1" aria-hidden="true">' + ic('carrot', 24) + '</span><span class="orb o2" aria-hidden="true">' + ic('apple', 24) + '</span><span class="orb o3" aria-hidden="true">' + ic('wheat', 24) + '</span>' +
       '</div></div></section>';
@@ -410,7 +408,7 @@
   function stats(s) {
     const n = v => parseInt(v, 10) || 0;
     const it = [['package', AD.db.products().length, '', '', 'products at today’s rates'], ['pin', AD.STATES.length + AD.UTS.length, '', '', 'states & UTs we deliver to'],
-      ['zap', n(s.etaMins), '', ' min', 'delivery near our ' + s.city + ' shop'], ['truck', n(s.freeAbove), '₹', '+', 'orders ship free in ' + s.city]];
+      ['zap', n(s.etaMins), '', ' min', 'delivery across ' + s.city], ['truck', n(s.freeAbove), '₹', '+', 'orders ship free in ' + s.city]];
     return '<section class="wrap stats" aria-label="ApnaDukan at a glance">' + it.map((x, i) =>
       '<div class="stat" data-rv="stat' + i + '"><span class="s-ic">' + ic(x[0], 22) + '</span><span><b data-count="' + x[1] + '" data-pre="' + x[2] + '" data-suf="' + x[3] + '">' +
       x[2] + x[1].toLocaleString('en-IN') + x[3] + '</b><small>' + esc(x[4]) + '</small></span></div>').join('') + '</section>';
@@ -458,7 +456,7 @@
       '<a class="hp-call" href="tel:' + esc(telOf()) + '">' + ic('phone', 16) + ' Or call ' + esc(s.phone) + ' · ' + esc(s.hours) + '</a></div></div></section>';
   }
   function why(s) {
-    const items = [['zap', 'Delivery in ' + s.etaMins + ' minutes', 'Near our shop; ' + s.farMins + ' minutes across the rest of ' + s.city + '. Rest of ' + s.state + ' in ' + s.stateEta + ', anywhere in India in ' + s.indiaEta + '.'],
+    const items = [['zap', 'Delivery in ' + s.etaMins + ' minutes', 'Across ' + s.city + ', from the warehouse nearest to you. Rest of ' + s.state + ' in ' + s.stateEta + ', anywhere in India in ' + s.indiaEta + '.'],
       ['leaf', 'Fresh every morning', 'Vegetables and fruits bought at the mandi each day.'],
       ['tag', 'Fair, live prices', 'Rates follow the daily market, always at or below MRP.'],
       ['wallet', 'Pay your way', 'UPI, cash or card when your order arrives.']];
@@ -470,7 +468,7 @@
       '<p>' + esc(s.address) + ', ' + esc(s.city) + ' ' + esc(s.pincode) + '</p><p>Phone: ' + esc(s.phone) + '<br>Open ' + esc(s.hours) + '</p></div>' +
       '<div><h4>Shop by category</h4>' + AD.CATEGORIES.map(c => '<button type="button" class="flink" data-act="set-cat" data-cat="' + c.id + '">' + esc(c.name) + '</button>').join('') + '</div>' +
       '<div><h4>Delivery & payment</h4><p>We deliver to every pincode in India.</p>' +
-      '<p>' + esc(s.city) + ': ' + esc(s.etaMins) + ' mins near our shop, ' + esc(s.farMins) + ' mins elsewhere, ' + inr(s.deliveryFee) + ', free above ' + inr(s.freeAbove) + '.<br>Rest of ' + esc(s.state) + ': ' + esc(s.stateEta) + ', ' + inr(s.stateFee) + ', free above ' + inr(s.stateFreeAbove) + '.<br>Rest of India: ' + esc(s.indiaEta) + ', ' + inr(s.indiaFee) + ', free above ' + inr(s.indiaFreeAbove) + '.</p>' +
+      '<p>' + esc(s.city) + ': ' + esc(s.etaMins) + ' mins, ' + inr(s.deliveryFee) + ', free above ' + inr(s.freeAbove) + '.<br>Rest of ' + esc(s.state) + ': ' + esc(s.stateEta) + ', ' + inr(s.stateFee) + ', free above ' + inr(s.stateFreeAbove) + '.<br>Rest of India: ' + esc(s.indiaEta) + ', ' + inr(s.indiaFee) + ', free above ' + inr(s.indiaFreeAbove) + '.</p>' +
       (s.perishLocal ? '<p>Fresh vegetables go only within ' + esc(s.city) + ', to keep them fresh. Fruits and dairy ship everywhere.</p>' : '') +
       '<p>Pay by UPI, cash or card at your doorstep. All prices include GST.</p></div>' +
       '<div><h4>Your account</h4><button type="button" class="flink" data-act="acct">' + (AD.acct.me() ? 'My account' : 'Log in / Create account') + '</button>' +
@@ -665,7 +663,7 @@
         : p.late ? '<div class="box tk-late" role="status">' + ic('alert', 20) + '<div><b>Running late</b><small>It was expected by ' + esc(when(p.due)) + ' and the shop hasn’t marked it delivered yet. Call the shop on ' + esc(cfg().phone) + ' if you need help.</small></div></div>' : '') +
       (o.rider && o.status !== 'Cancelled' ? '<div class="box tk-rider" role="status">' + ic('truck', 20) + '<div><b>' + (o.status === 'Delivered' ? 'Delivered by ' : 'Your delivery boy: ') + esc(o.rider.name) + '</b>' +
         (o.status === 'Delivered' ? '' : '<small>He is bringing your order. <a href="tel:+91' + esc(o.rider.phone) + '">Call ' + esc(o.rider.name.split(' ')[0]) + ' on ' + esc(o.rider.phone) + '</a></small>') + '</div></div>' : '') +
-      payBox(o) +
+      AD.map.box(o) + payBox(o) +
       (o.status === 'Cancelled' ? '' : '<div class="box"><h3>Delivery progress</h3><ol class="tk-steps">' + p.list.map(x =>
         '<li class="k-' + x.state + '"><span class="tk-dot">' + ic(x.state === 'done' ? 'check' : x.icon, 16) + '</span><span><b>' + esc(x.label) + '</b><small>' + esc(stepTxt(x)) + '</small></span></li>').join('') + '</ol>' +
         '<p class="mut sm">The shop confirms packing and delivery. Other times are estimates based on when you ordered.</p></div>') +
@@ -688,6 +686,7 @@
       '</div><div class="dr-f row2"><button type="button" class="btn ghost" data-act="print-order" data-no="' + esc(o.no) + '">' + ic('printer', 18) + ' Receipt</button>' +
       '<a class="btn" href="tel:' + esc(String(cfg().phone).replace(/[^\d+]/g, '')) + '">' + ic('phone', 18) + ' Call shop</a></div>';
     S.tkKey = trkKey(o, p);
+    AD.map.draw(o);
   }
   function renderTrack(d) {
     const o = S.trackNo && AD.db.getOrder(S.trackNo);
@@ -713,6 +712,7 @@
     if (f) f.style.width = (p.prog * 100).toFixed(1) + '%';
     if (t) t.style.left = (4 + p.prog * 92).toFixed(1) + '%';
     if (a) a.textContent = ago(p.t0);
+    AD.map.tick(o);
   }
   function openTrack(no) {
     if (!no) { const live = myOrders().find(isLive); no = live ? live.no : null; }
@@ -1346,8 +1346,7 @@
       title: 'Delivery location',
       body: '<p>We deliver to every pincode in India from our store in ' + esc(s.city) + '.</p>' +
         '<table class="zt"><tr><th>Where</th><th>Arrives</th><th>Delivery</th></tr>' +
-        '<tr><td>' + esc(s.city) + ', near our shop</td><td>' + esc(s.etaMins) + ' mins</td><td>' + inr(s.deliveryFee) + ', free above ' + inr(s.freeAbove) + '</td></tr>' +
-        '<tr><td>Rest of ' + esc(s.city) + '</td><td>' + esc(s.farMins) + ' mins</td><td>' + inr(s.deliveryFee) + ', free above ' + inr(s.freeAbove) + '</td></tr>' +
+        '<tr><td>' + esc(s.city) + '</td><td>' + esc(s.etaMins) + ' mins</td><td>' + inr(s.deliveryFee) + ', free above ' + inr(s.freeAbove) + '</td></tr>' +
         '<tr><td>Rest of ' + esc(s.state) + '</td><td>' + esc(s.stateEta) + '</td><td>' + inr(s.stateFee) + ', free above ' + inr(s.stateFreeAbove) + '</td></tr>' +
         '<tr><td>Rest of India</td><td>' + esc(s.indiaEta) + '</td><td>' + inr(s.indiaFee) + ', free above ' + inr(s.indiaFreeAbove) + '</td></tr></table>' +
         (s.perishLocal ? '<p class="mut sm">Fresh vegetables are delivered only within ' + esc(s.city) + ' so they arrive fresh. Fruits, dairy and everything else ship all over India.</p>' : '') +

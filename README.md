@@ -26,15 +26,18 @@ Every online order shows a live tracker in **Admin → Online orders**. It has t
 
 ### Delivery clock (15 minutes in the city)
 The customer's countdown starts the moment they order, so every back-office page shows a bar with the most urgent city order: the time left, and what to do next (pack it, send it out, or mark it delivered).
-- **Bar colour:** green when on schedule, orange when a step is behind, red once the order is late. In a 15-minute delivery, an order should be packed by about 4½ minutes and out for delivery by about 7.
+- **Bar colour:** green when on schedule, orange when a step is behind, red once the order is late. In a 15-minute delivery, an order should be packed by about 4 minutes and out for delivery by 5.
 - **Pop-ups:** one when an order arrives, when a step falls behind, and when it is late. Turn on **desktop alerts** in Online orders to see them while you are in another tab or program. Keep the back office open, or nothing can alert you.
 - **Online orders** lists the order due first on top.
-- **Near the shop, 15 minutes:** pincodes 411001, 411002, 411011, 411040 and 411042 (Camp, Koregaon Park, Shukrawar Peth, Kasba Peth, Wanowrie, Swargate). **The rest of Pune, 45 minutes.** The late-order promise is 15 minutes longer than each time: 30 minutes near the shop, 60 elsewhere.
+- **15 minutes everywhere in Pune:** each order is collected at the **warehouse nearest to the customer**. The order card shows which one, the distance and the ride time.
+- **Warehouses:** list the ones you really have in Admin → Shop settings → *Delivery across India*, one per line (`Karve Nagar 411052`). A note under the list warns which pincodes are too far for the promised time. The starting list has 27 places that together reach all 53 Pune pincodes in 15 minutes: they are planned locations, not checked ones. From the Camp shop alone only 3 pincodes are reachable.
+- **It is an estimate:** 5 minutes to pack and leave, then 20 km/h over 1.35 × the straight distance between the middles of the two pincode areas. Traffic, rain and large outlying pincodes (such as 411025) can take longer. All warehouses share one stock count, so each must really hold what the shop sells.
+- **Map for the customer:** the tracking page shows the warehouse, the customer's pincode area and, once out for delivery, the delivery boy (`js/map.js`). His position is estimated from when he left; it is not GPS, and the page says so. The map comes from OpenStreetMap and needs the internet.
 - **Orders placed after closing** (10 pm to 7 am, Indian time) start their clock at 7 am, and the customer is told when to expect them. The late-order promise counts from then too.
-- **Changing these:** Admin → Shop settings → *Delivery across India*: the times, the pincodes near the shop, and when delivery starts and stops. In live mode, run the latest `supabase-setup.sql` again first. TEST and sample orders are left out of the clock unless demo mode is on.
+- **Changing these:** Admin → Shop settings → *Delivery across India*: the time, the warehouses, and when delivery starts and stops. In live mode, run the latest `supabase-setup.sql` again first. TEST and sample orders are left out of the clock unless demo mode is on.
 
 ### Late city orders are free
-If an order in the shop's own city (Pune by default) takes longer than **30 minutes** (60 in areas further from the shop), it is free **up to ₹600**, delivery charge included. A ₹450 order costs the customer nothing; on a ₹900 order they pay ₹300.
+If an order in the shop's own city (Pune by default) takes longer than **30 minutes**, it is free **up to ₹600**, delivery charge included. A ₹450 order costs the customer nothing; on a ₹900 order they pay ₹300.
 - **Not billed yet:** the order's bill drops by the waived amount. The order card says *Don't collect any money*, or *Collect only ₹X* when the order is over the limit.
 - **Already turned into a GST bill:** the bill stays as issued, and the card shows *Refund ₹X* (up to ₹600) with a **Mark refunded** button.
 - **What the customer sees:** "Not with you in 30 minutes? Your order is free, up to ₹600." in the cart and at checkout. Their tracking page shows *This order is free* or *₹600 off this order*, what to pay the rider, and the refund once it is made.
@@ -190,7 +193,7 @@ On the live site (https), customers can put ApnaDukan on their home screen like 
 - **Admin login:** after 5 wrong passwords in a row, the login on that device waits 1 minute, then 2, 4, 8… (up to 30) after each further miss. In live mode Supabase also limits sign-in attempts.
 - **Automatic log-out:** the back office logs out after 60 seconds without any mouse movement, click, scroll or key press, so a shared counter computer isn't left open.
 - **Security headers** (`netlify.toml`): a Content-Security-Policy allows scripts only from the site itself, and the pages can't be framed by other sites. The headers also switch off camera, microphone and location access and always use HTTPS.
-- **No outside scripts:** the Supabase library is a pinned copy in `js/vendor/` (version and SHA-256 noted in `js/cloud.js`), not loaded from a CDN.
+- **No outside scripts:** the Supabase and Leaflet (map) libraries are pinned copies in `js/vendor/` (versions and SHA-256 noted in `js/cloud.js` and `js/map.js`), not loaded from a CDN.
 - **Only the website is published, minified:** Netlify runs `build.sh`, which copies `index.html`, `admin.html`, `404.html`, `css/`, `js/` and `img/` into `site/` and minifies the JavaScript and CSS with a pinned esbuild. The SQL script, guides and `.bat` files are never online, and the published code is compact and hard to read. The source in this repository stays readable.
 - **Abuse limits (live mode):** the database accepts at most 20 orders an hour from one internet connection, 5 an hour for one mobile number and 10 complaints an hour from one connection. Admins are never limited.
 
@@ -222,7 +225,7 @@ The app works fully offline. Only the Google font loads from the internet, and t
 | `js/admin.js` | Login, dashboard, POS billing, inventory & live prices, online orders, invoice history, settings |
 | `js/invoice.js` | Thermal 80 mm and A4 GST invoice layouts + `window.print()` |
 | `js/app.js` | Hash router, event delegation, live refresh across tabs |
-| `js/vendor/` | Pinned copy of the Supabase library, used only in live mode |
+| `js/vendor/` | Pinned copies of the Supabase library (used only in live mode) and Leaflet (the tracking map) |
 | `404.html` | "Page not found", also shown for files that are never published |
 
 ## How the numbers work
