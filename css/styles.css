@@ -437,7 +437,7 @@ button.chip:hover{background:#fbbf24}
 .atop-r{display:flex;gap:8px;align-items:center}
 .show-t{display:none}
 .mtabs{display:none}
-.aview{padding:20px max(16px,2vw) 48px;display:grid;gap:16px;align-content:start}
+.aview{padding:20px max(16px,2vw) 48px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}
 .hint{display:flex;gap:8px;align-items:flex-start;background:var(--amb50);border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin:0;font-size:14px;color:#78350f}
 .hint .ic{color:var(--amb7);margin-top:2px}
 .hint>.btn{flex:none}
@@ -501,7 +501,7 @@ button.chip:hover{background:#fbbf24}
 .ro-loc{display:flex!important;align-items:center;gap:4px;color:var(--g2)}
 .pos-pinr{align-self:end;padding-bottom:12px;font-weight:700;font-size:13px}
 .pos-pinr.ok{color:var(--g2)} .pos-pinr.bad{color:var(--red)}   /* the small %/₹ toggles share the class name: keep them a single row */
-.tbl-w{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.tbl-w{position:relative;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 .t th{text-align:left;padding:10px 12px;background:#f8fafc;color:var(--mut);font-weight:700;font-size:13px;border-bottom:1px solid var(--line);white-space:nowrap}
 .t td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -649,6 +649,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .tgl input:focus-visible+.tgl-ui{outline:3px solid var(--amber,#F59E0B);outline-offset:2px}
 .tgl b{display:block}
 .tgl small{display:block;color:var(--mut);margin-top:2px}
+.dtools .btn{white-space:normal}
 .dtools{display:grid;gap:8px}
 .dtools .btn{justify-content:flex-start}
 
@@ -719,7 +720,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
   .aview{padding-bottom:96px}
 }
 @media (max-width:1000px){
-  .adm{grid-template-columns:1fr}
+  .adm{grid-template-columns:minmax(0,1fr)}
   .side{display:none}
   .mtabs{display:flex;gap:4px;padding:6px 12px;background:var(--ink)}
   .mtabs .nav-i{flex:none;width:auto;padding:8px 12px;min-height:40px;font-size:14px}
@@ -1016,6 +1017,7 @@ button.pc-img{display:block;width:100%;padding:0;border:0;cursor:zoom-in;font:in
 .sl-h{cursor:default;border-radius:8px;outline:none}
 .sl-h:focus-visible{box-shadow:0 0 0 2px #4ade80}
 .sl-tv summary{cursor:pointer;font-size:13px;color:var(--mut);width:max-content}
+.sl-tv,.tbl-wrap{overflow-x:auto}
 .sl-tv table{margin-top:8px}
 .sl-t td small{font-size:12px}
 .sl-share{display:inline-block;width:60px;height:8px;border-radius:999px;background:var(--g50);vertical-align:middle;overflow:hidden}

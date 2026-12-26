@@ -146,7 +146,7 @@ begin
   perform public.rate_check('order-mobile', c ->> 'phone', 5, interval '1 hour');
   select data into s from ad_docs where coll = 'settings' and id = 'settings';
   s := coalesce(s, '{}'::jsonb);
-  if o #>> '{payment,mode}' = 'UPI-Online' and coalesce(s ->> 'upiId', '') !~ '^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$' then
+  if o #>> '{payment,mode}' = 'UPI-Online' and coalesce(s ->> 'upiId', '') !~ '^[a-zA-Z0-9._-]{2,255}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$' then
     raise exception 'BAD_ORDER: online UPI payment is switched off';
   end if;
 

@@ -152,7 +152,7 @@
   }
 
   /* ---------------- UPI ---------------- */
-  const VPA = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,63}$/;
+  const VPA = /^[a-zA-Z0-9.\-_]{2,255}@[a-zA-Z][a-zA-Z0-9.\-]{1,63}$/;
   const UTR = /^\d{12}$/;
   const cfg = () => AD.db.settings();
   /* who the customer pays: the shop's own UPI ID, or in demo mode the placeholder TEST details (never the real ones) */

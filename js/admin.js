@@ -168,6 +168,8 @@
       '<nav class="mtabs scroll" aria-label="Admin sections">' + nav + '</nav></div>' +
       (AD.stock ? AD.stock.bar() : '') + '<main class="aview" id="aview"></main></div></div>';
     VIEWS[t]();
+    const tabs = $('.mtabs'), on = tabs && tabs.querySelector('.on');
+    if (on) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;   /* narrow screens: keep the open section in view */
     if (AD.due) AD.due.tick();
     if (AD.stock) { AD.stock.badge(); AD.stock.check(); }
   }
@@ -511,7 +513,7 @@
     const inp = (f, step) => '<input class="cell-in' + (f === 'stock' ? ' stock-in' : '') + '" type="number" min="0" step="' + step + '" value="' + p[f] + '" data-change="inv-f" data-id="' + p.id + '" data-f="' + f + '" aria-label="' + f + ' of ' + esc(p.name) + '">';
     return '<tr id="ir-' + p.id + '" class="' + (low ? 'low' : '') + '"><td><div class="pcell">' +
       '<label class="ph-up" title="Upload a photo for ' + esc(p.name) + '">' + AD.img(p) + '<span>' + ic('upload', 14) + '</span>' +
-      '<input type="file" accept="image/png,image/jpeg,image/webp" data-change="inv-photo" data-id="' + p.id + '" aria-label="Upload photo for ' + esc(p.name) + '"></label><div><b>' + esc(p.name) + '</b><small>per ' + esc(p.unit) + ' · ' + AD.variants(p).map(v => esc(v.l)).join(', ') + '</small>' + mkTag(p) + '</div></div></td>' +
+      '<input type="file" accept="image/png,image/jpeg,image/webp" data-change="inv-photo" data-id="' + p.id + '" aria-label="Upload photo for ' + esc(p.name) + '"></label><div><b>' + esc(p.name) + '</b><small>per ' + esc(p.unit) + ' · ' + AD.variants(p).map(v => esc(v.l)).join(', ') + '</small><small class="inv-more">' + esc(p.sku) + ' · ' + esc(c.short) + '</small>' + mkTag(p) + '</div></div></td>' +
       '<td><code>' + esc(p.sku) + '</code></td><td>' + esc(c.short) + '</td>' +
       '<td class="num">' + inp('mrp', '0.5') + '</td><td class="num">' + inp('price', '0.5') + '</td>' +
       '<td><select class="cell-sel" data-change="inv-f" data-id="' + p.id + '" data-f="gst" aria-label="GST slab of ' + esc(p.name) + '">' + AD.GST_SLABS.map(g => '<option value="' + g + '"' + (+p.gst === g ? ' selected' : '') + '>' + g + '%</option>').join('') + '</select></td>' +

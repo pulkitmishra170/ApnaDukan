@@ -1,0 +1,61 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
+/* ApnaDukan: iPads and other tablets, upright, sideways and in split view. Loaded last, after styles.css and home.css.
+   iPad widths: 744-834 upright, 1024-1032 for the 13-inch upright, 1024-1376 sideways, 320-981 in split view. */
+
+/* Safari zooms the whole page in when a box with text under 16px is tapped, and the page then no longer fits */
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
+}
+/* the height really visible, without Safari's own bars */
+@supports (height:100dvh){.side{height:100dvh}}
+.side{overflow-y:auto}
+
+/* ---------- back office ---------- */
+/* SKU and category move under the product name, so price, stock and the buttons fit */
+.inv-more{display:none!important}
+@media (max-width:1400px){
+  .inv-t{min-width:0}
+  .inv-t :is(th,td):nth-child(2),.inv-t :is(th,td):nth-child(3){display:none}
+  .inv-more{display:block!important}
+  .inv-t :is(th,td){padding-inline:6px}
+  .inv-t .pcell{min-width:170px}
+  .inv-t .cell-in{width:76px}
+}
+@media (max-width:1100px){
+  .adm{grid-template-columns:minmax(0,1fr)}
+  .side{display:none}
+  .mtabs{display:flex;gap:4px;padding:6px 12px;background:var(--ink)}
+  .mtabs .nav-i{flex:none;width:auto;padding:8px 12px;min-height:40px;font-size:14px}
+  .show-t{display:inline-flex}
+}
+/* every section visible at once: icon on top, name below */
+@media (min-width:700px) and (max-width:1100px){
+  .mtabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));overflow:visible}
+  .mtabs .nav-i{position:relative;width:100%;flex-direction:column;justify-content:center;gap:3px;padding:7px 2px;min-height:56px;font-size:12px;line-height:1.2;text-align:center}
+  .mtabs .bd{position:absolute;top:3px;left:calc(50% + 8px);margin:0;padding:0 6px;font-size:11px}
+}
+/* products and bill side by side as soon as both fit */
+@media (min-width:1000px) and (max-width:1100px){
+  .pos{grid-template-columns:minmax(0,1fr) 400px}
+  .bill{position:sticky;top:152px;max-height:calc(100vh - 168px);max-height:calc(100dvh - 168px)}
+  .bill-b{overflow:auto}
+  .fbill,.fbill:not([hidden]){display:none}
+  .aview{padding-bottom:48px}
+}
+
+/* ---------- shop ---------- */
+@media (min-width:700px){.drawer{width:min(500px,100%)}}
+@media (min-width:700px) and (max-width:900px){
+  .hero-in{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+  .hero-art{aspect-ratio:1}
+  .float.f2{display:none}
+  .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:601px) and (max-width:900px){
+  .aview .t :is(th,td){padding-inline:6px}
+  .aview .t:not(.inv-t){font-size:13px}
+  .inv-t .pcell{min-width:150px}
+  .inv-t .cell-in{width:70px}
+  .inv-t .acts>*+*{margin-left:2px}
+}
+@media (max-width:380px){.aview .btn.sm{white-space:normal}}
