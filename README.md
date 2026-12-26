@@ -1,5 +1,7 @@
 # ApnaDukan: *Taaza rashan, bharosemand daam*
 
+**Version 1.2** · [what’s new](CHANGELOG.md)
+
 A grocery storefront with an admin back office and a POS billing desk. It is plain HTML, CSS and JavaScript, so there is nothing to install or build.
 
 ## Run it on Windows

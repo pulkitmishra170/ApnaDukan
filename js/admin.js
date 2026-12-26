@@ -1256,7 +1256,7 @@
         : 'Offline mode: bills can’t be sent automatically until the shop is connected to Supabase (see DEPLOY.md). Until then, use the Email bill and SMS bill buttons in each bill.') + '</p>' +
       '<div class="dtools"><button class="btn" type="submit">' + ic('check', 18) + ' Save</button><button type="button" class="btn ghost" data-act="as-check">' + ic('refresh', 18) + ' Check setup</button></div></form>' +
       '<section class="panel"><h3>Data & backup</h3><p class="mut sm">Everything is stored in this browser’s local storage on this computer. Take a backup regularly, and before clearing browser data.</p>' +
-      '<div class="dtools"><button type="button" class="btn ghost" data-act="backup">' + ic('download', 18) + ' Download backup (.json)</button>' +
+      '<p class="mut sm">ApnaDukan version <b id="app-ver">' + AD.VERSION + '</b></p><div class="dtools"><button type="button" class="btn ghost" data-act="backup">' + ic('download', 18) + ' Download backup (.json)</button>' +
       '<label class="btn ghost file">' + ic('upload', 18) + ' Restore from backup<input type="file" accept="application/json,.json" data-change="restore"></label>' +
       '<button type="button" class="btn ghost" data-act="inv-csv">' + ic('download', 18) + ' Export inventory CSV</button>' +
       '<button type="button" class="btn ghost" data-act="clear-demo">' + ic('trash', 18) + ' Clear demo bills & orders</button>' +

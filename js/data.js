@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const AD = window.AD;
+  AD.VERSION = '1.2';   /* shown in Admin → Shop settings; what changed is in CHANGELOG.md */
 
   AD.CATEGORIES = [
     { id: 'veg', name: 'Fresh Vegetables', short: 'Vegetables', icon: 'carrot', color: '#15803D', tint: '#dcfce7' },
