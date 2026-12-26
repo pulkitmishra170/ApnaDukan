@@ -57,30 +57,29 @@
   const clearFails = () => AD.db.del('loginFail');
   const lockMsg = ms => 'Too many wrong passwords. Please wait ' + (ms > 90e3 ? Math.ceil(ms / 60e3) + ' minutes' : Math.ceil(ms / 1e3) + ' seconds') + ' and try again.';
 
-  /* ---- automatic log-out after 60 seconds without use (a shared counter computer stays safe) ----
-     Not during delivery hours (Shop settings): logged out, nobody would see new or late orders (js/due.js).
+  /* ---- automatic log-out after 5 minutes without use, at any time of day (a shared counter computer stays safe) ----
+     While logged out, new and late order alerts (js/due.js) don't show.
      The last activity is kept outside the app's storage prefix, so other tabs don't re-render on every click. */
-  const IDLE_MS = 60e3, SEEN = 'apnadukan-admin-seen';
+  const IDLE_MS = 5 * 60e3, SEEN = 'apnadukan-admin-seen';
   let seenAt = 0;
   const seen = () => { const t = Date.now(); if (t - seenAt > 5e3) { seenAt = t; try { localStorage.setItem(SEEN, String(t)); } catch (e) { /* ignore */ } } };
   const lastSeen = () => { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return seenAt; } };
   ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, seen, { capture: true, passive: true }));
   if (!lastSeen()) seen();                                   /* first run of this version: start counting from now */
-  const delivering = () => AD.clockStart(Date.now(), cfg()) === null;
   /* true when the session has been idle too long; then it logs out and shows the login */
   function idleOut() {
-    if (!AD.db.session() || delivering() || Date.now() - Math.max(lastSeen(), seenAt) < IDLE_MS) return false;
+    if (!AD.db.session() || Date.now() - Math.max(lastSeen(), seenAt) < IDLE_MS) return false;
     AD.ui.closeAll();
     AD.db.logout();
     location.hash = '#login';
-    AD.ui.toast('You were logged out after 60 seconds without use.');
+    AD.ui.toast('You were logged out after 5 minutes without use.');
     return true;
   }
   setInterval(() => {
     const h = (location.hash || '').slice(1); if (h !== 'admin' && h.indexOf('admin-') !== 0) return;
     if (idleOut()) return;
-    /* a login lasts 12 hours, delivery hours can be longer: renew it (about once an hour) while the shop delivers */
-    const s = AD.db.session(); if (s && delivering() && s.exp - Date.now() < 11 * 3600e3) AD.db.login(s.email);
+    /* a login lasts 12 hours at most: renew it (about once an hour) while the back office is in use, so nobody is logged out mid-bill */
+    const s = AD.db.session(); if (s && s.exp - Date.now() < 11 * 3600e3) AD.db.login(s.email);
   }, 5e3);
 
   function doLogin() {
@@ -1230,7 +1229,7 @@
       '<b>Rest of India</b>' + fld('indiaEta', '<span class="sr">India </span>Time') + fld('indiaFee', '<span class="sr">India </span>Charge', 'number', ' min="0" step="1"') + fld('indiaFreeAbove', '<span class="sr">India </span>Free above', 'number', ' min="0" step="1"') + '</div>' +
       '<label class="f">' + esc(s.city) + ' warehouses <small>(one per line: name and pincode)</small><textarea id="set-hubs" class="in" rows="6" spellcheck="false" placeholder="Karve Nagar 411052">' + esc(s.hubs) + '</textarea></label>' + coverageNote(s) +
       '<div class="g2">' + fld('openTime', 'Delivery starts at', 'time') + fld('closeTime', 'Delivery stops at', 'time') + '</div>' +
-      '<p class="mut sm">A ' + esc(s.city) + ' order placed while the shop is closed starts its clock at the next opening time. Leave both times empty to deliver day and night. During these hours this back office stays logged in, so order alerts keep coming: lock the computer when you step away. Outside them it logs out after 60 seconds without use.</p>' +
+      '<p class="mut sm">A ' + esc(s.city) + ' order placed while the shop is closed starts its clock at the next opening time. Leave both times empty to deliver day and night.</p>' +
       fld('lateFreeMins', 'Free order if a ' + esc(s.city) + ' delivery takes longer than (minutes, 0 = off)', 'number', ' min="0" step="1"') +
       fld('lateFreeMax', 'Most a late order can be free (₹, delivery charge included, 0 = no limit)', 'number', ' min="0" step="1"') +
       '<p class="mut sm">A late ' + esc(s.city) + ' order is free up to this amount: the rider collects only what is above it, and a bill already made is refunded up to it. Both settings apply to orders placed while they are on.</p>' +
@@ -1272,7 +1271,7 @@
       '</section>' +
       (AD.cloud.on ? '<section class="panel"><h3>' + ic('lock', 20) + ' Admin login</h3><p class="mut sm">Live mode: admins sign in with their Supabase account. To add staff, create a user in Supabase → Authentication and add their email to the ad_admins table.</p></section>' :
         '<form class="panel" data-submit="admin-cred" novalidate><h3>' + ic('lock', 20) + ' Admin login</h3>' +
-        '<p class="mut sm">Only people with this email and password can open the back office (admin.html) on this computer. You stay logged in during delivery hours; outside them, 60 seconds without use logs you out.</p>' +
+        '<p class="mut sm">Only people with this email and password can open the back office (admin.html) on this computer. After 5 minutes without use you are logged out.</p>' +
         '<label class="f">Current password<input id="ac-cur" class="in" type="password" autocomplete="current-password"></label>' +
         '<label class="f">Admin email<input id="ac-email" class="in" type="email" autocomplete="username" value="' + esc((AD.db.session() || {}).email || '') + '"></label>' +
         '<div class="g2"><label class="f">New password<input id="ac-new" class="in" type="password" autocomplete="new-password"></label>' +

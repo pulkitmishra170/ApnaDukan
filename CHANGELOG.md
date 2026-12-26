@@ -2,6 +2,10 @@
 
 The version number is `AD.VERSION` in `js/data.js`. It is shown in Admin → Shop settings.
 
+## 1.2.3 (December 2026)
+
+- The back office logs out after 5 minutes without use, at any time of day (before: 60 seconds at night, never during delivery hours).
+
 ## 1.2.2 (December 2026)
 
 - Cancel one product in an order (the red ✕ next to it in Online orders), until the order is delivered or has a GST bill. The total, GST, packing list, stock and refund follow; the rest of the order carries on.

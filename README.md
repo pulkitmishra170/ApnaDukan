@@ -1,6 +1,6 @@
 # ApnaDukan: *Taaza rashan, bharosemand daam*
 
-**Version 1.2.2** · [what’s new](CHANGELOG.md)
+**Version 1.2.3** · [what’s new](CHANGELOG.md)
 
 A grocery storefront with an admin back office and a POS billing desk. It is plain HTML, CSS and JavaScript, so there is nothing to install or build.
 
@@ -197,7 +197,7 @@ On the live site (https), customers can put ApnaDukan on their home screen like 
 - In live Supabase mode, admins still sign in with Supabase accounts. Customer accounts are still kept per device, so for an online shop move them to Supabase Auth.
 
 ### Security
-- **Automatic log-out:** outside delivery hours, the back office logs out after 60 seconds without use. During delivery hours (7 am to 10 pm, Admin → Shop settings) it stays logged in, so new and late order alerts keep coming. Lock the computer when you step away.
+- **Automatic log-out:** the back office logs out after 5 minutes without use, at any time of day. A bill being made in POS is kept for the next login. New and late order alerts don't show while logged out, so log in again to see them.
 - **Admin login:** after 5 wrong passwords in a row, the login on that device waits 1 minute, then 2, 4, 8… (up to 30) after each further miss. In live mode Supabase also limits sign-in attempts.
 - **Security headers** (`netlify.toml`): a Content-Security-Policy allows scripts only from the site itself, and the pages can't be framed by other sites. The headers also switch off camera and microphone access, allow location only on this site itself (for the delivery boy's page) and always use HTTPS.
 - **No outside scripts:** the Supabase and Leaflet (map) libraries are pinned copies in `js/vendor/` (versions and SHA-256 noted in `js/cloud.js` and `js/map.js`), not loaded from a CDN.
