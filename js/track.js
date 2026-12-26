@@ -37,7 +37,7 @@
   /* delivery window from the order's zone: "15 mins", "1–2 days", "3-6 days", "48 hours" */
   function etaRange(o) {
     const d = o.delivery || {}, s = cfg();
-    if ((d.zone || 'local') === 'local') { const m = (parseFloat(d.eta) || +s.etaMins || 15) * 60e3; return { local: true, min: m, max: m }; }
+    if ((d.zone || 'local') === 'local') { const m = (parseFloat(d.eta) || +s.etaMins || 20) * 60e3; return { local: true, min: m, max: m }; }
     const txt = String(d.eta || (d.zone === 'state' ? s.stateEta : s.indiaEta) || '');
     const n = (txt.match(/\d+(\.\d+)?/g) || []).map(Number), unit = /hour|hr/i.test(txt) ? HOUR : DAY;
     const a = n[0] || 3, b = Math.max(a, n[1] || a);

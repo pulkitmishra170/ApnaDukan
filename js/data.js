@@ -443,15 +443,19 @@
     gstin: '27ABCDE1234F1Z5',
     hours: '7:00 am – 10:00 pm, all days',
     openTime: '07:00',        // the delivery clock runs only while the shop is open (Indian time): an order placed after
-    closeTime: '22:00',       // closing starts its 15 minutes at the next opening. Leave either empty = open day and night
-    etaMins: 15,              // everywhere in the shop's city: each order leaves from the warehouse nearest to the customer
-    /* warehouses, one per line: name and pincode (js/hubs.js). These 32 reach every Pune pincode in 15 minutes at the estimated
+    closeTime: '22:00',       // closing starts its 20 minutes at the next opening. Leave either empty = open day and night
+    etaMins: 20,              // everywhere in the shop's city: each order leaves from the warehouse nearest to the customer
+    /* warehouses, one per line: name and pincode (js/hubs.js). These 51 reach every Pune area we have a position for in 15 minutes at the estimated
        riding speed. They are planned places: Shop settings must list the ones that really exist. */
     hubs: ['Camp 411001', 'Khadki 411003', 'Deccan Gymkhana 411004', 'Yerawada 411006', 'Aundh 411007', 'Pashan 411008', 'Dapodi 411012',
       'Pimpri Colony 411017', 'Pimpri 411018', 'Bavdhan 411021', 'Ramtekdi 411022', 'Shivane 411023', 'Khadakwasla 411024', 'Donje 411025',
       'Bhosari MIDC 411026', 'Pune Airport 411032', 'Thergaon 411033', 'Akurdi 411035', 'Mundhwa 411036', 'Bibwewadi 411037', 'Kothrud 411038',
       'Bhosari 411039', 'Wanowrie 411040', 'Baner 411045', 'Karve Nagar 411052', 'Undri 411060', 'Chikhali 411062',
-      'Dehu Road 412101', 'Moshi 412105', 'Wagholi 412207', 'Manjari 412307', 'Phursungi 412308'].join('\n'),
+      'Dehu Road 412101', 'Moshi 412105', 'Wagholi 412207', 'Manjari 412307', 'Phursungi 412308',
+      'Koregaon Park 411001', 'Alandi 412105', 'Wakad 411057', 'Gokhalenagar 411016', 'Jambhe 411033',
+      'Yamunanagar 411044', 'Hinjewadi 411057', 'Mohamadwadi 411060', 'Vadki 412308', 'Charholi 412105',
+      'Dhanori 411015', 'Kesnand 412207', 'Sus 411021', 'Khanapur Haveli 411025', 'T.V. Nagar 411037',
+      'Dhayari 411041', 'Talwade 411062', 'Marunji 411057', 'Salumbre 412101'].join('\n'),
     freeAbove: 499,
     deliveryFee: 30,
     stateEta: '1–2 days',     // rest of the shop's state
@@ -669,14 +673,20 @@
   const CITY_EXTRA = { 411: ['412101', '412105', '412207', '412307', '412308'] };
   const cityOf = pin => { pin = String(pin || ''); return Object.keys(CITY_EXTRA).find(c => CITY_EXTRA[c].includes(pin)) || pin.slice(0, 3); };
   AD.sameCity = (a, b) => cityOf(a) === cityOf(b);
-  /* zone for a delivery pincode: local (same city), state, or india; null if not a real pincode */
-  AD.deliveryZone = (pin, s) => {
+  /* villages that share a city pincode but are too far for the city's delivery time (over about 30 minutes from the pincode's
+     own warehouse, when the order would be free): they get the rest-of-state time and charge. Other spellings included. */
+  const FAR = { 412207: /\b(rahu|ashtapur|dahita?ne|koregaon bh?ivar|telewadi|[vw]ade ?bh?olhai|[vw]alki)\b/i };
+  AD.isFarArea = (pin, area) => !!(FAR[pin] && FAR[pin].test(area || ''));
+  /* zone for a delivery pincode: local (same city), state, or india; null if not a real pincode.
+     area: the locality; left out = the one this customer saved for the pincode */
+  AD.deliveryZone = (pin, s, area) => {
     pin = String(pin || ''); s = s || AD.DEFAULT_SETTINGS;
+    if (area == null) { const c = AD.db && AD.db.get('custCity', null); area = c && c.pin === pin ? c.area : ''; }
     const state = AD.pinState(pin); if (!state) return null;
     const shopPin = String(s.pincode), shopState = AD.pinState(shopPin) || s.state;
-    const zone = AD.sameCity(pin, shopPin) ? 'local' : state === shopState ? 'state' : 'india';
+    const zone = AD.sameCity(pin, shopPin) && !AD.isFarArea(pin, area) ? 'local' : state === shopState ? 'state' : 'india';
     const city = AD.custCityFor(pin) || (zone === 'local' ? s.city : '');
-    const mins = +s.etaMins || 15, startAt = zone === 'local' ? AD.clockStart(Date.now(), s) : null;
+    const mins = +s.etaMins || 20, startAt = zone === 'local' ? AD.clockStart(Date.now(), s) : null;
     const z = zone === 'local' ? { mins, startAt, eta: mins + ' mins', etaLong: startAt ? 'by about ' + AD.clockText(startAt + mins * 60e3) : 'in about ' + mins + ' minutes', fee: +s.deliveryFee, freeAbove: +s.freeAbove, label: s.city }
       : zone === 'state' ? { eta: s.stateEta, etaLong: 'in ' + s.stateEta, fee: +s.stateFee, freeAbove: +s.stateFreeAbove, label: 'Across ' + state }
       : { eta: s.indiaEta, etaLong: 'in ' + s.indiaEta, fee: +s.indiaFee, freeAbove: +s.indiaFreeAbove, label: 'All India' };

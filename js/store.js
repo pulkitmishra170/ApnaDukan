@@ -1160,7 +1160,7 @@
         '<label class="f">City<select class="in" id="co-city" data-change="co-city" required>' + cityOpts(st0, city0) + '</select></label></div>' +
         '<label class="f" id="co-city-ow"' + (otherCity(st0, city0) ? '' : ' hidden') + '>Your city / town<input class="in" id="co-city-o" autocomplete="address-level2" placeholder="Type your city or town" value="' + esc(otherCity(st0, city0) ? city0 : '') + '"></label>' +
         '<label class="f">Area / locality<select class="in" id="co-area" data-change="co-area" required>' + AD.areaOptions(city0, area0) + '</select></label>' +
-        '<label class="f" id="co-area-ow"' + (areaTyped ? '' : ' hidden') + '>Your area / locality<input class="in" id="co-area-o" autocomplete="address-level3" placeholder="e.g. Shastri Nagar, near bus stand" value="' + esc(areaTyped && AD.isOtherArea(city0, area0) ? area0 : '') + '"></label>' +
+        '<label class="f" id="co-area-ow"' + (areaTyped ? '' : ' hidden') + '>Your area / locality<input class="in" id="co-area-o" data-input="co-area-o" autocomplete="address-level3" placeholder="e.g. Shastri Nagar, near bus stand" value="' + esc(areaTyped && AD.isOtherArea(city0, area0) ? area0 : '') + '"></label>' +
         '<label class="f">Delivery address<textarea class="in" id="co-addr" rows="3" autocomplete="street-address" placeholder="House / flat no., building, street, landmark" required>' + esc(cu.address || '') + '</textarea></label></div>' +
         '<fieldset class="box"><legend>Payment mode</legend><div class="pays">' + pays.map(p =>
           '<label class="pay ' + (S.pay === p[0] ? 'on' : '') + '"><input type="radio" name="pay" value="' + p[0] + '" data-change="pay"' + (S.pay === p[0] ? ' checked' : '') + '>' + ic(p[1], 22) + '<span><b>' + p[2] + '</b><small>' + p[3] + '</small></span></label>').join('') +
@@ -1168,6 +1168,7 @@
         '<div class="box" id="co-sum">' + coSum(tt) + '</div>' +
         '<div class="err" id="co-err" role="alert"></div></form>' +
         '<div class="dr-f"><button type="submit" form="co-form" class="btn block big" id="co-go">Place order · ' + inr(t.total) + '</button></div>';
+      coZone();   /* the area filled in from the last order counts too */
       return;
     }
     S.step = 'cart';
@@ -1233,9 +1234,18 @@
   }
   const coCity = () => { const v = $('#co-city').value; return v === '__other' ? $('#co-city-o').value.trim() : v; };
   const coArea = () => { const v = $('#co-area').value; return v === '__other' ? $('#co-area-o').value.trim() : v; };
+  /* the area chosen at checkout can change the zone (a far village inside a city pincode), so it is saved as it is picked */
+  function coSync() {
+    const pin = $('#co-pin').value, city = coCity(), area = coArea(), c = AD.db.get('custCity', null);
+    if (pin.length !== 6 || !city || AD.db.get('custPin', '') !== pin || (c && c.pin === pin && c.city === city && c.area === area)) return;
+    const was = zone().zone; AD.db.set('custCity', { pin, city, area });
+    if (zone().zone !== was) zoneChanged();
+  }
+  function zoneChanged() { const b = $('.loc'); if (b) b.innerHTML = locInner(); renderGrid(); updateCartUI(); }
   /* delivery note under the pincode: zone, fresh-item hold, and a warning if the chosen state does not match the pincode */
   function coZone() {
     const out = $('#co-zone'); if (!out) return;
+    coSync();
     const v = $('#co-pin').value, pst = AD.pinState(v), st = $('#co-state').value;
     if (v.length < 6) { out.className = 'pin-res'; out.innerHTML = ''; return; }
     if (!pst) { out.className = 'pin-res bad'; out.textContent = v + ' is not a valid Indian pincode.'; return; }
@@ -1270,8 +1280,7 @@
   function setPin(v) {
     if (AD.db.get('custPin', '') === v) return;
     AD.db.set('custPin', v);
-    const b = $('.loc'); if (b) b.innerHTML = locInner();
-    renderGrid(); updateCartUI();
+    zoneChanged();
   }
 
   function placeOrder() {
@@ -1279,8 +1288,8 @@
     const name = AD.personName($('#co-name').value), phone = $('#co-phone').value.replace(/\D/g, ''), address = $('#co-addr').value.trim();
     const pin = $('#co-pin').value.replace(/\D/g, '');
     const email = ($('#co-email') ? $('#co-email').value : '').trim().toLowerCase(), emailBad = !!email && !AD.invoice.EMAIL_RE.test(email);
-    const pinOk = /^\d{6}$/.test(pin), z = pinOk ? AD.deliveryZone(pin, cfg()) : null;
     const state = $('#co-state').value, city = coCity(), area = coArea();
+    const pinOk = /^\d{6}$/.test(pin), z = pinOk ? AD.deliveryZone(pin, cfg(), area) : null;
     const errs = [];
     const flag = (id, bad) => $(id).setAttribute('aria-invalid', bad ? 'true' : 'false');
     flag('#co-name', !name); flag('#co-phone', !/^[6-9]\d{9}$/.test(phone)); flag('#co-pin', !z);
@@ -1299,7 +1308,7 @@
     if (address.length < 8) errs.push('enter your complete delivery address');
     const err = $('#co-err');
     if (errs.length) { err.textContent = 'Please ' + errs.join(', ') + '.'; const f = $('[aria-invalid="true"]'); if (f) f.focus(); return; }
-    setPin(pin);
+    setPin(pin); coSync();
     const tt = cartTotals(); if (!tt.lines.length) return;
     if (tt.held.length) { err.textContent = tt.held.map(l => l.name).join(', ') + ' can be delivered only within ' + cfg().city + '. Go back to the cart to remove ' + (tt.held.length > 1 ? 'them' : 'it') + '.'; return; }
     const old = tt.lines.filter(l => AD.isExpired(l._p));
@@ -1396,7 +1405,7 @@
       const v = m.el.querySelector('#pin-in').value.replace(/\D/g, ''), c = curCity();
       if (!AD.pinState(v) || !c) return;
       AD.db.set('custCity', { pin: v, city: c, area: curArea() });
-      if (AD.db.get('custPin', '') === v) { const b = $('.loc'); if (b) b.innerHTML = locInner(); }
+      if (AD.db.get('custPin', '') === v) zoneChanged();
       const out = m.el.querySelector('#pin-res'); if (out.textContent) check();
     };
     m.el.querySelector('#pin-city').addEventListener('change', () => {
@@ -1424,8 +1433,7 @@
       if (!z) { out.className = 'pin-res bad'; out.textContent = v + ' is not a valid Indian pincode. Please check it.'; return; }
       const chosen = curCity(), area = curArea();
       if (chosen) AD.db.set('custCity', { pin: v, city: chosen, area });
-      setPin(v);
-      { const b = $('.loc'); if (b) b.innerHTML = locInner(); }
+      setPin(v); zoneChanged();
       const zz = AD.deliveryZone(v, s);
       out.className = 'pin-res good';
       out.textContent = 'Yes, we deliver to ' + v + ', ' + (area ? area + ', ' : '') + where(zz) + ', ' + z.etaLong + '. Delivery ' + inr(z.fee) + (z.freeAbove ? ', free on orders above ' + inr(z.freeAbove) : '') + '.' +
@@ -1548,8 +1556,10 @@
       const pin = $('#co-pin').value;
       setAreaUI(o ? '' : el.value, o ? '' : AD.pinArea(pin, el.value));
       if (o) { setAreaUI('__typed', ''); $('#co-city-o').focus(); }
+      coZone();
     },
-    'co-area': el => { const o = el.value === '__other'; $('#co-area-ow').hidden = !o; if (o) $('#co-area-o').focus(); },
+    'co-area': el => { const o = el.value === '__other'; $('#co-area-ow').hidden = !o; coZone(); if (o) $('#co-area-o').focus(); },
+    'co-area-o': () => coZone(),
     'drop-held': () => {
       const z = zone();
       saveCart(getCart().filter(c => { const p = AD.db.getProduct(c.pid); return p && !blocked(p, z); }));

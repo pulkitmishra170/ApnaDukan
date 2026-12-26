@@ -774,7 +774,7 @@
     const r = o.rider, n = esc(o.no), live = o.status !== 'Delivered';
     if (r && !live) return '<div class="oc-c">' + ic('truck', 16) + '<div class="mut">Delivered by <b>' + esc(r.name) + '</b> · ' + esc(r.phone) + '</div></div>';
     if (!live) return '';
-    const hub = AD.hubFor(AD.orderLoc(o).pin, cfg());
+    const hub = AD.hubFor(AD.orderLoc(o).pin, cfg(), AD.orderLoc(o).area);
     const pick = hub ? '<div class="oc-c oc-hub">' + ic('store', 16) + '<div>Pick up at <b>' + esc(hub.label) + '</b><div class="mut">nearest to the customer · about ' + hub.km.toFixed(1) + ' km, ' + Math.round(hub.ride) + ' min ride</div></div></div>' : '';
     const form = '<div class="row2"><label class="f">Delivery boy’s name<input class="in" id="rdn-' + n + '" list="pk-boys" maxlength="60" autocomplete="off" data-change="rd-boy" data-no="' + n + '" value="' + esc(r ? r.name : '') + '"></label>' +
       '<label class="f">His mobile<input class="in" id="rdm-' + n + '" inputmode="numeric" maxlength="10" autocomplete="off" value="' + esc(r ? r.phone : '') + '"></label></div>' +
@@ -950,7 +950,7 @@
     const area = () => q('#eo-area').value === '__other' ? q('#eo-ao').value.trim() : q('#eo-area').value;
     /* what the order becomes at this pincode: zone, delivery charge, GST type, total */
     const preview = () => {
-      const pin = q('#eo-pin').value, z = AD.deliveryZone(pin, s), out = q('#eo-sum');
+      const pin = q('#eo-pin').value, z = AD.deliveryZone(pin, s, area()), out = q('#eo-sum');
       if (!z) { out.innerHTML = pin.length === 6 ? '<span class="zn bad">' + ic('alert', 14) + ' ' + esc(pin) + ' is not a valid Indian pincode</span>' : ''; return null; }
       const sub = o.lines.reduce((a, l) => a + l.price * l.qty, 0), fee = sub >= z.freeAbove ? 0 : z.fee;
       const t = AD.computeBill(o.lines, null, fee, z.inter);
@@ -975,9 +975,10 @@
     q('#eo-st').addEventListener('change', () => { q('#eo-city').innerHTML = AD.cityOptions(q('#eo-st').value, ''); q('#eo-cow').hidden = true; areaUI('', ''); preview(); });
     q('#eo-city').addEventListener('change', () => {
       const o2 = q('#eo-city').value === '__other'; q('#eo-cow').hidden = !o2;
-      areaUI(o2 ? '__typed' : q('#eo-city').value, o2 ? '' : AD.pinArea(q('#eo-pin').value, q('#eo-city').value));
+      areaUI(o2 ? '__typed' : q('#eo-city').value, o2 ? '' : AD.pinArea(q('#eo-pin').value, q('#eo-city').value)); preview();
     });
-    q('#eo-area').addEventListener('change', () => { const o2 = q('#eo-area').value === '__other'; q('#eo-aow').hidden = !o2; if (o2) q('#eo-ao').focus(); });
+    q('#eo-area').addEventListener('change', () => { const o2 = q('#eo-area').value === '__other'; q('#eo-aow').hidden = !o2; preview(); if (o2) q('#eo-ao').focus(); });
+    q('#eo-ao').addEventListener('input', preview);
     q('#eo-save').addEventListener('click', () => {
       const name = AD.personName(q('#eo-name').value), phone = q('#eo-phone').value.replace(/\D/g, ''), pin = q('#eo-pin').value, st = q('#eo-st').value;
       const ci = city(), ar = area(), street = q('#eo-street').value.trim(), pv = preview(), errs = [];
@@ -1274,7 +1275,7 @@
     const c = AD.coverage(s), n = c.missed.length, k = AD.hubs(s).length;
     return '<p class="hint' + (n ? ' warn' : '') + '" id="hub-cov">' + ic(n ? 'alert' : 'checkCircle', 16) + ' <span>' + (n
       ? '<b>' + n + ' of ' + c.pins.length + ' ' + esc(s.city) + ' pincodes are too far for ' + esc(s.etaMins) + ' minutes.</b> Add a warehouse near: ' +
-        c.missed.slice(0, 8).map(x => esc((AD.pinArea(x.pin, s.city) || 'area') + ' ' + x.pin) + (x.hub ? ' (about ' + Math.ceil(x.hub.total) + ' min)' : '')).join(', ') + (n > 8 ? ' and ' + (n - 8) + ' more' : '') + '.'
+        c.missed.slice(0, 8).map(x => esc((x.area ? x.area.replace(/\b[a-z]/g, c => c.toUpperCase()) : AD.pinArea(x.pin, s.city) || 'area') + ' ' + x.pin) + (x.hub ? ' (about ' + Math.ceil(x.hub.total) + ' min)' : '')).join(', ') + (n > 8 ? ' and ' + (n - 8) + ' more' : '') + '.'
       : '<b>All ' + c.pins.length + ' ' + esc(s.city) + ' pincodes can be reached in ' + esc(s.etaMins) + ' minutes</b> from ' + (k === 1 ? 'this warehouse.' : 'these ' + k + ' warehouses.')) +
       ' Estimated: 5 minutes to pack and leave, then riding at 20 km/h. List only warehouses that exist and hold your stock, with a delivery boy ready.</span></p>';
   }

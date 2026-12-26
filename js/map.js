@@ -23,10 +23,11 @@
     if (!isOut(o)) return null;
     const age = fix && fix.no === o.no ? (Date.now() - fix.at) / 1000 : Infinity;
     if (age <= OLD) return { at: [fix.lat, fix.lng], gps: age <= FRESH ? 'live' : 'old', tag: age <= FRESH ? ' · live' : ' · ' + Math.max(1, Math.round(age / 60)) + ' min ago' };
-    if (x.hub.pin === x.pin) return null;              /* no way to estimate along inside one area */
-    const f = along(o, x.hub), a = AD.pinXY(x.hub.pin), b = AD.pinXY(x.pin);
+    if (sameSpot(x)) return null;                      /* the warehouse is in the customer's own area: no way to estimate along */
+    const f = along(o, x.hub), a = x.hub.xy, b = x.xy;
     return { at: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], gps: '', tag: ' (estimated)' };
   }
+  const sameSpot = x => Math.abs(x.hub.xy[0] - x.xy[0]) + Math.abs(x.hub.xy[1] - x.xy[1]) < 0.004;
   function load() {
     return lib || (lib = new Promise((ok, no) => {
       const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'css/leaflet.css'; document.head.appendChild(c);
@@ -36,8 +37,8 @@
   }
   const info = o => {
     if (o.status === 'Cancelled' || !T.etaRange(o).local) return null;
-    const pin = AD.orderLoc(o).pin, hub = AD.hubFor(pin, AD.db.settings());
-    return hub ? { pin, hub } : null;
+    const l = AD.orderLoc(o), hub = AD.hubFor(l.pin, AD.db.settings(), l.area);
+    return hub ? { pin: l.pin, xy: AD.placeXY(l.pin, l.area), hub } : null;
   };
   /* how far along the way he should be: never "arrived" until the shop confirms it */
   const along = (o, h) => {
@@ -59,7 +60,7 @@
     return '<div class="box tk-mapbox"><div id="tk-map" class="tk-map" role="img" aria-label="Map from our ' + esc(x.hub.label) + ' to your area"></div>' +
       '<p class="mut sm">' + ic('pin', 14) + ' <span id="tk-map-note">' + esc(note(o, x)) + '</span>' +
       (o.status === 'Delivered' ? '' : ' About ' + x.hub.km.toFixed(1) + ' km, a ride of about ' + Math.round(x.hub.ride) + ' minutes.') +
-      ' The circle is your pincode area, not your exact address.</p></div>';
+      ' The circle is roughly your area, not your exact address.</p></div>';
   }
   const pinIcon = (cls, icon, text) => window.L.divIcon({ className: 'mk ' + cls, html: '<span>' + ic(icon, 18) + '</span><b>' + esc(text) + '</b>', iconSize: [36, 36], iconAnchor: [18, 18] });
   function draw(o) {
@@ -70,14 +71,14 @@
       const el = document.getElementById('tk-map'); if (!el || el.dataset.no) return;
       el.dataset.no = o.no;
       const L = window.L;
-      to = AD.pinXY(x.pin); from = AD.pinXY(x.hub.pin);
+      to = x.xy; from = x.hub.xy;
       map = L.map(el, { scrollWheelZoom: false, zoomAnimation: false, fadeAnimation: false });
       map.attributionControl.setPrefix(false);
       const area = L.circle(to, { radius: 700, color: '#15803D', weight: 2, fillOpacity: 0.12 });
       map.fitBounds(L.latLng(to).toBounds(1400).extend(from), { padding: [28, 28] });
       area.addTo(map);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
-      if (x.hub.pin !== x.pin) {
+      if (!sameSpot(x)) {
         L.polyline([from, to], { color: '#2563eb', weight: 4, opacity: 0.8, dashArray: '8 8' }).addTo(map);
         L.marker(to, { icon: pinIcon('mk-home', 'home', 'Your area'), interactive: false }).addTo(map);
       }

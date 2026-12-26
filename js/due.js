@@ -1,6 +1,6 @@
 /*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
 /* ApnaDukan — admin: the delivery clock for orders in the shop's own city.
-   The customer's countdown (15 minutes by default) starts the moment they order, so the back office shows, on every page,
+   The customer's countdown (20 minutes by default) starts the moment they order, so the back office shows, on every page,
    how long the most urgent order has left and what to do next. It warns staff once per order when
      - a new order arrives (one placed while the shop is closed starts its clock at opening time);
      - it should be packed by now, or on its way by now (the step times in js/track.js);
@@ -31,7 +31,7 @@
     .sort((a, b) => (b.live - a.live) || (a.live ? a.due - b.due : TK.tOf(b.o) - TK.tOf(a.o))).map(x => x.o);
 
   const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-  const at = o => { const h = AD.hubFor(AD.orderLoc(o).pin, cfg()); return h ? ' at ' + h.label : ''; };
+  const at = o => { const h = AD.hubFor(AD.orderLoc(o).pin, cfg(), AD.orderLoc(o).area); return h ? ' at ' + h.label : ''; };
   const TODO = {
     pack: x => (x.p.wait ? 'pack it when the shop opens' : 'pack it now') + at(x.o),
     send: x => (x.o.rider ? 'hand it to ' + x.o.rider.name : 'assign a delivery boy and send it out') + at(x.o),

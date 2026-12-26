@@ -57,6 +57,13 @@
         set('counters', demo.counters);
       }
       set('settings', Object.assign({}, AD.DEFAULT_SETTINGS, get('settings', {})));
+      /* once: the city promise went from 15 to 20 minutes, and the starting warehouse list grew. A shop's own values stay. */
+      if (!get('promise20')) {
+        const s = this.settings();
+        if (+s.etaMins === 15) s.etaMins = 20;
+        if (s.hubs !== AD.DEFAULT_SETTINGS.hubs && String(s.hubs).split('\n').length > 20 && AD.DEFAULT_SETTINGS.hubs.startsWith(s.hubs + '\n')) s.hubs = AD.DEFAULT_SETTINGS.hubs;
+        set('settings', s); set('promise20', 1);
+      }
       /* catalogue upgrade: move seeded products onto the bundled local photos,
          keeping the shop's own prices, stock and any photo uploaded by the admin */
       const cv = get('catalogVersion', 1);

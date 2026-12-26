@@ -24,14 +24,15 @@ Every online order shows a live tracker in **Admin → Online orders**. It has t
   - Orders outside the city: Mark packed → Mark shipped → Out for delivery → Mark delivered.
 - **Customer view:** the customer's tracker in the shop uses the same data (`js/track.js`), so it shows exactly what the shop confirmed. Steps the shop hasn't confirmed yet are estimated from the order time and the delivery zone.
 
-### Delivery clock (15 minutes in the city)
+### Delivery clock (20 minutes in the city)
 The customer's countdown starts the moment they order, so every back-office page shows a bar with the most urgent city order: the time left, and what to do next (pack it, send it out, or mark it delivered).
-- **Bar colour:** green when on schedule, orange when a step is behind, red once the order is late. In a 15-minute delivery, an order should be packed by about 4 minutes and out for delivery by 5.
+- **Bar colour:** green when on schedule, orange when a step is behind, red once the order is late. In a 20-minute delivery, an order should be packed by about 5 minutes and out for delivery by 7.
 - **Pop-ups:** one when an order arrives, when a step falls behind, and when it is late. Turn on **desktop alerts** in Online orders to see them while you are in another tab or program. Keep the back office open, or nothing can alert you.
 - **Online orders** lists the order due first on top.
-- **15 minutes everywhere in Pune:** each order is collected at the **warehouse nearest to the customer**. The order card shows which one, the distance and the ride time.
-- **Warehouses:** list the ones you really have in Admin → Shop settings → *Delivery across India*, one per line (`Karve Nagar 411052`). A note under the list warns which pincodes are too far for the promised time. The starting list has 32 places that together reach all 58 Pune pincodes in 15 minutes: they are planned locations, not checked ones. From the Camp shop alone only 3 pincodes are reachable.
-- **It is an estimate:** 5 minutes to pack and leave, then 20 km/h over 1.35 × the straight distance between the middles of the two pincode areas. Traffic, rain and large outlying pincodes (such as 411025, or 412207, which runs from Wagholi out to far villages) can take longer. All warehouses share one stock count, so each must really hold what the shop sells.
+- **20 minutes everywhere in Pune:** each order is collected at the **warehouse nearest to the customer**. The order card shows which one, the distance and the ride time.
+- **Warehouses:** list the ones you really have in Admin → Shop settings → *Delivery across India*, one per line (`Karve Nagar 411052`). A note under the list warns which pincodes are too far for the promised time. The starting list has 51 places that together reach all 58 Pune pincodes, and every area with a known position (`SPOT` in `js/hubs.js`), in 15 minutes: they are planned locations, not checked ones. From the Camp shop alone only 3 pincodes are reachable.
+- **It is an estimate:** 5 minutes to pack and leave, then 20 km/h over 1.35 × the straight distance between the middles of the two pincode areas. Traffic, rain and large outlying pincodes (such as 411025, or 412207 around Wagholi) can take longer.
+- **Far villages:** Rahu, Ashtapur, Wadebolhai, Koregaon Bhivar, Dahitane, Telewadi and Walki share Wagholi's pincode 412207 but are too far for 20 minutes, so choosing one of them gives the rest-of-Maharashtra time and charge (`FAR` in `js/data.js`). All warehouses share one stock count, so each must really hold what the shop sells.
 - **Map for the customer:** the tracking page shows the warehouse, the customer's pincode area and, once out for delivery, the delivery boy (`js/map.js`). The map comes from OpenStreetMap and needs the internet.
 - **Live GPS:** assign a delivery boy, then click **Live GPS link** on the order card and send him the link on WhatsApp. He opens it on his phone (`rider.html`) and presses **Share my live location**. The customer's map then marks him *live*. When his phone stops sending it shows how many minutes ago he was there, and after 5 minutes (or if he never shares) an *estimated* place. The page always says which one it is.
   - **Needs the live site:** Supabase connected, the latest `supabase-setup.sql`, and https. Offline it only works inside one browser, for trying it out.
@@ -207,7 +208,7 @@ The app works fully offline. Only the Google font loads from the internet, and t
 - Customers enter any Indian pincode (header location button, or at checkout). The app works out the state from the pincode and picks a zone:
   | Zone | Default time | Charge | Free above |
   |---|---|---|---|
-  | Same city (first 3 pincode digits match the shop; for Pune also 412101, 412105, 412207, 412307 and 412308) | 15 mins | ₹30 | ₹499 |
+  | Same city (first 3 pincode digits match the shop; for Pune also 412101, 412105, 412207, 412307 and 412308) | 20 mins | ₹30 | ₹499 |
   | Rest of the shop's state | 1–2 days | ₹49 | ₹999 |
   | Rest of India | 3–6 days | ₹99 | ₹1,999 |
 - Orders to another state are billed with **IGST** instead of CGST + SGST. The receipt, invoice and CSV show the place of supply.

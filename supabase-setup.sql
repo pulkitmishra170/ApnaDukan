@@ -219,7 +219,7 @@ begin
     returning (data #>> '{}')::int into n;
   no := 'ORD-' || y || '-' || lpad(n::text, 4, '0');
 
-  mins := coalesce(nullif((s ->> 'etaMins')::numeric, 0), 15);   -- the same everywhere in the city
+  mins := coalesce(nullif((s ->> 'etaMins')::numeric, 0), 20);   -- the same everywhere in the city
   op := coalesce(s ->> 'openTime', '07:00');
   cl := coalesce(s ->> 'closeTime', '22:00');
   if dz = 'local' and op ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and cl ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
