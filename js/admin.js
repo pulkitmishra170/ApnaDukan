@@ -58,6 +58,7 @@
   const lockMsg = ms => 'Too many wrong passwords. Please wait ' + (ms > 90e3 ? Math.ceil(ms / 60e3) + ' minutes' : Math.ceil(ms / 1e3) + ' seconds') + ' and try again.';
 
   /* ---- automatic log-out after 60 seconds without use (a shared counter computer stays safe) ----
+     Not during delivery hours (Shop settings): logged out, nobody would see new or late orders (js/due.js).
      The last activity is kept outside the app's storage prefix, so other tabs don't re-render on every click. */
   const IDLE_MS = 60e3, SEEN = 'apnadukan-admin-seen';
   let seenAt = 0;
@@ -65,16 +66,22 @@
   const lastSeen = () => { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return seenAt; } };
   ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, seen, { capture: true, passive: true }));
   if (!lastSeen()) seen();                                   /* first run of this version: start counting from now */
+  const delivering = () => AD.clockStart(Date.now(), cfg()) === null;
   /* true when the session has been idle too long; then it logs out and shows the login */
   function idleOut() {
-    if (!AD.db.session() || Date.now() - Math.max(lastSeen(), seenAt) < IDLE_MS) return false;
+    if (!AD.db.session() || delivering() || Date.now() - Math.max(lastSeen(), seenAt) < IDLE_MS) return false;
     AD.ui.closeAll();
     AD.db.logout();
     location.hash = '#login';
     AD.ui.toast('You were logged out after 60 seconds without use.');
     return true;
   }
-  setInterval(() => { const h = (location.hash || '').slice(1); if (h === 'admin' || h.indexOf('admin-') === 0) idleOut(); }, 5e3);
+  setInterval(() => {
+    const h = (location.hash || '').slice(1); if (h !== 'admin' && h.indexOf('admin-') !== 0) return;
+    if (idleOut()) return;
+    /* a login lasts 12 hours, delivery hours can be longer: renew it (about once an hour) while the shop delivers */
+    const s = AD.db.session(); if (s && delivering() && s.exp - Date.now() < 11 * 3600e3) AD.db.login(s.email);
+  }, 5e3);
 
   function doLogin() {
     const email = $('#lg-email').value.trim().toLowerCase(), pw = $('#lg-pw').value, err = $('#lg-err');
@@ -669,6 +676,7 @@
     }
     if (p.late) return 'Late by ' + TK.span(p.lateBy);
     const day = Math.min(Math.floor((p.now - p.t0) / TK.DAY) + 1, p.r.b || 1);
+    if (p.wait) return 'Clock starts ' + AD.clockText(p.c0);
     if (p.r.local) { const left = p.due - p.now, m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60; return 'Due in ' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
     const from = p.t0 + p.r.min;
     return (p.now < from ? 'Due ' + TK.fDate(from) + (p.r.b > p.r.a ? ' – ' + TK.fDate(p.due) : '') : 'Due by ' + TK.fDate(p.due)) + (p.r.days ? ' · day ' + day + ' of ' + p.r.b : '');
@@ -964,8 +972,10 @@
       if (errs.length) { q('#eo-err').textContent = 'Please give ' + errs.join(', ') + '.'; return; }
       const cust = Object.assign({}, c, { name, phone, pincode: pin, state: pv.z.state, city: ci, area: ar, street,
         address: street + ', ' + ar + ', ' + ci + ', ' + pv.z.state + ', India – ' + pin });
-      const changed = pv.t.total !== o.t.total;
-      AD.db.updateOrder(o.no, { customer: cust, t: pv.t, delivery: { zone: pv.z.zone, label: pv.label, eta: pv.z.eta, etaLong: pv.z.etaLong }, edited: Date.now() });
+      const changed = pv.t.total !== o.t.total, startAt = pv.z.zone === 'local' ? AD.clockStart(TK.tOf(o), s) : null;
+      /* the late promise follows the new address: other city areas have their own time, and none applies outside the city */
+      const promise = o.promise && !o.lateFree ? TK.promiseFor(pv.z) || null : o.promise;
+      AD.db.updateOrder(o.no, { customer: cust, t: pv.t, promise, delivery: Object.assign({ zone: pv.z.zone, label: pv.label, eta: pv.z.eta, etaLong: pv.z.etaLong }, startAt ? { startAt } : {}), edited: Date.now() });
       m.close();
       AD.ui.toast(o.no + ' address updated' + (changed ? ', new total ' + inr(pv.t.total) : ''));
       vOrders();
@@ -1185,12 +1195,16 @@
       '<span><b>Deliver fresh vegetables only within ' + esc(s.city) + '</b><small>Untick to sell vegetables all over India too. Fruits, dairy and packed groceries always ship everywhere.</small></span></label>' +
       '<p class="mut sm">The zone comes from the customer’s pincode. Orders to another state are billed with IGST automatically.</p>' +
       '<div class="zgrid">' +
-      '<b>' + esc(s.city) + ' (same pincode area)</b>' + fld('etaMins', '<span class="sr">' + esc(s.city) + ' </span>Time (minutes)', 'number', ' min="5" step="1"') + fld('deliveryFee', '<span class="sr">' + esc(s.city) + ' </span>Charge', 'number', ' min="0" step="1"') + fld('freeAbove', '<span class="sr">' + esc(s.city) + ' </span>Free above', 'number', ' min="0" step="1"') +
+      '<b>' + esc(s.city) + ' (near the shop)</b>' + fld('etaMins', '<span class="sr">' + esc(s.city) + ' </span>Time (minutes)', 'number', ' min="5" step="1"') + fld('deliveryFee', '<span class="sr">' + esc(s.city) + ' </span>Charge', 'number', ' min="0" step="1"') + fld('freeAbove', '<span class="sr">' + esc(s.city) + ' </span>Free above', 'number', ' min="0" step="1"') +
       '<b>Rest of ' + esc(s.state) + '</b>' + fld('stateEta', '<span class="sr">State </span>Time') + fld('stateFee', '<span class="sr">State </span>Charge', 'number', ' min="0" step="1"') + fld('stateFreeAbove', '<span class="sr">State </span>Free above', 'number', ' min="0" step="1"') +
       '<b>Rest of India</b>' + fld('indiaEta', '<span class="sr">India </span>Time') + fld('indiaFee', '<span class="sr">India </span>Charge', 'number', ' min="0" step="1"') + fld('indiaFreeAbove', '<span class="sr">India </span>Free above', 'number', ' min="0" step="1"') + '</div>' +
+      '<div class="g2">' + fld('nearPins', 'Pincodes near the shop that get the ' + esc(s.city) + ' time above', 'text', ' placeholder="e.g. 411001, 411002"') +
+      fld('farMins', 'Time for the rest of ' + esc(s.city) + ' (minutes)', 'number', ' min="5" step="1"') +
+      fld('openTime', 'Delivery starts at', 'time') + fld('closeTime', 'Delivery stops at', 'time') + '</div>' +
+      '<p class="mut sm">Your own pincode (' + esc(s.pincode) + ') always counts as near. A ' + esc(s.city) + ' order placed while the shop is closed starts its clock at the next opening time. Leave both times empty to deliver day and night. During these hours this back office stays logged in, so order alerts keep coming: lock the computer when you step away. Outside them it logs out after 60 seconds without use.</p>' +
       fld('lateFreeMins', 'Free order if a ' + esc(s.city) + ' delivery takes longer than (minutes, 0 = off)', 'number', ' min="0" step="1"') +
       fld('lateFreeMax', 'Most a late order can be free (₹, delivery charge included, 0 = no limit)', 'number', ' min="0" step="1"') +
-      '<p class="mut sm">A late ' + esc(s.city) + ' order is free up to this amount: the rider collects only what is above it, and a bill already made is refunded up to it. Both settings apply to orders placed while they are on.</p>' +
+      '<p class="mut sm">A late ' + esc(s.city) + ' order is free up to this amount: the rider collects only what is above it, and a bill already made is refunded up to it. Areas further from the shop get the same extra minutes on top of their own delivery time. Both settings apply to orders placed while they are on.</p>' +
       '<div class="err" id="dlv-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save delivery settings</button></form>' +
       '<form class="panel" data-submit="settings" novalidate><h3>' + ic('trend', 20) + ' Daily market prices</h3>' +
       '<label class="tgl"><input type="checkbox" id="set-marketPrices"' + (s.marketPrices !== false ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
@@ -1226,7 +1240,7 @@
       '</section>' +
       (AD.cloud.on ? '<section class="panel"><h3>' + ic('lock', 20) + ' Admin login</h3><p class="mut sm">Live mode: admins sign in with their Supabase account. To add staff, create a user in Supabase → Authentication and add their email to the ad_admins table.</p></section>' :
         '<form class="panel" data-submit="admin-cred" novalidate><h3>' + ic('lock', 20) + ' Admin login</h3>' +
-        '<p class="mut sm">Only people with this email and password can open the back office (admin.html) on this computer. Sessions last 12 hours.</p>' +
+        '<p class="mut sm">Only people with this email and password can open the back office (admin.html) on this computer. You stay logged in during delivery hours; outside them, 60 seconds without use logs you out.</p>' +
         '<label class="f">Current password<input id="ac-cur" class="in" type="password" autocomplete="current-password"></label>' +
         '<label class="f">Admin email<input id="ac-email" class="in" type="email" autocomplete="username" value="' + esc((AD.db.session() || {}).email || '') + '"></label>' +
         '<div class="g2"><label class="f">New password<input id="ac-new" class="in" type="password" autocomplete="new-password"></label>' +
@@ -1236,8 +1250,8 @@
   }
   function saveSettings() {
     const s = Object.assign({}, cfg());
-    ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
-    ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'stockDays', 'reorderDays', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
+    ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta', 'nearPins', 'openTime', 'closeTime', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
+    ['etaMins', 'farMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'stockDays', 'reorderDays', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
     s.demoMode = $('#set-demoMode').checked;
     s.autoSend = $('#set-autoSend').checked;
@@ -1249,6 +1263,9 @@
     if (!s.shopName) probs.push('a shop name');
     if (!AD.pinState(s.pincode)) probs.push('a valid 6-digit Indian pincode');
     if (!(s.etaMins >= 1)) probs.push('a delivery time in ' + (s.city || 'your city') + ' of at least 1 minute');
+    if (!(s.farMins >= 1)) probs.push('a delivery time for the rest of ' + (s.city || 'your city') + ' of at least 1 minute');
+    if (s.nearPins && !/^\d{6}([\s,]+\d{6})*$/.test(s.nearPins)) probs.push('6-digit pincodes near the shop, separated by commas');
+    if (!s.openTime !== !s.closeTime || (s.openTime && s.openTime >= s.closeTime)) probs.push('a delivery start time earlier than the stop time (or leave both empty)');
     if (!s.stateEta || !s.indiaEta) probs.push('delivery times for your state and the rest of India');
     if (s.gstin && !/^[0-9A-Z]{15}$/i.test(s.gstin)) probs.push('a 15-character GSTIN');
     if (!(s.lowStock >= 1)) probs.push('a low-stock level of at least 1');

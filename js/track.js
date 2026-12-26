@@ -12,6 +12,8 @@
 
   const isLive = o => o.status !== 'Delivered' && o.status !== 'Cancelled';
   const tOf = o => new Date(o.date).getTime();
+  /* when the delivery clock starts: when the order was placed, or at opening time if the shop was closed (AD.clockStart) */
+  const startOf = o => Math.max(tOf(o), +((o.delivery || {}).startAt) || 0);
   const hist = (o, k) => { const h = (o.history || []).find(x => x.s === k); return h ? h.at : null; };
   const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
   const fTime = ms => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -45,10 +47,10 @@
   const at9 = ms => { const d = new Date(ms); d.setHours(9, 0, 0, 0); return d.getTime(); };
 
   function plan(o) {
-    const t0 = tOf(o), r = etaRange(o), now = Date.now(), st = o.status;
+    const t0 = tOf(o), c0 = startOf(o), r = etaRange(o), now = Date.now(), st = o.status, wait = isLive(o) && now < c0;
     const packedAt = hist(o, 'Packed'), shipAt = hist(o, 'Shipped'), outAt = hist(o, 'Out for delivery'), delAt = hist(o, 'Delivered');
     const steps = r.local
-      ? [['placed', 'Order placed', 'receipt', t0], ['packed', 'Packed', 'package', t0 + r.max * 0.3], ['out', 'Out for delivery', 'truck', t0 + r.max * 0.45], ['delivered', 'Delivered', 'home', t0 + r.max]]
+      ? [['placed', 'Order placed', 'receipt', t0], ['packed', 'Packed', 'package', c0 + r.max * 0.3], ['out', 'Out for delivery', 'truck', c0 + r.max * 0.45], ['delivered', 'Delivered', 'home', c0 + r.max]]
       : [['placed', 'Order placed', 'receipt', t0], ['packed', 'Packed', 'package', t0 + Math.min(3 * HOUR, r.min * 0.15)], ['shipped', 'Shipped', 'truck', t0 + r.min * 0.4],
         ['out', 'Out for delivery', 'pin', r.days ? at9(t0 + r.min) : t0 + r.min], ['delivered', 'Delivered', 'home', t0 + r.max]];
     const confirmed = { placed: t0, packed: packedAt, shipped: shipAt || (outAt ? -1 : null), out: outAt, delivered: delAt };
@@ -62,9 +64,9 @@
       return { k, label, icon, est, state, at };
     });
     if (st === 'Packed') { const nx = list.find(x => x.state === 'todo' || x.state === 'est'); if (nx && nx.state === 'todo') nx.state = 'now'; }
-    const due = t0 + r.max, late = isLive(o) && now > due;
-    const frac = k => { const x = list.find(y => y.k === k); return x ? (x.est - t0) / r.max : 0; };
-    const f = (now - t0) / r.max;
+    const due = c0 + r.max, late = isLive(o) && now > due;
+    const frac = k => { const x = list.find(y => y.k === k); return x ? (x.est - c0) / r.max : 0; };
+    const f = (now - c0) / r.max;
     let prog;
     if (st === 'Delivered') prog = 1;
     else if (st === 'Cancelled') prog = 0;
@@ -78,14 +80,15 @@
     let head;
     if (st === 'Cancelled') { const ca = hist(o, 'Cancelled'); head = (o.cancelledBy === 'customer' ? 'You cancelled this order' : 'The shop cancelled this order') + (ca ? ' · ' + when(ca) : ''); }
     else if (st === 'Delivered') head = 'Delivered ' + (delAt ? when(delAt) : '') + (delAt && delAt <= due + 5 * 60e3 ? ' · on time' : '');
+    else if (st === 'Pending' && wait) head = 'The shop is closed now. We pack your order when we open at ' + AD.clockText(c0);
     else if (st === 'Pending') head = r.local ? 'We’re packing your order' : 'We’re preparing your order';
     else if (outAt) head = 'Out for delivery, almost there';
     else if (shipAt) head = 'Shipped, on its way to ' + (AD.orderLoc(o).city || 'you');
     else head = r.local ? 'Packed, handing it to the rider' : 'Packed and ready to ship';
     return {
-      t0, r, now, st, list, due, late, lateBy: late ? now - due : 0, delAt,
+      t0, c0, wait, r, now, st, list, due, late, lateBy: late ? now - due : 0, delAt,
       prog: Math.max(0, Math.min(1, prog)), head,
-      key: st + '|' + (cur ? cur.k : '') + '|' + late + '|' + (o.history || []).length
+      key: st + '|' + (cur ? cur.k : '') + '|' + late + '|' + wait + '|' + (o.history || []).length
     };
   }
   /* the big number in the customer tracker: a live countdown for city orders, days for the rest */
@@ -94,6 +97,7 @@
     if (p.st === 'Cancelled') return { lbl: 'Status', val: 'Cancelled', sm: true };
     const left = p.due - p.now;
     if (p.r.local) {
+      if (p.wait) return { lbl: 'Arriving by', val: AD.clockText(p.due), sm: true };
       if (left <= 0) return { lbl: 'Arriving', val: 'Any minute now', sm: true };
       const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
       return { lbl: 'Arriving in', val: String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') };
@@ -119,6 +123,9 @@
      The promise is stamped on the order when it is placed (o.promise), so changing the setting never touches older orders.
      Once the back office has applied it, the order carries lateFree {was, at} and its bill is already ₹0. */
   const lateMins = () => Math.max(0, +cfg().lateFreeMins || 0);
+  /* the promise for one delivery zone: areas further from the shop get the same extra time on top of their own delivery time */
+  const lateMinsFor = z => { const n = lateMins(); return !n || z.zone !== 'local' ? 0 : z.near === false ? z.mins + Math.max(0, n - (+cfg().etaMins || 15)) : n; };
+  const promiseFor = z => lateMinsFor(z) ? Object.assign({ freeAfterMins: lateMinsFor(z) }, lateMax() ? { freeUpTo: lateMax() } : {}) : undefined;
   const lateMax = () => { const v = cfg().lateFreeMax; return v == null || v === '' ? 600 : Math.max(0, +v || 0); };   // 0 = no limit
   function lateFree(o) {
     if (!o || !o.t || o.status === 'Cancelled') return false;
@@ -126,7 +133,7 @@
     const lim = +((o.promise || {}).freeAfterMins) || 0;
     if (!lim) return false;
     const end = o.status === 'Delivered' ? hist(o, 'Delivered') : Date.now();
-    return !!end && end - tOf(o) > lim * 60e3;
+    return !!end && end - startOf(o) > lim * 60e3;
   }
   /* how much of a late order the shop waives: all of it, up to the limit stamped on the order when it was placed
      (Settings → "most a late order can be free", ₹600 by default). Orders placed before the limit existed have none. */
@@ -148,5 +155,5 @@
   /* is the late order completely free (rather than ₹X off)? */
   const allFree = o => o.lateFree ? (o.lateFree.off == null || +o.lateFree.off >= +o.lateFree.was) : !capped(o);
 
-  AD.track = { HOUR, DAY, isLive, tOf, sameDay, fTime, fDate, when, ago, span, etaRange, plan, count, nextStep, hist, lateMins, lateMax, lateCap, lateFree, freeBill, payable, waived, allFree };
+  AD.track = { HOUR, DAY, isLive, tOf, sameDay, fTime, fDate, when, ago, span, etaRange, plan, count, nextStep, hist, lateMins, lateMinsFor, promiseFor, lateMax, lateCap, lateFree, freeBill, payable, waived, allFree };
 })();

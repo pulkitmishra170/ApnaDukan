@@ -29,10 +29,12 @@ The customer's countdown starts the moment they order, so every back-office page
 - **Bar colour:** green when on schedule, orange when a step is behind, red once the order is late. In a 15-minute delivery, an order should be packed by about 4½ minutes and out for delivery by about 7.
 - **Pop-ups:** one when an order arrives, when a step falls behind, and when it is late. Turn on **desktop alerts** in Online orders to see them while you are in another tab or program. Keep the back office open, or nothing can alert you.
 - **Online orders** lists the order due first on top.
-- **Changing the time:** Admin → Shop settings → *Time (minutes)*. TEST and sample orders are left out of the clock unless demo mode is on.
+- **Near the shop, 15 minutes:** pincodes 411001, 411002, 411011, 411040 and 411042 (Camp, Koregaon Park, Shukrawar Peth, Kasba Peth, Wanowrie, Swargate). **The rest of Pune, 45 minutes.** The late-order promise is 15 minutes longer than each time: 30 minutes near the shop, 60 elsewhere.
+- **Orders placed after closing** (10 pm to 7 am, Indian time) start their clock at 7 am, and the customer is told when to expect them. The late-order promise counts from then too.
+- **Changing these:** Admin → Shop settings → *Delivery across India*: the times, the pincodes near the shop, and when delivery starts and stops. In live mode, run the latest `supabase-setup.sql` again first. TEST and sample orders are left out of the clock unless demo mode is on.
 
 ### Late city orders are free
-If an order in the shop's own city (Pune by default) takes longer than **30 minutes**, it is free **up to ₹600**, delivery charge included. A ₹450 order costs the customer nothing; on a ₹900 order they pay ₹300.
+If an order in the shop's own city (Pune by default) takes longer than **30 minutes** (60 in areas further from the shop), it is free **up to ₹600**, delivery charge included. A ₹450 order costs the customer nothing; on a ₹900 order they pay ₹300.
 - **Not billed yet:** the order's bill drops by the waived amount. The order card says *Don't collect any money*, or *Collect only ₹X* when the order is over the limit.
 - **Already turned into a GST bill:** the bill stays as issued, and the card shows *Refund ₹X* (up to ₹600) with a **Mark refunded** button.
 - **What the customer sees:** "Not with you in 30 minutes? Your order is free, up to ₹600." in the cart and at checkout. Their tracking page shows *This order is free* or *₹600 off this order*, what to pay the rider, and the refund once it is made.
@@ -184,6 +186,7 @@ On the live site (https), customers can put ApnaDukan on their home screen like 
 - In live Supabase mode, admins still sign in with Supabase accounts. Customer accounts are still kept per device, so for an online shop move them to Supabase Auth.
 
 ### Security
+- **Automatic log-out:** outside delivery hours, the back office logs out after 60 seconds without use. During delivery hours (7 am to 10 pm, Admin → Shop settings) it stays logged in, so new and late order alerts keep coming. Lock the computer when you step away.
 - **Admin login:** after 5 wrong passwords in a row, the login on that device waits 1 minute, then 2, 4, 8… (up to 30) after each further miss. In live mode Supabase also limits sign-in attempts.
 - **Automatic log-out:** the back office logs out after 60 seconds without any mouse movement, click, scroll or key press, so a shared counter computer isn't left open.
 - **Security headers** (`netlify.toml`): a Content-Security-Policy allows scripts only from the site itself, and the pages can't be framed by other sites. The headers also switch off camera, microphone and location access and always use HTTPS.

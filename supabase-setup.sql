@@ -118,6 +118,14 @@ declare
   exact      numeric;
   total      numeric;
   eta        text;
+  near       boolean;       -- a pincode near the shop (quick delivery), as AD.isNear() in js/data.js
+  mins       numeric;       -- delivery time for this city order
+  late_mins  numeric;
+  ist        timestamp := now() at time zone 'Asia/Kolkata';
+  op         text;
+  cl         text;
+  opens      timestamp;     -- the next opening, when the shop is closed now (as AD.clockStart()); otherwise null
+  arrives    timestamp;
 begin
   if jsonb_typeof(o -> 'lines') is distinct from 'array' or jsonb_array_length(o -> 'lines') = 0 or jsonb_array_length(o -> 'lines') > 100 then
     raise exception 'BAD_ORDER: no products';
@@ -212,7 +220,22 @@ begin
     returning (data #>> '{}')::int into n;
   no := 'ORD-' || y || '-' || lpad(n::text, 4, '0');
 
-  eta := case dz when 'local' then coalesce(s ->> 'etaMins', '15') || ' mins'
+  near := c ->> 'pincode' = coalesce(s ->> 'pincode', '411001')
+          or position(c ->> 'pincode' in coalesce(s ->> 'nearPins', '411001, 411002, 411011, 411040, 411042')) > 0;
+  mins := case when near then coalesce(nullif((s ->> 'etaMins')::numeric, 0), 15) else coalesce(nullif((s ->> 'farMins')::numeric, 0), 45) end;
+  op := coalesce(s ->> 'openTime', '07:00');
+  cl := coalesce(s ->> 'closeTime', '22:00');
+  if dz = 'local' and op ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and cl ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
+    if op::time < cl::time and (ist::time < op::time or ist::time >= cl::time) then
+      opens := ist::date + case when ist::time >= cl::time then 1 else 0 end + op::time;
+      arrives := opens + mins * interval '1 minute';
+    end if;
+  end if;
+  -- a late order is free after this long: areas further from the shop get the same extra time on top of their own delivery time
+  late_mins := coalesce((s ->> 'lateFreeMins')::numeric, 30);
+  if late_mins > 0 and not near then late_mins := mins + greatest(0, late_mins - coalesce(nullif((s ->> 'etaMins')::numeric, 0), 15)); end if;
+
+  eta := case dz when 'local' then mins::text || ' mins'
                  when 'state' then coalesce(s ->> 'stateEta', '1–2 days') else coalesce(s ->> 'indiaEta', '3–6 days') end;
   o := jsonb_build_object(
     'id', left(coalesce(o ->> 'id', ''), 40), 'key', o ->> 'key', 'no', no, 'kind', 'order', 'source', 'Online',
@@ -234,10 +257,15 @@ begin
                     else jsonb_build_object('mode', o #>> '{payment,mode}') end,
     'delivery', jsonb_build_object('zone', dz, 'eta', eta,
       'label', case dz when 'local' then 'Express · ' || coalesce(s ->> 'city', 'Pune') when 'state' then 'Across ' || left(coalesce(c ->> 'state', ''), 60) else 'All India' end,
-      'etaLong', case dz when 'local' then 'in about ' || coalesce(s ->> 'etaMins', '15') || ' minutes' else 'in ' || eta end),
+      'etaLong', case when dz <> 'local' then 'in ' || eta
+                      when opens is null then 'in about ' || mins::text || ' minutes'
+                      else 'by about ' || to_char(arrives, 'FMHH12:MI am') || case when arrives::date > ist::date then ' tomorrow' else '' end end)
+      -- placed while the shop is closed: the delivery clock starts at the next opening
+      || case when opens is null then '{}'::jsonb
+              else jsonb_build_object('startAt', (extract(epoch from opens at time zone 'Asia/Kolkata') * 1000)::bigint) end,
     -- the shop's promise for its own city: a late order is free (js/track.js). Stamped now, so later setting changes don't touch it
-    'promise', case when dz = 'local' and coalesce((s ->> 'lateFreeMins')::numeric, 30) > 0
-                    then jsonb_build_object('freeAfterMins', coalesce((s ->> 'lateFreeMins')::numeric, 30))
+    'promise', case when dz = 'local' and late_mins > 0
+                    then jsonb_build_object('freeAfterMins', late_mins)
                          || case when coalesce((s ->> 'lateFreeMax')::numeric, 600) > 0   -- free up to this many rupees (0 = no limit)
                                  then jsonb_build_object('freeUpTo', coalesce((s ->> 'lateFreeMax')::numeric, 600)) else '{}'::jsonb end
                     else null end,

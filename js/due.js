@@ -2,7 +2,7 @@
 /* ApnaDukan — admin: the delivery clock for orders in the shop's own city.
    The customer's countdown (15 minutes by default) starts the moment they order, so the back office shows, on every page,
    how long the most urgent order has left and what to do next. It warns staff once per order when
-     - a new order arrives;
+     - a new order arrives (one placed while the shop is closed starts its clock at opening time);
      - it should be packed by now, or on its way by now (the step times in js/track.js);
      - its time is up.
    Warnings are pop-ups and, if switched on for this computer, desktop notifications. There are no sounds.
@@ -22,7 +22,7 @@
     const out = !!TK.hist(o, 'Out for delivery');
     const step = o.status === 'Pending' ? 'pack' : out ? 'deliver' : 'send';
     const by = step === 'pack' ? est('packed') : step === 'send' ? est('out') : p.due;
-    return { o, p, step, by, left: p.due - p.now, state: p.late ? 'late' : p.now > by ? 'behind' : 'ok' };
+    return { o, p, step, by, left: p.due - p.now, state: p.wait ? 'wait' : p.late ? 'late' : p.now > by ? 'behind' : 'ok' };
   }
   /* live orders in the shop's own city, the one due first on top */
   const list = () => AD.db.orders().filter(o => TK.isLive(o) && counts(o) && TK.etaRange(o).local).map(info).sort((a, b) => a.p.due - b.p.due);
@@ -32,11 +32,11 @@
 
   const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   const TODO = {
-    pack: () => 'pack it now',
+    pack: x => x.p.wait ? 'pack it when the shop opens' : 'pack it now',
     send: x => x.o.rider ? 'hand it to ' + x.o.rider.name : 'assign a delivery boy and send it out',
     deliver: x => (x.o.rider ? x.o.rider.name + ' is' : 'it is') + ' on the way. Mark it delivered when it is handed over'
   };
-  const timeText = x => x.left > 0 ? clock(x.left) + ' left' : 'late by ' + TK.span(-x.left);
+  const timeText = x => x.p.wait ? 'Starts ' + AD.clockText(x.p.c0) : x.left > 0 ? clock(x.left) + ' left' : 'late by ' + TK.span(-x.left);
 
   /* ---------- the bar on every back-office page ---------- */
   function draw() {
@@ -51,7 +51,7 @@
     if (el.dataset.key !== key) {
       el.dataset.key = key;
       el.className = 'du-bar ' + x.state;
-      el.innerHTML = ic(x.state === 'ok' ? 'clock' : 'alert', 18) + '<b class="du-t"></b><span><b>' + esc(x.o.no) + '</b> · ' + esc(TODO[x.step](x)) + '.' +
+      el.innerHTML = ic(x.state === 'ok' || x.state === 'wait' ? 'clock' : 'alert', 18) + '<b class="du-t"></b><span><b>' + esc(x.o.no) + '</b> · ' + esc(TODO[x.step](x)) + '.' +
         (L.length > 1 ? ' <small>' + L.length + ' ' + esc(cfg().city) + ' orders to deliver' + (late ? ', ' + late + ' late' : '') + '</small>' : '') + '</span>' +
         '<button type="button" class="btn sm" data-act="ord-due">' + ic('truck', 16) + ' Open orders</button>';
     }
@@ -78,7 +78,7 @@
     let changed = !old || Object.keys(old).length !== live.length;
     live.forEach(o => {
       const local = TK.etaRange(o).local, x = local ? info(o) : null, was = (old || {})[o.no];
-      const now = !x ? 'new' : x.state === 'late' ? 'late' : x.state === 'behind' ? x.step : 'new';
+      const now = !x ? 'new' : x.state === 'wait' ? 'wait' : x.state === 'late' ? 'late' : x.state === 'behind' ? x.step : 'new';
       const done = was ? was.slice() : [];
       if (!done.includes(now)) {
         done.push(now); changed = true;
@@ -86,8 +86,9 @@
         /* first visit on this computer: the bar shows what is waiting, no need to announce every order */
         if (!old) { /* remember only */ }
         else if (now === 'late') tell(who + ' is late: ' + TODO[x.step](x) + '.', true, o.no);
-        else if (now !== 'new') tell(who + ' is falling behind, ' + timeText(x) + ': ' + TODO[x.step](x) + '.', true, o.no);
-        else if (!was) tell('New order ' + who + ' · ' + AD.inr((o.t || {}).total || 0) + (x ? '. ' + timeText(x) + ': pack it now.' : ''), false, o.no);
+        else if (now === 'new' && was) tell('The delivery clock has started for ' + who + ', ' + timeText(x) + ': ' + TODO[x.step](x) + '.', false, o.no);   /* the shop just opened */
+        else if (now !== 'new' && now !== 'wait') tell(who + ' is falling behind, ' + timeText(x) + ': ' + TODO[x.step](x) + '.', true, o.no);
+        else if (!was) tell('New order ' + who + ' · ' + AD.inr((o.t || {}).total || 0) + (x ? '. ' + timeText(x) + ': ' + TODO[x.step](x) + '.' : ''), false, o.no);
       }
       seen[o.no] = done;
     });
