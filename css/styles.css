@@ -953,6 +953,7 @@ small.mk.off{color:#b45309}
 .panel.au .toolbar{margin:0}
 .panel.au .dtools{display:flex;flex-wrap:wrap;gap:10px}
 .panel.au .dtools .btn{justify-content:center}
+.au-upi{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding-top:14px}
 /* older browsers without aspect-ratio (Safari before 15): keep picture boxes their shape */
 @supports not (aspect-ratio:1){.pc-img{height:0;padding-top:100%}.hero-art{height:0;padding-top:75%}}
 

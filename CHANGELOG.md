@@ -2,6 +2,11 @@
 
 The version number is `AD.VERSION` in `js/data.js`. It is shown in Admin → Shop settings.
 
+## 1.2.4 (December 2026)
+
+- Customers can't pay online by UPI until the shop is connected to its database, as their orders would not reach the shop. They pay at the door. Demo mode still shows the placeholder TEST account.
+- Invoice History shows a **UPI transactions & ledger** table: payments, refunds and a running balance for the chosen dates.
+
 ## 1.2.3 (December 2026)
 
 - The back office logs out after 5 minutes without use, at any time of day (before: 60 seconds at night, never during delivery hours).

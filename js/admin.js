@@ -1190,6 +1190,20 @@
     AD.csv(rows, auName(kind === 'ledger' ? 'money-ledger' : kind === 'sales' ? 'sales-register' : 'gst-summary'));
     AD.ui.toast((kind === 'ledger' ? 'Money ledger' : kind === 'sales' ? 'Sales register' : 'GST summary') + ' exported');
   }
+  /* on-screen UPI account: every UPI payment and refund in the chosen dates, newest first, with a running balance */
+  function auUpi(T) {
+    const online = {}; AD.db.orders().forEach(o => { if (AD.upi.isOnline(o)) online[o.no] = (o.payment || {}).utr || ''; });
+    const L = T.L.filter(r => /UPI/.test(r.cells[4]) || (r.cells[0] === 'Refund to customer' && r.cells[1] in online));
+    let bal = 0; const rows = L.map(r => { const c = r.cells; bal = r2(bal + c[6] - c[7]); return { r, c, bal }; }).reverse();
+    const s = k => r2(L.reduce((a, r) => a + r.cells[k], 0)), amt = v => v ? inr(v) : '—';
+    return '<div class="au-upi"><h3>' + ic('qr', 20) + ' UPI transactions &amp; ledger</h3>' +
+      '<p class="mut sm">For viewing and checking only: no money moves from this page. Received ' + inr(s(6)) + ' · refunded ' + inr(s(7)) + ' · <b>balance ' + inr(bal) + '</b>' +
+      (s(8) ? ' · waiting to be confirmed ' + inr(s(8)) : '') + (s(9) ? ' · refunds still owed ' + inr(s(9)) : '') + '</p>' +
+      (rows.length ? '<div class="tbl-w"><table class="t"><thead><tr><th>Date</th><th>Transaction</th><th>Customer</th><th>UPI ref</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th><th>Status</th></tr></thead><tbody>' +
+        rows.slice(0, 100).map(x => '<tr><td>' + esc(AD.fmtDT(new Date(x.r.at).toISOString())) + '</td><td>' + esc(x.c[0]) + '<small class="mut"> ' + esc(x.c[1]) + '</small>' + (x.c[13] ? ' <span class="pill low">TEST</span>' : '') + '</td><td>' + esc(x.c[3]) + '</td><td class="mono">' + esc(x.c[5] || '—') + '</td><td class="num">' + amt(x.c[6]) + '</td><td class="num">' + amt(x.c[7]) + '</td><td class="num"><b>' + inr(x.bal) + '</b></td><td>' + esc(x.c[11]) + (x.c[8] || x.c[9] ? ' (' + inr(x.c[8] || x.c[9]) + ')' : '') + '</td></tr>').join('') +
+        '</tbody></table></div>' + (rows.length > 100 ? '<p class="mut sm">Showing the latest 100 of ' + rows.length + '. Download the money ledger for all of them.</p>' : '')
+        : '<p class="mut sm">No UPI transactions in these dates.' + (F.au.test ? '' : ' Tick “Include TEST records” to see the sample ones.') + '</p>') + '</div>';
+  }
   function auPanel() {
     const T = auTotals(), cell = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>';
     return '<section class="panel au"><h3>' + ic('file', 20) + ' Audit export for your accountant</h3>' +
@@ -1202,7 +1216,7 @@
       (T.tests ? '<p class="mut sm demo-note">These figures include TEST records, labelled “TEST (not real)” in the files.</p>' : '') +
       '<div class="dtools"><button type="button" class="btn" data-act="au-csv" data-k="ledger">' + ic('download', 18) + ' Money ledger CSV</button>' +
       '<button type="button" class="btn ghost" data-act="au-csv" data-k="sales">' + ic('download', 18) + ' Sales register CSV</button>' +
-      '<button type="button" class="btn ghost" data-act="au-csv" data-k="gst">' + ic('download', 18) + ' GST summary CSV</button></div></section>';
+      '<button type="button" class="btn ghost" data-act="au-csv" data-k="gst">' + ic('download', 18) + ' GST summary CSV</button></div>' + auUpi(T) + '</section>';
   }
   function auRefresh() { const el = document.querySelector('.panel.au'); if (el) el.outerHTML = auPanel(); }
 
@@ -1252,6 +1266,7 @@
       '<p class="mut sm">Give your shop’s UPI ID and customers can pay at checkout with GPay, PhonePe, Paytm or any UPI app, straight to your account with no fees. ' +
       'They enter the UPI reference after paying; check it arrived in your UPI app, then click <b>Payment received</b> on the order. Leave it empty to take payment only at the door.</p>' +
       '<div class="g2">' + fld('upiId', 'Shop UPI ID', 'text', ' placeholder="e.g. apnadukan@okaxis" autocomplete="off" spellcheck="false"') + fld('upiName', 'Name shown in the UPI app', 'text', ' placeholder="' + esc(s.shopName) + '"') + '</div>' +
+      (!AD.cloud.on && !AD.upi.demo() ? '<p class="mut sm"><b>Online payment is switched off for customers</b> until the shop is connected to its database (Supabase), because their orders would not reach you. They pay at the door. UPI transactions are listed in Invoice History.</p>' : '') +
       (AD.upi.demo() ? '<p class="mut sm">Demo mode is on: customers see the placeholder TEST account, not this UPI ID.</p>' : '') +
       (AD.upi.on() && !AD.upi.demo() ? '<div class="upi-test">' + AD.upi.qrSvg(AD.upi.link(1, 'Test payment'), 132) + '<p class="mut sm">Scan with your phone to check: it should open a ₹1 payment to <b>' + esc(s.upiName || s.shopName) + '</b> (' + esc(s.upiId) + '). You don’t have to pay it.</p></div>' : '') +
       '<div class="err" id="upi-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save</button></form>' +

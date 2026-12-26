@@ -159,7 +159,9 @@
   const demo = () => !!cfg().demoMode;
   /* d: true/false for a given order (o.demo), or leave it out for the shop's current mode */
   const payTo = d => { const s = cfg(); return (d == null ? demo() : !!d) ? { upiId: AD.DEMO_PAY.upiId, upiName: AD.DEMO_PAY.upiName, test: true } : { upiId: String(s.upiId || '').trim(), upiName: String(s.upiName || s.shopName || 'Shop').trim(), test: false }; };
-  const on = d => VPA.test(payTo(d).upiId);
+  /* Real online payment is offered only while the shop is connected to its database (js/config.js): without it an order stays on
+     the customer's own phone, so they could pay for an order the shop never sees. Demo mode only shows the placeholder account. */
+  const on = d => { const p = payTo(d); return VPA.test(p.upiId) && (p.test || !!(AD.cloud && AD.cloud.on)); };
   /* upi://pay link: opens the customer's UPI app with the shop, amount and order number filled in */
   function link(amount, note, d) {
     const p = payTo(d), q = [['pa', p.upiId], ['pn', p.upiName], ['am', (+amount || 0).toFixed(2)], ['cu', 'INR'], ['tn', String(note || '').slice(0, 60)]];

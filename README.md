@@ -1,6 +1,6 @@
 # ApnaDukan: *Taaza rashan, bharosemand daam*
 
-**Version 1.2.3** · [what’s new](CHANGELOG.md)
+**Version 1.2.4** · [what’s new](CHANGELOG.md)
 
 A grocery storefront with an admin back office and a POS billing desk. It is plain HTML, CSS and JavaScript, so there is nothing to install or build.
 
@@ -124,6 +124,8 @@ Loose items (vegetables, fruits, atta, rice, besan, suji, jowar, dals, sugar and
 - **Settings:** switch it off, or add your own free data.gov.in API key, in Shop settings → *Daily market prices*. Without a key, the shop uses data.gov.in's public demo key. Your key stays on that device only.
 
 ### Online UPI payment
+**Off until Supabase is connected:** while `js/config.js` is empty, customers are not offered online payment, even with a UPI ID saved, because their orders would not reach the shop. Past UPI payments, refunds and a running balance are listed in Admin → Invoice History → *UPI transactions & ledger*.
+
 Turn it on by entering your shop's **UPI ID** (e.g. `apnadukan@okaxis`) in Admin → Shop settings → *Online UPI payment*. Leave it empty to take payment only at the door. The settings page then shows a test QR code: scan it with your phone to check it opens a ₹1 payment to your shop (you don't have to pay it).
 - **How customers pay:** at checkout they pick **Pay now by UPI**. After ordering they see **Pay with a UPI app**, which opens GPay, PhonePe or Paytm on a phone with the amount and order number filled in, and a QR code to scan from a computer.
 - **After paying:** they type the 12-digit **UPI reference (UTR)** from their UPI app and press **I have paid**.
