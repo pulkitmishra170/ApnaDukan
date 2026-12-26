@@ -464,6 +464,7 @@
     upiId: 'ApnaDukan@okaxis', // the shop's UPI ID for online payment at checkout; empty = pay at the door only
     marketPrices: true,       // follow the daily mandi rates for loose items (js/mandi.js)
     upiName: '',              // name shown in the customer's UPI app (defaults to the shop name)
+    demoDaily: true,          // while demo mode is on: a few TEST orders every day (js/demo.js)
     demoMode: false,          // demo mode: TEST banner, placeholder payment details, every new bill/order stamped TEST (demo: true)
     lateFreeMins: 30,         // a city order that takes longer than this is free (nothing collected, refund if billed); 0 = off
     lateFreeMax: 600,         // ...free up to this many rupees (delivery charge included); the customer pays the rest. 0 = no limit

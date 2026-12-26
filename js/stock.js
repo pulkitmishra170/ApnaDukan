@@ -23,7 +23,7 @@
   const level = p => { const v = +p.reorderAt; return v > 0 ? v : (+cfg().lowStock || 10); };
   /* units sold per product in the last 14 days */
   function rates() {
-    const since = Date.now() - WINDOW * DAY, sold = {}, skip = r => r.demo && !cfg().demoMode;   // TEST records count only while demo mode is on
+    const since = Date.now() - WINDOW * DAY, sold = {}, skip = r => r.auto || (r.demo && !cfg().demoMode);   // TEST records count only while demo mode is on
     const add = (pid, u) => { if (pid) sold[pid] = (sold[pid] || 0) + u; };
     AD.db.invoices().forEach(i => { if (skip(i) || new Date(i.date).getTime() < since) return; ((i.t && i.t.rows) || []).forEach(r => add(r.pid, (+r.qty || 0) * (+r.m || 1))); });
     AD.db.orders().forEach(o => { if (skip(o) || o.invoiceNo || o.status === 'Cancelled' || new Date(o.date).getTime() < since) return; (o.lines || []).forEach(l => add(l.pid, (+l.qty || 0) * (+l.m || 1))); });

@@ -871,11 +871,11 @@
         const chip = (k, v, lbl) => v ? '<button type="button" class="lchip" data-act="ord-loc-pick" data-k="' + k + '" data-st="' + esc(L.state) + '" data-city="' + esc(L.city) + '" data-area="' + esc(L.area) + '" title="Show all orders for ' + esc(v) + '">' + (lbl || '') + esc(v) + '</button>' : '';
         return '<div class="oc-loc">' + ic('pin', 14) + chip('area', L.area, '<b>Area</b> ') + chip('city', L.city) + chip('st', L.state) + (L.pin ? '<span class="mut">PIN ' + esc(L.pin) + '</span>' : '') + '</div>';
       })() +
-      riderBox(o) + itemRows(o) + nearbyBox(o) +
+      riderBox(o) + itemRows(o) + (o.auto ? '' : nearbyBox(o)) +
       lateBox(o) + upiBox(o) + '<div class="oc-t"><span>' + esc(AD.invoice.modeName(o.payment.mode)) + ' · ' + esc(o.t.count) + ' products' + (o.status === 'Cancelled' ? ' · cancelled' : o.lateFree ? (TK.allFree(o) ? ' · free order' : ' · late: ' + inr(TK.waived(o)) + ' off') : '') + '</span><b>' + (o.status === 'Cancelled' ? '<s>' + inr(o.t.total) + '</s>' : inr(o.t.total)) + '</b></div>' +
       '<div class="oc-a">' + (nx ? '<button type="button" class="btn sm" data-act="ord-status" data-no="' + esc(o.no) + '" data-s="' + esc(nx.s) + '">' + ic(nx.icon, 16) + ' ' + esc(nx.label) + '</button>' : '') +
       (o.invoiceNo ? '<button type="button" class="btn ghost sm" data-act="iv-view" data-no="' + esc(o.invoiceNo) + '">' + ic('printer', 16) + ' ' + esc(o.invoiceNo) + '</button>'
-        : o.status !== 'Cancelled' ? '<button type="button" class="btn ghost sm" data-act="ord-bill" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Convert to GST bill</button>' : '') +
+        : o.status !== 'Cancelled' && !o.auto ? '<button type="button" class="btn ghost sm" data-act="ord-bill" data-no="' + esc(o.no) + '">' + ic('receipt', 16) + ' Convert to GST bill</button>' : '') +
       (canEdit(o) ? '<button type="button" class="btn ghost sm" data-act="ord-edit" data-no="' + esc(o.no) + '">' + ic('pin', 16) + ' Edit address</button>' : '') +
       (o.status !== 'Delivered' && o.status !== 'Cancelled' && !o.invoiceNo ? '<button type="button" class="btn ghost sm danger-t" data-act="ord-cancel" data-no="' + esc(o.no) + '">Cancel</button>' : '') +
       '</div></article>';
@@ -1029,7 +1029,7 @@
   }
   function orderToBill(no) {
     applyLate(AD.db.getOrder(no));
-    const o = AD.db.getOrder(no); if (!o) return;
+    const o = AD.db.getOrder(no); if (!o || o.auto) return;
     if (o.invoiceNo) { const i = AD.db.getInvoice(o.invoiceNo); if (i) AD.invoice.open(i); return; }
     const inv = {
       id: AD.uid(), no: AD.db.nextNo('INV'), date: new Date().toISOString(), kind: 'invoice', source: 'Online', orderNo: o.no,
@@ -1234,6 +1234,8 @@
       '<form class="panel" data-submit="settings" novalidate><h3>' + ic('alert', 20) + ' Demo mode (TEST)</h3>' +
       '<label class="tgl"><input type="checkbox" id="set-demoMode"' + (s.demoMode ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
       '<span><b>Run the shop in demo mode</b><small>For showing or testing the shop. A <b>TEST</b> bar shows on every page, customers are shown the placeholder account below instead of your real UPI ID, and every order and bill made while it is on is stamped <b>TEST</b> for good: on screen, on printed bills and in CSV exports. Your real UPI ID is kept and comes back when you switch it off.</small></span></label>' +
+      '<label class="tgl"><input type="checkbox" id="set-demoDaily"' + (s.demoDaily ? ' checked' : '') + '><span class="tgl-ui" aria-hidden="true"></span>' +
+      '<span><b>Daily TEST orders</b><small>While demo mode is on, 3 made-up orders a day appear in Online orders, each with 3 to 5 products from your inventory. They never take stock, become GST bills or count as sales, and they all disappear when you switch this or demo mode off.' + (AD.cloud.on ? ' <b>Not available while the shop is online.</b>' : '') + '</small></span></label>' +
       '<div class="demo-pay"><b>Placeholder TEST account (not real, cannot receive money)</b><span>UPI ID: ' + esc(AD.DEMO_PAY.upiId) + ' · ' + esc(AD.DEMO_PAY.upiName) + '</span><span>' + esc(AD.DEMO_PAY.bank) + ' · ' + esc(AD.DEMO_PAY.holder) + '</span><span>A/c ' + esc(AD.DEMO_PAY.account) + ' · IFSC ' + esc(AD.DEMO_PAY.ifsc) + '</span></div>' +
       '<p class="mut sm">TEST records are not real sales. Before real trading or an audit, switch this off and use <b>Clear demo bills &amp; orders</b> below; it removes every TEST record and leaves your real ones.</p>' +
       '<button class="btn" type="submit">' + ic('check', 18) + ' Save</button></form>' +
@@ -1282,6 +1284,7 @@
     ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'stockDays', 'reorderDays', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
     s.demoMode = $('#set-demoMode').checked;
+    s.demoDaily = $('#set-demoDaily').checked;
     s.autoSend = $('#set-autoSend').checked;
     s.marketPrices = $('#set-marketPrices').checked;
     const mkKey = $('#mk-key').value.trim();
@@ -1305,6 +1308,7 @@
     AD.db.saveSettings(s);
     AD.ui.toast(s.demoMode && !was ? 'Demo mode is on: new orders and bills are stamped TEST' : !s.demoMode && was ? 'Demo mode is off: payments go to your real UPI ID again' : 'Settings saved');
     if (AD.demoBar) AD.demoBar();
+    if (AD.demo) AD.demo.sync();
     render('settings');
   }
 
