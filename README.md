@@ -1,6 +1,6 @@
 # ApnaDukan: *Taaza rashan, bharosemand daam*
 
-**Version 1.2.4** · [what’s new](CHANGELOG.md)
+**Version 1.2.5** · [what’s new](CHANGELOG.md)
 
 A grocery storefront with an admin back office and a POS billing desk. It is plain HTML, CSS and JavaScript, so there is nothing to install or build.
 
@@ -162,7 +162,7 @@ A separate **Sweets** section (in the menu and as a category tile) with 30 sweet
 - **Milk sweets:** Kandi Pedha, Mawa Modak, Mawa Barfi, Milk Cake, Kalakand, Gulab Jamun, Rasgulla, Rasmalai, Cham Cham, Sandesh, Gajar Halwa and Shrikhand.
 - **Fresh:** Jalebi, Imarti and Puran Poli.
 
-26 of the new sweets have real photos: Mawa Modak and Mawa Barfi are the shop's own, the rest are freely licensed (credited in `img/CREDITS.md`); Anjeer Barfi shows the sweets icon until you upload your own photo (Admin → Inventory → click the picture).
+All 27 new sweets have real photos: Mawa Modak and Mawa Barfi are the shop's own, the rest are freely licensed (credited in `img/CREDITS.md`).
 
 Sweets are priced per kg and sold in 250 g, 500 g and 1 kg boxes (3% off the 1 kg box); Puran Poli is per piece or a pack of 4. Prices are typical Pune sweet-shop rates for December 2026 (for example Kaju Katli ₹1,200/kg, Motichoor Ladoo ₹520/kg, Gulab Jamun ₹440/kg), with GST at 5%. **Check them against your own rates** and change any price in Admin → Inventory. Each sweet shows what it's made of, how long it keeps and how to store it (milk sweets: refrigerate, 2–3 days). Shrikhand, Peanut Chikki and Soan Papdi moved here from Dairy and Snacks.
 

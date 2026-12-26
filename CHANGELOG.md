@@ -2,6 +2,10 @@
 
 The version number is `AD.VERSION` in `js/data.js`. It is shown in Admin → Shop settings.
 
+## 1.2.5 (December 2026)
+
+- Anjeer Barfi has a photo. A photo uploaded in Admin → Inventory stays.
+
 ## 1.2.4 (December 2026)
 
 - Customers can't pay online by UPI until the shop is connected to its database, as their orders would not reach the shop. They pay at the door. Demo mode still shows the placeholder TEST account.

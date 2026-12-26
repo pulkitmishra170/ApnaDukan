@@ -111,6 +111,11 @@
             if ((p.sku === 'SWT015' || p.sku === 'SWT016') && seed[p.sku] && (!p.img || p.img.indexOf('img/' + p.sku + '.jpg') === 0)) p.img = seed[p.sku].img;
           });
         }
+        /* 26: Anjeer Barfi gets its photo; a photo uploaded in the admin stays */
+        if (cv < 26) {
+          const s = AD.SEED_PRODUCTS.find(x => x.sku === 'SWT007');
+          list.forEach(p => { if (s && p.sku === 'SWT007' && !p.img) p.img = s.img; });
+        }
         set('products', list);
         set('catalogVersion', AD.CATALOG_VERSION);
       }
