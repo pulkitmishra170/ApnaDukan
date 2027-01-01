@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const AD = window.AD;
-  AD.VERSION = '1.2.6';   /* shown in Admin → Shop settings; what changed is in CHANGELOG.md */
+  AD.VERSION = '1.2.7';   /* shown in Admin → Shop settings; what changed is in CHANGELOG.md */
 
   AD.CATEGORIES = [
     { id: 'veg', name: 'Fresh Vegetables', short: 'Vegetables', icon: 'carrot', color: '#15803D', tint: '#dcfce7' },
@@ -432,7 +432,17 @@
     upiId: 'demo.test@example', upiName: 'ApnaDukan DEMO (TEST)',
     bank: 'Demo Bank (TEST)', holder: 'ApnaDukan Demo Account (TEST)', account: '0000 0000 0000 (TEST)', ifsc: 'TEST0000000'
   };
+  /* home banner themes (js/season.js): greeting, and where the second button goes */
+  AD.THEMES = [
+    { id: 'auto', name: 'Automatic (by date)' }, { id: 'none', name: 'No theme' },
+    { id: 'sankranti', name: 'Makar Sankranti: kites', greet: 'Happy Makar Sankranti', cta: 'Festival sweets', cat: 'sweets' },
+    { id: 'holi', name: 'Holi: colours', greet: 'Happy Holi', cta: 'Festival sweets', cat: 'sweets' },
+    { id: 'ganpati', name: 'Ganpati: modaks', greet: 'Ganpati Bappa Morya', cta: 'Modak & sweets', cat: 'sweets' },
+    { id: 'diwali', name: 'Diwali: diyas', greet: 'Happy Diwali', cta: 'Diwali sweets', cat: 'sweets' },
+    { id: 'rain', name: 'Monsoon: rain', greet: 'Rainy days, hot chai and pakoda', cta: 'Chai & coffee', cat: 'spices' }
+  ];
   AD.DEFAULT_SETTINGS = {
+    theme: 'auto',                // home banner theme: an id from AD.THEMES
     autoSend: true,               // email + SMS each bill to the customer automatically (live mode + netlify/functions/send-bill.mjs)
     shopName: 'ApnaDukan',
     tagline: 'Taaza rashan, bharosemand daam',

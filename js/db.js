@@ -135,7 +135,14 @@
     updateProduct(id, patch) {
       const l = this.products(), p = l.find(x => x.id === id);
       if (!p) return null;
-      Object.assign(p, patch, { updatedAt: Date.now() });
+      const old = p.price, unit = p.unit, was = p.was, now = Date.now();
+      Object.assign(p, patch, { updatedAt: now });
+      /* a cheaper price: remember what it was (the first price of the day) for the shop's "Price drop" tag */
+      if (p.unit !== unit) delete p.was;
+      else if (old > 0 && p.price !== old) {
+        const day = AD.ymd(new Date(now)), base = was && AD.ymd(new Date(was.at)) === day ? was.price : old;
+        if (p.price < base) p.was = { price: base, at: now }; else delete p.was;
+      }
       set('products', l);
       return p;
     },

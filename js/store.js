@@ -65,6 +65,18 @@
     const ac = $('#ac'); if (ac && !ac.hidden) renderAC(true);
   }
 
+  /* swiped out of the cart (js/fx.js): the whole line goes, with a few seconds to undo */
+  function dropLine(pid, vi) {
+    const c = getCart(), i = c.findIndex(x => x.pid === pid && x.vi === vi); if (i < 0) return;
+    const line = c.splice(i, 1)[0], p = AD.db.getProduct(pid);
+    const show = list => { saveCart(list); refreshCard(pid); if (S.drawer === 'cart' && S.step === 'cart') renderDrawer(); };
+    show(c);
+    AD.ui.undo((p ? p.name : 'Item') + ' removed', () => {
+      const now = getCart(); if (S.step !== 'cart' || now.some(x => x.pid === pid && x.vi === vi)) return;
+      now.splice(i, 0, line); show(now);
+    });
+  }
+
   /* ---------------- search ---------------- */
   const norm = s => String(s || '').toLowerCase();
   function match(p, q) {
@@ -181,11 +193,12 @@
   }
 
   /* ---------------- product card ---------------- */
+  const dropOf = AD.priceDrop;
   function card(p) {
     const vi = selVi(p), price = AD.vPrice(p, vi), mrp = AD.vMrp(p, vi), off = AD.offPct(mrp, price);
     const vs = AD.variants(p), st = stockInfo(p), s = cfg(), z = zone(), held = blocked(p, z);
     return '<article class="pc ' + (p.stock <= 0 || AD.isExpired(p) ? 'oos' : '') + '" id="pc-' + p.id + '">' +
-      '<button type="button" class="pc-img" data-act="pd-open" data-id="' + p.id + '" aria-label="Details of ' + esc(p.name) + '">' + AD.img(p) + (off ? '<span class="off">' + off + '% OFF</span>' : '') + '</button>' +
+      '<button type="button" class="pc-img" data-act="pd-open" data-id="' + p.id + '" aria-label="Details of ' + esc(p.name) + '">' + AD.img(p) + (off ? '<span class="off">' + off + '% OFF</span>' : '') + (dropOf(p) ? '<span class="pdrop">' + ic('arrowRight', 12) + 'Price drop</span>' : '') + '</button>' +
       '<div class="pc-b"><span class="eta">' + (held ? ic('pin', 12) + ' ' + esc(s.city) + ' delivery' : ic('clock', 12) + ' ' + esc(z.eta)) + '</span>' +
       '<h3 title="' + esc(p.name) + '"><button type="button" class="pc-name" data-act="pd-open" data-id="' + p.id + '">' + esc(p.name) + '</button></h3>' +
       (vs.length > 1 ? '<select class="vsel" aria-label="Pack size for ' + esc(p.name) + '" data-change="variant" data-id="' + p.id + '">' +
@@ -220,13 +233,15 @@
      Only what the shop entered is shown: nothing here is guessed. */
   const FOOD = { veg: ['veg', 'Vegetarian'], nonveg: ['nonveg', 'Non-vegetarian'] };
   const PER_UNIT = { kg: 'kg', L: 'litre' };
-  function openDetail(pid) {
+  function openDetail(pid, from) {
     const p = AD.db.getProduct(pid); if (!p) return;
     if (S.pd) S.pd.m.close();
     const m = AD.ui.modal({ title: p.name, wide: true, body: '<div id="pd"></div>', onClose: () => { if (S.pd && S.pd.m === m) S.pd = null; } });
     m.el.querySelector('.modal').classList.add('pd-modal');
     S.pd = { pid, m };
+    const grow = AD.fx && AD.fx.zoomFrom(from);   /* measured before the pop-up covers the page */
     drawDetail();
+    if (grow) grow(m.el);
   }
   function drawDetail() {
     const box = S.pd && S.pd.m.el.isConnected && S.pd.m.el.querySelector('#pd'); if (!box) { S.pd = null; return; }
@@ -253,6 +268,7 @@
         '<small class="pd-cat">' + (I.brand ? '<b>' + t(I.brand) + '</b> · ' : '') + esc(c.name) + '</small>' +
         (food ? '<span class="pd-food ' + food[0] + '"><i aria-hidden="true"></i>' + food[1] + '</span>' : '') +
         '<div class="pd-price"><b>' + inr(price) + '</b>' + (mrp > price ? '<s>MRP ' + inr(mrp) + '</s><span class="pd-off">' + off + '% off</span>' : '<small>MRP</small>') + '</div>' +
+        (dropOf(p) ? '<small class="pd-drop">' + ic('arrowRight', 12) + ' Price dropped by ' + inr(dropOf(p)) + '/' + esc(p.unit) + ' (was ' + inr(p.was.price) + ')</small>' : '') +
         '<small class="mut">Inclusive of all taxes (GST ' + esc(p.gst) + '%)' + (per ? ' · ' + inr(Math.round(price / (AD.vOf(p, vi).m || 1))) + ' per ' + per : '') + '</small>' +
         (vs.length > 1 ? '<label class="f">Pack size<select class="vsel" data-change="variant" data-id="' + p.id + '">' +
           vs.map((v, i) => '<option value="' + i + '"' + (i === vi ? ' selected' : '') + '>' + esc(v.l) + ' — ' + inr(AD.vPrice(p, i)) + '</option>').join('') + '</select></label>'
@@ -389,15 +405,16 @@
     return '<div class="ticker" role="note" aria-label="Store highlights"><div class="ticker-in"><div class="ticker-t">' + row + '</div><div class="ticker-t" aria-hidden="true">' + row + '</div></div></div>';
   }
   function hero(s) {
-    return '<section class="hero"><div class="hero-bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div><div class="wrap hero-in"><div class="hero-txt">' +
-      '<span class="chip live"><i class="dot" aria-hidden="true"></i>' + ic('leaf', 16) + ' Fresh from the ' + esc(s.city) + ' mandi every morning</span>' +
+    const th = AD.season.theme(s);
+    return '<section class="hero' + AD.season.classes(s) + '"><div class="hero-bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>' + AD.season.sky(s) + '<div class="wrap hero-in"><div class="hero-txt">' +
+      '<span class="chip live"><i class="dot" aria-hidden="true"></i>' + ic('leaf', 16) + ' ' + (th ? esc(th.greet) : 'Fresh from the ' + esc(s.city) + ' mandi every morning') + '</span>' +
       '<h1>Daily rashan at your door in <span class="hl">' + esc(s.etaMins) + ' minutes<svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9C55 3 140 2 197 6"/></svg></span></h1>' +
       '<p>Sabzi, fruits, atta, dals, oils, dairy and home essentials from ' + esc(s.shopName) + ', priced at today’s market rates with GST shown on every bill.</p>' +
       '<div class="hero-chips"><button type="button" class="chip" data-act="loc">' + ic('pin', 16) + ' Now delivering all over India</button>' +
       '<span class="chip">' + ic('truck', 16) + ' Free delivery above ' + inr(s.freeAbove) + ' in ' + esc(s.city) + '</span>' +
       '<span class="chip">' + ic('shield', 16) + ' 0% GST on fresh produce</span><span class="chip">' + ic('wallet', 16) + ' UPI, cash or card</span></div>' +
       '<div class="hero-cta"><button type="button" class="btn amber big" data-act="scroll-shop">Start shopping ' + ic('arrowRight', 18) + '</button>' +
-      '<button type="button" class="btn line big" data-act="set-cat" data-cat="veg">Today’s sabzi</button></div></div>' +
+      '<button type="button" class="btn line big" data-act="set-cat" data-cat="' + (th ? th.cat : 'veg') + '">' + (th ? esc(th.cta) : 'Today’s sabzi') + '</button></div></div>' +
       '<div class="hero-art-w"><div class="hero-art">' + HERO_SVG + (AD.HERO_IMG ? '<img data-hero src="' + AD.HERO_IMG + '" alt="Onions, potatoes and fresh vegetables at a market stall">' : '') +
       '<div class="rates" id="rates">' + rates() + '</div></div>' +
       '<div class="float f1" aria-hidden="true"><span class="fi">' + ic('zap', 20) + '</span><span><b>' + esc(s.etaMins) + ' min delivery</b><small>in ' + esc(s.city) + '</small></span></div>' +
@@ -549,6 +566,7 @@
       fc.hidden = !n || !!S.drawer;
       fc.innerHTML = '<span>' + ic('cart', 18) + ' ' + n + ' item' + (n > 1 ? 's' : '') + ' · <b>' + inr(tt.t.total) + '</b></span><span>View cart ' + ic('arrowRight', 16) + '</span>';
     }
+    if (AD.fx) AD.fx.freeDelivery(n, tt.z.freeAbove > 0 && tt.sub >= tt.z.freeAbove);
   }
   function scrollToShop() {
     const el = $('#shop'); if (el) el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
@@ -1099,8 +1117,7 @@
       (t.inter ? r('IGST (included, inter-state)', inr(t.igst, 2)) : r('CGST (included)', inr(t.cgst, 2)) + r('SGST (included)', inr(t.sgst, 2))) + '</div>' +
       r('Delivery charge', tt.fee ? inr(tt.fee) : '<s>' + inr(tt.z.fee) + '</s> <b class="green">FREE</b>') +
       (t.roundOff ? r('Round off', inr(t.roundOff, 2)) : '') +
-      r('Grand total', inr(t.total), 'grand') +
-      (t.savings > 0 ? '<div class="saved">' + ic('tag', 16) + ' You save ' + inr(t.savings) + ' on this order</div>' : '') + '</div>';
+      r('Grand total', inr(t.total), 'grand') + '</div>';
   }
   function renderDrawer() {
     const d = $('#drawer'); if (!d) return;
@@ -1122,7 +1139,7 @@
       const o = AD.db.getOrder(S.lastOrder);
       if (!o) { S.step = 'cart'; return renderDrawer(); }
       d.innerHTML = '<div class="dr-h"><h2>Order placed</h2>' + closeBtn + '</div><div class="dr-b">' +
-        '<div class="box done">' + ic('checkCircle', 48) + '<h3>Thank you, ' + esc(o.customer.name.split(' ')[0]) + '!</h3>' +
+        '<div class="box done">' + AD.TICK + '<h3>Thank you, ' + esc(o.customer.name.split(' ')[0]) + '!</h3>' +
         '<p>Order <b>' + esc(o.no) + '</b>' + testPill(o) + ' is confirmed and should reach you ' + esc((o.delivery && o.delivery.etaLong) || 'in about ' + s.etaMins + ' minutes') + '.</p></div>' +
         '<div class="box rcpt"><h3>Receipt</h3>' + o.t.rows.map(r => '<div class="r"><span>' + esc(r.name) + ' <small>' + esc(r.label) + ' × ' + esc(r.qty) + '</small></span><span>' + inr(r.gross) + '</span></div>').join('') +
         '<div class="r"><span>Taxable value</span><span>' + inr(o.t.taxable, 2) + '</span></div>' +
@@ -1176,7 +1193,7 @@
     }
     S.step = 'cart';
     if (!tt.lines.length) {
-      d.innerHTML = '<div class="dr-h"><h2>My cart</h2>' + closeBtn + '</div><div class="dr-b"><div class="box empty-c">' + ic('cart', 44) +
+      d.innerHTML = '<div class="dr-h"><h2>My cart</h2>' + closeBtn + '</div><div class="dr-b"><div class="box empty-c">' + AD.BASKET + '' +
         '<h3>Your cart is empty</h3><p>Add fresh vegetables, atta, dals and more. ' + esc(etaHead(tt.z)) + ' to ' + esc(where(tt.z)) + '.</p><button type="button" class="btn" data-act="close-drawer">Start shopping</button></div>' + recentOrders() + '</div>';
       return;
     }
@@ -1187,13 +1204,15 @@
       heldBox(tt) +
       '<div class="box fd"><div>' + (left > 0 ? 'Add <b>' + inr(left) + '</b> more for <b>free delivery</b>' : ic('check', 16) + ' <b>Yay! You get free delivery</b>') + '</div>' +
       '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '"><i style="width:' + pct + '%"></i></div></div>' +
-      '<div class="box items">' + tt.lines.map(l =>
-        '<div class="ci-row">' + AD.img(l._p) + '<div class="ci-t"><button type="button" class="ci-name" data-act="pd-open" data-id="' + l.pid + '" aria-label="Details of ' + esc(l.name) + '">' + esc(l.name) + '</button><small>' + esc(l.label) + (AD.isExpired(l._p) ? ' · <b class="red">Expired: please remove</b>' : '') + '</small>' +
+      '<div class="box items sw">' + tt.lines.map(l =>
+        '<div class="ci-row" data-id="' + l.pid + '" data-vi="' + l.vi + '">' + AD.img(l._p) + '<div class="ci-t"><button type="button" class="ci-name" data-act="pd-open" data-id="' + l.pid + '" aria-label="Details of ' + esc(l.name) + '">' + esc(l.name) + '</button><small>' + esc(l.label) + (AD.isExpired(l._p) ? ' · <b class="red">Expired: please remove</b>' : '') + '</small>' +
         '<span><b>' + inr(l.price * l.qty) + '</b>' + (l.mrp > l.price ? ' <s>' + inr(l.mrp * l.qty) + '</s>' : '') + '</span></div>' +
         '<div class="step"><button type="button" data-act="dec" data-id="' + l.pid + '" data-vi="' + l.vi + '" aria-label="Remove one ' + esc(l.name) + '">' + ic('minus', 16) + '</button><span>' + l.qty + '</span>' +
-        '<button type="button" data-act="inc" data-id="' + l.pid + '" data-vi="' + l.vi + '" aria-label="Add one ' + esc(l.name) + '">' + ic('plus', 16) + '</button></div></div>').join('') + '</div>' +
+        '<button type="button" data-act="inc" data-id="' + l.pid + '" data-vi="' + l.vi + '" aria-label="Add one ' + esc(l.name) + '">' + ic('plus', 16) + '</button></div></div>').join('') + '<small class="mut sw-hint">Swipe an item left to remove it</small></div>' +
       billBox(tt, s) + '<p class="mut sm">Prices include GST. Fresh produce is GST-free.</p>' + recentOrders() + '</div>' +
-      '<div class="dr-f"><button type="button" class="btn block big split" data-act="to-checkout"' + (tt.held.length ? ' disabled' : '') + '><span><b>' + inr(t.total) + '</b><small>TOTAL</small></span><span>Proceed to checkout ' + ic('arrowRight', 18) + '</span></button></div>';
+      '<div class="dr-f">' + (t.savings > 0 ? '<div class="saved">' + ic('tag', 16) + '<span>You save <b data-save="' + t.savings + '">' + inr(t.savings) + '</b> on this order</span></div>' : '') +
+      '<button type="button" class="btn block big split" data-act="to-checkout"' + (tt.held.length ? ' disabled' : '') + '><span><b>' + inr(t.total) + '</b><small>TOTAL</small></span><span>Proceed to checkout ' + ic('arrowRight', 18) + '</span></button></div>';
+    if (AD.fx) AD.fx.cartDrawn(d, pct);
   }
   function heldBox(tt) {
     if (!tt.held.length) return '';
@@ -1475,6 +1494,7 @@
     'add': el => changeQty(el.dataset.id, +el.dataset.vi, 1),
     'inc': el => changeQty(el.dataset.id, +el.dataset.vi, 1),
     'dec': el => changeQty(el.dataset.id, +el.dataset.vi, -1),
+    'drop-line': el => dropLine(el.dataset.id, +el.dataset.vi),
     'ac-pick': el => reveal(el.dataset.id),
     'ac-go': el => quickGo(el.dataset.go),
     'ac-add': el => { changeQty(el.dataset.id, +el.dataset.vi, 1); },
@@ -1572,7 +1592,7 @@
     'instock': el => { S.inStock = el.checked; renderGrid(); },
     'sort': el => { S.sort = el.value; renderGrid(); },
     'variant': el => { S.sel[el.dataset.id] = +el.value; refreshCard(el.dataset.id); const s = document.querySelector((S.pd ? '#pd' : '#pc-' + el.dataset.id) + ' .vsel'); if (s) s.focus(); },
-    'pd-open': el => openDetail(el.dataset.id),
+    'pd-open': el => openDetail(el.dataset.id, el),
     'pay': el => { S.pay = el.value; $$('.pay').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); const n = $('#pay-note'); if (n) n.innerHTML = payNote(); }
   });
 

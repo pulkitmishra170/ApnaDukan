@@ -1,8 +1,10 @@
 /*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
-/* ApnaDukan — storefront motion: scroll reveals, count-up stats, hero tilt, fly-to-cart, confetti, ripples, back-to-top.
-   Storefront only (body.store). Everything is skipped when the visitor asks for reduced motion. */
+/* ApnaDukan — motion: scroll reveals, count-up stats, hero tilt, fly-to-cart, confetti, ripples, back-to-top,
+   free-delivery celebration, savings counter, product photo zoom, swipe to remove.
+   Mostly storefront only (body.store); the back office uses the photo zoom, swipe to remove, counters and the saved-bill tick. Everything is skipped when the visitor asks for reduced motion. */
 (function () {
   'use strict';
+  const AD = window.AD;
   const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const isStore = () => document.body.classList.contains('store');
   const raf = fn => requestAnimationFrame(fn);
@@ -92,7 +94,7 @@
       scan(n, t.id === 'app' || t.id === 'grid');
       counters(n);
       const done = n.matches('.box.done') ? n : n.querySelector('.box.done');
-      if (done) raf(() => confetti(done));
+      if (done) setTimeout(() => { if (done.isConnected) confetti(done); }, calm() ? 0 : 650);   /* after the tick has drawn itself */
     }));
   }).observe(document.body, { childList: true, subtree: true });
 
@@ -221,6 +223,140 @@
     if (!isStore() || e.target.id !== 'price') return;
     const v = document.getElementById('price-v'); if (v) bump(v);
   });
+
+  /* ---------- free delivery reached: a banner, and the cart's bar glows ----------
+     Once per cart (emptying the cart resets it). A cart that already had free delivery when the page opened stays quiet. */
+  let wasFree = null, cheered = false, glowUntil = 0;
+  const TRUCK = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (AD.ICONS.truck || '') + '</svg>';
+  function freeDelivery(items, free) {
+    const first = wasFree === null, reached = free && !wasFree;
+    wasFree = free;
+    if (!items) { cheered = false; return; }
+    if (first || !reached || cheered || !isStore()) return;
+    cheered = true;
+    glowUntil = Date.now() + 1800;
+    const old = document.getElementById('fd-pop'); if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = 'fd-pop'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="fd-truck">' + TRUCK + '</span><span><b>Free delivery unlocked!</b><small>No delivery charge on this order</small></span>';
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add('out'), 2800);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  /* ---------- cart drawer redrawn: the bar moves on from where it was, the savings count up or down ---------- */
+  let cartEl = null, barAt = 0, saveAt = 0;
+  const rupees = n => '₹' + Math.round(n).toLocaleString('en-IN');
+  function cartDrawn(d, pct) {
+    if (d !== cartEl) { cartEl = d; barAt = 0; saveAt = 0; }   /* just opened: start from zero */
+    const from = barAt, bar = d.querySelector('.fd .prog i'), box = d.querySelector('.fd'), out = d.querySelector('[data-save]');
+    barAt = pct;
+    if (calm()) { saveAt = out ? +out.dataset.save : 0; return; }
+    if (bar && from !== pct) { bar.style.width = from + '%'; void bar.offsetWidth; bar.style.width = pct + '%'; }
+    if (box && Date.now() < glowUntil) box.classList.add('won');
+    if (!out) { saveAt = 0; return; }
+    const a = saveAt, b = +out.dataset.save, final = out.textContent;
+    if (a === b) return;
+    const t0 = performance.now(), dur = 700;
+    out.textContent = rupees(a);
+    const step = now => {
+      if (!out.isConnected) return;                  /* redrawn again: the new line carries on from saveAt */
+      const p = Math.min(1, Math.max(0, (now - t0) / dur));
+      saveAt = a + (b - a) * (1 - Math.pow(1 - p, 3));
+      out.textContent = p < 1 ? rupees(saveAt) : final;
+      if (p < 1) raf(step); else { saveAt = b; bump(out); }
+    };
+    raf(step);
+    setTimeout(() => { if (out.isConnected) { out.textContent = final; saveAt = b; } }, dur + 300);   /* always land on the real amount */
+  }
+
+  /* ---------- product photo grows from the card into the details pop-up ---------- */
+  function zoomFrom(el, target) {
+    const host = el && el.closest && el.closest('.pc,.ci-row,tr'), img = host && host.querySelector('img');
+    if (!img || calm() || !img.animate || !img.naturalWidth) return null;
+    const a = (img.closest('.pc-img') || img).getBoundingClientRect(), src = img.currentSrc || img.src;
+    if (!a.width || a.bottom < 0 || a.top > window.innerHeight) return null;
+    return pop => {
+      const box = pop.querySelector('.modal'), to = pop.querySelector(target || '.pd-img');
+      if (!box || !to) return;
+      box.classList.add('zoom');                     /* the pop-up only fades in, so the photo's place is already final */
+      const b = to.getBoundingClientRect(), fly = document.createElement('img');
+      if (!b.width) { box.classList.remove('zoom'); return; }
+      fly.src = src; fly.alt = ''; fly.className = 'pd-fly';
+      document.body.appendChild(fly);
+      const at = r => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+      Object.assign(fly.style, at(b));
+      let ended = false;
+      const end = () => { if (ended) return; ended = true; box.classList.add('zoomed'); fly.remove(); };
+      fly.animate([at(a), at(b)], { duration: 380, easing: 'cubic-bezier(.2,.75,.2,1)' }).onfinish = end;
+      setTimeout(end, 600);
+    };
+  }
+
+  /* ---------- cart: swipe an item left to remove it (touch screens; the − button does the same) ---------- */
+  const ROWS = '.items.sw .ci-row,.line.sw';
+  let sw = null, swiped = 0, swipedRow = null;
+  document.addEventListener('pointerdown', e => {
+    sw = null;
+    if (e.pointerType === 'mouse' || !e.isPrimary || !e.target.closest) return;
+    const row = e.target.closest(ROWS);
+    if (row && !e.target.closest('.step,.qty,.seg,.icon-btn,input,select')) sw = { row, x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!sw || e.pointerId !== sw.id) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (!sw.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }   /* scrolling the cart */
+      if (dx > -10) return;
+      sw.on = true; sw.row.classList.add('drag');
+    }
+    sw.dx = Math.min(0, dx);
+    sw.row.style.transform = 'translateX(' + sw.dx + 'px)';
+    sw.row.classList.toggle('far', -sw.dx > sw.row.offsetWidth * 0.35);
+  }, { passive: true });
+  function swipeEnd(e) {
+    if (!sw || e.pointerId !== sw.id) return;
+    const { row, on, dx } = sw; sw = null;
+    if (!on) return;
+    swiped = Date.now(); swipedRow = row;
+    row.classList.remove('drag');
+    const go = e.type === 'pointerup' && -dx > row.offsetWidth * 0.35;
+    if (!go) { row.style.transform = ''; row.classList.remove('far'); return; }
+    row.style.transform = 'translateX(-110%)';
+    setTimeout(() => AD.actions[row.dataset.drop || 'drop-line'](row), calm() ? 0 : 180);   /* even if the cart was redrawn meanwhile */
+  }
+  document.addEventListener('pointerup', swipeEnd);
+  document.addEventListener('pointercancel', swipeEnd);
+  document.addEventListener('click', e => {            /* the finger lifting after a swipe is not a tap */
+    if (Date.now() - swiped < 350 && swipedRow && swipedRow.contains(e.target)) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  /* ---------- back office ---------- */
+  /* a number counts from one value to another; it always ends on the exact text already on the page */
+  function roll(el, from) {
+    const to = +el.dataset.n, final = el.textContent, money = final.indexOf('₹') >= 0;
+    if (calm() || !(Math.abs(to - from) >= 1)) return;
+    const t0 = performance.now(), dur = 800, show = n => { el.textContent = money ? rupees(n) : Math.round(n).toLocaleString('en-IN'); };
+    show(from);
+    const step = now => {
+      if (!el.isConnected) return;
+      const p = Math.min(1, Math.max(0, (now - t0) / dur));
+      if (p < 1) { show(from + (to - from) * (1 - Math.pow(1 - p, 3))); raf(step); } else el.textContent = final;
+    };
+    raf(step);
+    setTimeout(() => { el.textContent = final; }, dur + 200);
+  }
+  /* the tick after a bill is saved or an order is delivered */
+  function done(title, note) {
+    const old = document.getElementById('ok-pop'); if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = 'ok-pop'; el.setAttribute('role', 'status');
+    el.innerHTML = AD.TICK + '<span><b></b><small></small></span>';
+    el.querySelector('b').textContent = title; el.querySelector('small').textContent = note;
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add('out'), 2600);
+    setTimeout(() => el.remove(), 3000);
+  }
+  AD.fx = { freeDelivery, cartDrawn, zoomFrom, roll, done };
 
   /* ---------- ripple on buttons and tiles ---------- */
   document.addEventListener('pointerdown', e => {
