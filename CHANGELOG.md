@@ -2,6 +2,10 @@
 
 The version number is `AD.VERSION` in `js/data.js`. It is shown in Admin → Shop settings.
 
+## 1.2.6 (January 2027)
+
+- The shop opens with a short animated screen (logo, shop name and tagline), then shows the main page. Tap to skip it.
+
 ## 1.2.5 (December 2026)
 
 - Anjeer Barfi has a photo. A photo uploaded in Admin → Inventory stays.

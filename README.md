@@ -1,6 +1,6 @@
 # ApnaDukan: *Taaza rashan, bharosemand daam*
 
-**Version 1.2.5** · [what’s new](CHANGELOG.md)
+**Version 1.2.6** · [what’s new](CHANGELOG.md)
 
 A grocery storefront with an admin back office and a POS billing desk. It is plain HTML, CSS and JavaScript, so there is nothing to install or build.
 
@@ -233,6 +233,7 @@ The app works fully offline. Only the Google font loads from the internet, and t
 | `js/store.js` | Storefront: search + autocomplete, filters, product cards, cart drawer, checkout |
 | `js/admin.js` | Login, dashboard, POS billing, inventory & live prices, online orders, invoice history, settings |
 | `js/invoice.js` | Thermal 80 mm and A4 GST invoice layouts + `window.print()` |
+| `js/splash.js` | Opening screen: logo and shop name, then the shop (styles in `css/splash.css`) |
 | `js/app.js` | Hash router, event delegation, live refresh across tabs |
 | `js/vendor/` | Pinned copies of the Supabase library (used only in live mode) and Leaflet (the tracking map) |
 | `404.html` | "Page not found", also shown for files that are never published |
