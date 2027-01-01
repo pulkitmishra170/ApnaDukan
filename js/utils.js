@@ -37,6 +37,10 @@
   /* product details the shop enters in Admin → Products (p.info): brand, dates of the batch on sale, maker, and so on.
      Dates are 'YYYY-MM-DD' strings and count in the shop's local day: a product is still sellable on its expiry date. */
   const INFO_FIELDS = ['brand', 'about', 'mfg', 'exp', 'shelf', 'origin', 'maker', 'fssai', 'ingredients', 'storage', 'food'];
+  /* ₹ cheaper than it was, in the last 24 hours (js/db.js notes the earlier price) */
+  const priceDrop = p => p.was && p.was.price > p.price && Date.now() - p.was.at < 864e5 ? p.was.price - p.price : 0;
+  const BASKET = '<svg class="basket" viewBox="0 0 120 110" aria-hidden="true"><g class="bk"><path d="M34 50C34 8 86 8 86 50" fill="none" stroke="#b45309" stroke-width="5"/><circle class="v1" cx="46" cy="48" r="12" fill="#ef4444"/><path class="v2" d="M62 50 70 20l10 30z" fill="#f97316"/><circle class="v3" cx="88" cy="50" r="9" fill="#22c55e"/><path d="M16 50h88l-10 46a8 8 0 0 1-8 6H34a8 8 0 0 1-8-6z" fill="#f59e0b"/><path d="M14 46h92v10H14zM24 72h72M28 88h64M44 58l4 42M76 58l-4 42M60 58v42" fill="#d97706" stroke="#d97706" stroke-width="3"/></g></svg>';
+  const TICK = '<svg class="ok-tick" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><path pathLength="1" d="M29 52l14 14 29-31"/></svg>';
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const dayNo = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : null; };
   /* days from today to the product's expiry: 0 = expires today, negative = expired; null when no expiry date is set */
@@ -196,6 +200,18 @@
       while (root.children.length > 3) root.firstChild.remove();
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 250); }, type === 'ok' ? 2600 : 4200);
     },
+    /* something was removed: a few seconds to take it back */
+    undo(msg, back) {
+      const root = $('#toast-root'); if (!root) return;
+      root.querySelectorAll('.undo').forEach(x => x.remove());
+      const el = document.createElement('div');
+      el.className = 'toast undo'; el.setAttribute('role', 'status');
+      el.innerHTML = '<span></span><button type="button">Undo</button>';
+      el.querySelector('span').textContent = msg;
+      el.querySelector('button').addEventListener('click', () => { el.remove(); back(); });
+      root.appendChild(el);
+      setTimeout(() => el.remove(), 5000);
+    },
     modal(o) {
       o = o || {};
       const id = uid();
@@ -269,7 +285,7 @@
 
   Object.assign(AD, {
     $, $$, r2, r3, esc, inr, num, money, pad, dayKey, fmtDate, fmtTime, fmtDT, uid, debounce, brand,
-    variants, vOf, vPrice, vMrp, offPct, defVi, INFO_FIELDS, ymd, expiry, isExpired, fmtYmd, computeBill, rupeesInWords, personName, NAME_HELP,
+    variants, vOf, vPrice, vMrp, offPct, defVi, INFO_FIELDS, ymd, priceDrop, BASKET, TICK, expiry, isExpired, fmtYmd, computeBill, rupeesInWords, personName, NAME_HELP,
     downloadFile, csv, resizeImage, fallbackImg, img, failedImgs: failed, ui
   });
 })();

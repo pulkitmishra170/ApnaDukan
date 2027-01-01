@@ -7,7 +7,7 @@
   const el = document.getElementById('splash'), app = document.getElementById('app');
   if (!el || !app) return;
   const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const MIN = calm ? 600 : 1900, MAX = 8000;
+  const MIN = calm ? 600 : +el.dataset.min || 1900, MAX = 8000;
   const root = document.documentElement;
   let played = false, ready = false, done = false;
 
@@ -20,7 +20,7 @@
       box.textContent = m ? m[1] : name;
       if (m) { const b = document.createElement('span'); b.textContent = m[2]; box.appendChild(b); }
     }
-    if (s.tagline) el.querySelector('.sp-tag').textContent = s.tagline;
+    if (s.tagline && !('keep' in el.querySelector('.sp-tag').dataset)) el.querySelector('.sp-tag').textContent = s.tagline;
   } catch (e) { /* storage blocked or empty: keep the standard name */ }
 
   root.classList.add('splash-on');

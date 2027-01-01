@@ -2,6 +2,17 @@
 
 The version number is `AD.VERSION` in `js/data.js`. It is shown in Admin → Shop settings.
 
+## 1.2.7 (January 2027)
+
+- When a cart reaches free delivery, a banner says so and the cart's delivery bar glows (once per cart).
+- "You save ₹…" counts up in the cart, and is now next to the checkout button so it is always in view.
+- Tapping a product makes its photo grow into the details page.
+- A big green tick draws itself when an order is placed, and the empty cart shows a swinging basket.
+- Products that became cheaper in the last 24 hours carry a "Price drop" tag.
+- On touch screens, swipe an item left in the cart to remove it, with Undo.
+- The home banner follows the time of day, and has themes for Makar Sankranti, Holi, Ganpati, Diwali and the monsoon. They switch on by date; choose one yourself in Admin → Shop settings → Home banner theme. Holi, Ganpati and Diwali dates are listed up to 2029 in `js/season.js`.
+- The back office has them too: an opening screen, the same scenery on the login page and a greeting on the dashboard, numbers that count up, a tick when a bill is saved, a price drop note in the inventory, photo zoom into the edit form, and Undo when an item is removed from a bill (button, or swipe left on touch screens).
+
 ## 1.2.6 (January 2027)
 
 - The shop opens with a short animated screen (logo, shop name and tagline), then shows the main page. Tap to skip it.

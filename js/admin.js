@@ -24,7 +24,7 @@
     const setup = needSetup();
     document.body.className = 'login-page';
     const s = cfg();
-    $('#app').innerHTML = '<div class="login"><div class="login-art">' +
+    $('#app').innerHTML = '<div class="login"><div class="login-art' + AD.season.classes(s) + '">' + AD.season.sky(s) +
       '<a class="logo light" href="index.html"><span class="logo-mark">' + ic('store', 22) + '</span><span class="logo-t"><b>' + AD.brand(s.shopName) + '</b><small>' + esc(s.tagline) + '</small></span></a>' +
       '<div><h1>Run the whole dukan from one screen</h1><ul class="feat">' +
       [['receipt', 'Counter billing with automatic CGST + SGST'], ['zap', 'Change today’s prices and stock, live on the website'], ['truck', 'Turn online orders into GST bills in one click'], ['printer', 'Thermal 80 mm and A4 invoices']].map(f => '<li>' + ic(f[0], 20) + f[1] + '</li>').join('') +
@@ -174,6 +174,7 @@
   }
 
   /* ======================= DASHBOARD ======================= */
+  let dashSeen = false;
   function vDashboard() {
     const s = cfg(), inv = AD.db.invoices(), ords = AD.db.orders(), prods = AD.db.products();
     const tk = AD.dayKey();
@@ -195,13 +196,14 @@
     inv.filter(i => new Date(i.date).getTime() >= since).forEach(i => i.t.rows.forEach(r => { top[r.name] = (top[r.name] || 0) + r.net; }));
     const topList = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const maxTop = Math.max(1, ...topList.map(x => x[1]));
-    const kpi = (icn, cls, val, label, sub, href) => '<a class="kpi ' + cls + '" href="' + href + '"><span class="k-ic">' + ic(icn, 20) + '</span><b>' + val + '</b><span>' + label + '</span><small>' + sub + '</small></a>';
+    const kpi = (icn, cls, n, val, label, sub, href) => '<a class="kpi ' + cls + '" href="' + href + '"><span class="k-ic">' + ic(icn, 20) + '</span><b data-n="' + n + '">' + val + '</b><span>' + label + '</span><small>' + sub + '</small></a>';
 
-    $('#aview').innerHTML = '<div class="kpis">' +
-      kpi('wallet', 'k-g', inr(sales), 'Today’s total sales', todays.length + ' bill' + (todays.length === 1 ? '' : 's') + ' today', '#admin-invoices') +
-      kpi('receipt', 'k-b', num(inv.length, 0), 'Total bills generated', 'Next: ' + esc(AD.db.peekNo('INV')), '#admin-invoices') +
-      kpi('truck', 'k-a' + (pend.length ? ' hot' : ''), pend.length, 'Pending online orders', packed.length + ' packed, awaiting delivery' + (packed.filter(o => TK.plan(o).late).length ? ' · ' + packed.filter(o => TK.plan(o).late).length + ' late' : ''), '#admin-orders') +
-      kpi('alert', 'k-r' + (low.length ? ' alert' : ''), low.length, 'Low-stock alerts', (low.filter(x => x.state === 'out').length ? low.filter(x => x.state === 'out').length + ' out of stock · ' : '') + (soon ? soon + ' may run out soon' : 'Below their alert level'), '#admin-inventory') +
+    const th = AD.season.theme(s);
+    $('#aview').innerHTML = '<div class="adm-hi' + AD.season.classes(s) + '">' + AD.season.sky(s) + '<b>' + AD.season.hello() + '!</b><small>' + (th ? esc(th.greet) + ' from ' : 'Here is today at ') + esc(s.shopName) + '</small></div><div class="kpis">' +
+      kpi('wallet', 'k-g', sales, inr(sales), 'Today’s total sales', todays.length + ' bill' + (todays.length === 1 ? '' : 's') + ' today', '#admin-invoices') +
+      kpi('receipt', 'k-b', inv.length, num(inv.length, 0), 'Total bills generated', 'Next: ' + esc(AD.db.peekNo('INV')), '#admin-invoices') +
+      kpi('truck', 'k-a' + (pend.length ? ' hot' : ''), pend.length, pend.length, 'Pending online orders', packed.length + ' packed, awaiting delivery' + (packed.filter(o => TK.plan(o).late).length ? ' · ' + packed.filter(o => TK.plan(o).late).length + ' late' : ''), '#admin-orders') +
+      kpi('alert', 'k-r' + (low.length ? ' alert' : ''), low.length, low.length, 'Low-stock alerts', (low.filter(x => x.state === 'out').length ? low.filter(x => x.state === 'out').length + ' out of stock · ' : '') + (soon ? soon + ' may run out soon' : 'Below their alert level'), '#admin-inventory') +
       '</div><div class="cols">' +
       '<section class="panel"><h3>Sales, last 7 days <span class="mut">' + inr(week) + '</span> <a class="link" href="#admin-sales">Sales report ' + ic('arrowRight', 14) + '</a></h3><div class="bars">' +
       days.map(d => '<div class="brow ' + (d.today ? 'today' : '') + '"><span>' + d.label + '</span><span class="bar"><i style="width:' + (d.v / maxD * 100) + '%"></i></span><b>' + inr(d.v) + '</b></div>').join('') + '</div></section>' +
@@ -228,6 +230,12 @@
       '<section class="panel"><h3>Recent bills <a class="link" href="#admin-invoices">History ' + ic('arrowRight', 14) + '</a></h3>' +
       (inv.length ? inv.slice(0, 5).map(i => '<div class="lrow"><div><b>' + esc(i.no) + '</b>' + (i.demo ? ' <span class="pill demo">TEST</span>' : '') + '<small>' + esc(AD.fmtDT(i.date)) + ' · ' + esc(i.customer.name || 'Walk-in Customer') + '</small></div><button type="button" class="btn sm ghost" data-act="iv-view" data-no="' + esc(i.no) + '">' + inr(i.t.total) + ' ' + ic('printer', 14) + '</button></div>').join('') : '<p class="mut">No bills yet.</p>') + '</section>' +
       '</div>' + (inv.some(i => i.demo) || ords.some(o => o.demo) ? '<p class="mut sm demo-note">These figures include TEST bills and orders (sample data or demo mode), which are not real sales. Clear them from <a href="#admin-settings">Shop settings</a> before real trading or an audit.</p>' : '');
+    if (!dashSeen) {                                   /* once per visit: the dashboard redraws itself when data changes */
+      dashSeen = true;
+      const v = $('#aview'); v.classList.add('first');
+      setTimeout(() => v.classList.remove('first'), 1600);
+      v.querySelectorAll('.kpi [data-n]').forEach(b => AD.fx.roll(b, 0));
+    }
   }
 
   /* ======================= POS BILLING ======================= */
@@ -309,10 +317,10 @@
   function posLines() {
     const el = $('#pos-lines'); if (!el) return;
     const lines = billLines();
-    if (!lines.length) { el.innerHTML = '<div class="pempty">' + ic('receipt', 32) + '<p>Tap a product or type its SKU and press Enter to start the bill.</p></div>'; return; }
+    if (!lines.length) { el.innerHTML = '<div class="pempty">' + AD.BASKET + '<p>Tap a product or type its SKU and press Enter to start the bill.</p></div>'; return; }
     el.innerHTML = lines.map(l => {
       const p = AD.db.getProduct(l.pid), vs = AD.variants(p);
-      return '<div class="line" id="ln-' + l.key + '"><div class="line-top"><div><b>' + esc(l.name) + '</b><small>' + esc(l.sku) + ' · GST ' + l.gst + '% · MRP ' + inr(l.mrp) + '</small></div>' +
+      return '<div class="line sw" id="ln-' + l.key + '" data-key="' + l.key + '" data-drop="pos-rm"><div class="line-top"><div><b>' + esc(l.name) + '</b><small>' + esc(l.sku) + ' · GST ' + l.gst + '% · MRP ' + inr(l.mrp) + '</small></div>' +
         '<button type="button" class="icon-btn sm" data-act="pos-rm" data-key="' + l.key + '" aria-label="Remove ' + esc(l.name) + '">' + ic('trash', 16) + '</button></div>' +
         '<div class="line-mid">' + (vs.length > 1 ? '<select class="cell-sel" data-change="pos-vi" data-key="' + l.key + '" aria-label="Pack size">' + vs.map((v, i) => '<option value="' + i + '"' + (i === l.vi ? ' selected' : '') + '>' + esc(v.l) + '</option>').join('') + '</select>' : '<span class="tagl">' + esc(l.label) + '</span>') +
         '<span class="mut">× ' + inr(l.price) + '</span></div>' +
@@ -347,6 +355,7 @@
     else if (tend < total) out.innerHTML = '<div class="change bad">' + ic('alert', 18) + '<span>Short by</span><b>' + inr(total - tend, 2) + '</b></div>';
     else out.innerHTML = '<div class="change good">' + ic('cash', 18) + '<span>Balance to return</span><b>' + inr(tend - total, 2) + '</b></div>';
   }
+  let saidSave = 0;
   function posTotals() {
     const t = posBill(), el = $('#pos-tot'); if (!el) return;
     t.rows.forEach(r => { const a = document.getElementById('amt-' + r.key); if (a) a.innerHTML = (r.lineDisc > 0 ? '<s>' + inr(r.gross, 2) + '</s> ' : '') + inr(r.afterLine, 2); });
@@ -357,8 +366,11 @@
       row('Taxable value', inr(t.taxable, 2)) + row('CGST', inr(t.cgst, 2)) + row('SGST', inr(t.sgst, 2)) +
       '<details class="slabs"><summary>GST by slab</summary>' + t.slabs.map(x => row('GST ' + x.rate + '% on ' + inr(x.taxable, 2), 'C ' + inr(x.cgst, 2) + ' · S ' + inr(x.sgst, 2))).join('') + '</details>' +
       (t.roundOff ? row('Round off', (t.roundOff > 0 ? '+' : '') + inr(t.roundOff, 2)) : '') +
-      row('Grand total', inr(t.total), 'grand') + (t.savings > 0 ? '<div class="saved">' + ic('tag', 16) + ' Customer saves ' + inr(t.savings) + ' against MRP</div>' : '')
+      row('Grand total', inr(t.total), 'grand') + (t.savings > 0 ? '<div class="saved">' + ic('tag', 16) + '<span>Customer saves <b data-n="' + t.savings + '">' + inr(t.savings) + '</b> against MRP</span></div>' : '')
       : '<p class="mut sm">Totals, CGST and SGST appear here as you add items.</p>';
+    const save = el.querySelector('.saved [data-n]');
+    if (save) AD.fx.roll(save, saidSave);
+    saidSave = t.count ? t.savings : 0;
     const sv = $('#pos-save');
     sv.disabled = !t.count;
     sv.innerHTML = ic('printer', 18) + ' Save & Print Bill' + (t.count ? ' · ' + inr(t.total) : '');
@@ -427,7 +439,8 @@
     const fmt = P.fmt;
     P = freshPos(); P.fmt = fmt; savePos();
     vPos();
-    AD.ui.toast('Bill ' + inv.no + ' saved · stock updated');
+    document.querySelectorAll('#toast-root .undo').forEach(x => x.remove());      /* that bill is closed */
+    AD.fx.done('Bill ' + inv.no + ' saved', inr(t.total) + ' · stock updated');
     AD.invoice.open(inv, { fmt, autoPrint: true });
     autoSendBill(inv);
   }
@@ -512,7 +525,7 @@
     const inp = (f, step) => '<input class="cell-in' + (f === 'stock' ? ' stock-in' : '') + '" type="number" min="0" step="' + step + '" value="' + p[f] + '" data-change="inv-f" data-id="' + p.id + '" data-f="' + f + '" aria-label="' + f + ' of ' + esc(p.name) + '">';
     return '<tr id="ir-' + p.id + '" class="' + (low ? 'low' : '') + '"><td><div class="pcell">' +
       '<label class="ph-up" title="Upload a photo for ' + esc(p.name) + '">' + AD.img(p) + '<span>' + ic('upload', 14) + '</span>' +
-      '<input type="file" accept="image/png,image/jpeg,image/webp" data-change="inv-photo" data-id="' + p.id + '" aria-label="Upload photo for ' + esc(p.name) + '"></label><div><b>' + esc(p.name) + '</b><small>per ' + esc(p.unit) + ' · ' + AD.variants(p).map(v => esc(v.l)).join(', ') + '</small><small class="inv-more">' + esc(p.sku) + ' · ' + esc(c.short) + '</small>' + mkTag(p) + '</div></div></td>' +
+      '<input type="file" accept="image/png,image/jpeg,image/webp" data-change="inv-photo" data-id="' + p.id + '" aria-label="Upload photo for ' + esc(p.name) + '"></label><div><b>' + esc(p.name) + '</b><small>per ' + esc(p.unit) + ' · ' + AD.variants(p).map(v => esc(v.l)).join(', ') + '</small><small class="inv-more">' + esc(p.sku) + ' · ' + esc(c.short) + '</small>' + mkTag(p) + (AD.priceDrop(p) ? '<small class="pd-drop">' + ic('arrowRight', 12) + ' Price drop: was ' + inr(p.was.price) + '</small>' : '') + '</div></div></td>' +
       '<td><code>' + esc(p.sku) + '</code></td><td>' + esc(c.short) + '</td>' +
       '<td class="num">' + inp('mrp', '0.5') + '</td><td class="num">' + inp('price', '0.5') + '</td>' +
       '<td><select class="cell-sel" data-change="inv-f" data-id="' + p.id + '" data-f="gst" aria-label="GST slab of ' + esc(p.name) + '">' + AD.GST_SLABS.map(g => '<option value="' + g + '"' + (+p.gst === g ? ' selected' : '') + '>' + g + '%</option>').join('') + '</select></td>' +
@@ -552,7 +565,7 @@
     const n = AD.db.products().filter(p => p.sku.startsWith(pre)).map(p => parseInt(p.sku.slice(pre.length), 10) || 0);
     return pre + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, '0');
   }
-  function productForm(orig) {
+  function productForm(orig, from) {
     const isNew = !orig;
     const p = orig ? JSON.parse(JSON.stringify(orig)) : { id: 'p-' + AD.uid(), sku: nextSku('veg'), name: '', alt: '', cat: 'veg', unit: 'kg', mrp: '', price: '', gst: 0, stock: '', variants: [{ l: '500 g', m: 0.5 }, { l: '1 kg', m: 1 }], img: '', featured: false };
     let img = p.img || '';
@@ -654,7 +667,9 @@
       AD.ui.toast((isNew ? d.name + ' added, now live on the storefront' : d.name + ' updated') + (AD.isExpired(d) ? '. Its expiry date has passed, so customers see it as Expired and can’t buy it' : ''), AD.isExpired(d) ? 'warn' : undefined);
       invRows(); invStats();
     });
+    const grow = AD.fx.zoomFrom(from, '.pf-img>img');
     prev(); drawVars();
+    if (grow) grow(m.el);
   }
 
   /* ======================= ONLINE ORDERS ======================= */
@@ -1230,7 +1245,8 @@
       fld('lowStock', 'Low-stock alert below (units)', 'number', ' min="1" step="1"') +
       fld('stockDays', 'Warn when stock lasts under (days)', 'number', ' min="0" max="60" step="1"') +
       fld('reorderDays', 'Reorder list: order enough for (days)', 'number', ' min="1" max="90" step="1"') +
-      '<label class="f">Default print format<select id="set-printFmt" class="in"><option value="thermal"' + (s.printFmt === 'thermal' ? ' selected' : '') + '>Thermal 80 mm</option><option value="a4"' + (s.printFmt === 'a4' ? ' selected' : '') + '>A4</option></select></label></div>' +
+      '<label class="f">Default print format<select id="set-printFmt" class="in"><option value="thermal"' + (s.printFmt === 'thermal' ? ' selected' : '') + '>Thermal 80 mm</option><option value="a4"' + (s.printFmt === 'a4' ? ' selected' : '') + '>A4</option></select></label>' +
+      '<label class="f">Home banner theme<select id="set-theme" class="in">' + AD.THEMES.map(t => '<option value="' + t.id + '"' + (t.id === (s.theme || 'auto') ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('') + '</select></label></div>' +
       '<label class="f">Invoice footer note<input id="set-footerNote" class="in" value="' + esc(s.footerNote) + '"></label>' +
       '<div class="err" id="set-err" role="alert"></div><button class="btn" type="submit">' + ic('check', 18) + ' Save settings</button></form>' +
       '<div class="set-r"><form class="panel dlv" id="dlv" data-submit="settings" novalidate><h3>' + ic('truck', 20) + ' Delivery across India</h3>' +
@@ -1305,7 +1321,7 @@
   }
   function saveSettings() {
     const s = Object.assign({}, cfg());
-    ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'stateEta', 'indiaEta', 'hubs', 'openTime', 'closeTime', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
+    ['shopName', 'tagline', 'address', 'city', 'state', 'pincode', 'phone', 'gstin', 'hours', 'footerNote', 'printFmt', 'theme', 'stateEta', 'indiaEta', 'hubs', 'openTime', 'closeTime', 'upiId', 'upiName'].forEach(k => { s[k] = $('#set-' + k).value.trim(); });
     ['etaMins', 'freeAbove', 'deliveryFee', 'stateFee', 'stateFreeAbove', 'indiaFee', 'indiaFreeAbove', 'lowStock', 'stockDays', 'reorderDays', 'lateFreeMins', 'lateFreeMax'].forEach(k => { s[k] = Math.max(0, parseFloat($('#set-' + k).value) || 0); });
     s.perishLocal = $('#set-perishLocal').checked;
     s.demoMode = $('#set-demoMode').checked;
@@ -1586,7 +1602,15 @@
     'pos-q': el => { P.q = el.value; savePos(); posTiles(); },
     'pos-cat': el => { P.cat = el.dataset.v; savePos(); posCats(); posTiles(); },
     'pos-add': el => posAdd(el.dataset.id),
-    'pos-rm': el => { P.lines = P.lines.filter(l => l.key !== el.dataset.key); savePos(); posLines(); posTotals(); },
+    'pos-rm': el => {
+      const i = P.lines.findIndex(l => l.key === el.dataset.key); if (i < 0) return;
+      const line = P.lines.splice(i, 1)[0], p = AD.db.getProduct(line.pid), show = () => { savePos(); if (tab === 'pos') { posLines(); posTotals(); } };
+      const bill = AD.db.peekNo('INV'); show();
+      AD.ui.undo((p ? p.name : 'Item') + ' removed from the bill', () => {
+        if (AD.db.peekNo('INV') !== bill || P.lines.some(l => l.key === line.key || (l.pid === line.pid && l.vi === line.vi))) return;   /* a new bill, or added again */
+        P.lines.splice(i, 0, line); show();
+      });
+    },
     'pos-step': el => {
       const l = findLine(el.dataset.key); if (!l) return;
       const d = +el.dataset.d, p = AD.db.getProduct(l.pid), m = AD.vOf(p, l.vi).m;
@@ -1685,7 +1709,7 @@
       } catch (e) { AD.ui.toast('That file could not be read as an image', 'err'); }
     },
     'inv-new': () => productForm(null),
-    'inv-edit': el => { const p = AD.db.getProduct(el.dataset.id); if (p) productForm(p); },
+    'inv-edit': el => { const p = AD.db.getProduct(el.dataset.id); if (p) productForm(p, el); },
     'inv-del': async el => {
       const p = AD.db.getProduct(el.dataset.id); if (!p) return;
       if (await AD.ui.confirm('Delete ' + p.name + ' (' + p.sku + ')? It disappears from the storefront and POS. Past invoices are not affected.', { ok: 'Delete product', danger: true })) {
@@ -1725,7 +1749,8 @@
       AD.db.updateOrder(o.no, s === 'Shipped' || s === 'Out for delivery' ? { history } : { status: s, history });
       if (s === 'Delivered' && applyLate(AD.db.getOrder(o.no))) { const lo = AD.db.getOrder(o.no); AD.ui.toast(o.no + ' took longer than ' + ((o.promise || {}).freeAfterMins || TK.lateMins()) + ' minutes, so ' + (TK.allFree(lo) ? 'it is free' : inr(TK.waived(lo)) + ' is waived') + ': ' + (lo.refund ? 'refund ' + inr(lo.refund.amount) : TK.allFree(lo) ? 'don’t collect any money' : 'collect only ' + inr(lo.t.total)) + '.', 'warn'); }
       if (s === 'Delivered' && settleDelivered(o.no)) AD.ui.toast('The delivery complaint about ' + o.no + ' is resolved, with a reply to the customer');
-      AD.ui.toast(o.no + (s === 'Out for delivery' ? ' is out for delivery' : ' marked ' + s.toLowerCase()));
+      if (s === 'Delivered') AD.fx.done(o.no + ' delivered', 'To ' + o.customer.name);
+      else AD.ui.toast(o.no + (s === 'Out for delivery' ? ' is out for delivery' : ' marked ' + s.toLowerCase()));
       render(tab);
     },
     'ord-pick': el => {
