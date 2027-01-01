@@ -1,0 +1,46 @@
+/*! Copyright (c) 2026 pulkitmishra170. All rights reserved. No copying, reuse or redistribution without written permission. */
+/* ApnaDukan — the opening screen: logo, shop name and tagline, then it lifts to show the shop (js/splash.js) */
+html.splash-on{overflow:hidden}
+#splash{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;display:grid;place-items:center;padding:24px;color:#fff;text-align:center;
+  background:radial-gradient(circle at 50% 42%,#22a04f 0,#15803D 38%,#14532d 100%);
+  transition:transform .6s cubic-bezier(.7,0,.25,1),border-radius .6s;
+  animation:sp-failsafe .4s 12s forwards}   /* if splash.js never runs, the screen still goes away */
+#splash.out{transform:translateY(-102%);border-radius:0 0 50% 50%/0 0 14% 14%}
+.sp-in{display:grid;justify-items:center;max-width:100%}
+.sp-mark{position:relative;width:112px;height:112px;border-radius:32px;background:#fff;color:#15803D;display:grid;place-items:center;
+  box-shadow:0 24px 50px -18px rgba(0,0,0,.55);animation:sp-pop .6s cubic-bezier(.34,1.56,.64,1) both}
+.sp-mark::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;border:3px solid #F59E0B;animation:sp-ring 1s .45s ease-out both}
+.sp-mark path{stroke-dasharray:1;animation:sp-draw .8s .25s ease-out both}
+.sp-name{margin-top:24px;font-size:clamp(32px,10vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere;animation:sp-up .5s .55s ease-out both}
+.sp-name span{color:#FBBF24}
+.sp-tag{margin-top:8px;font-size:16px;font-weight:600;color:#dcfce7;animation:sp-up .5s .75s ease-out both}
+.sp-bar{width:132px;height:4px;margin-top:28px;border-radius:4px;background:rgba(255,255,255,.22);overflow:hidden;animation:sp-up .4s .85s ease-out both}
+.sp-bar i{display:block;width:45%;height:100%;border-radius:4px;background:#F59E0B;animation:sp-slide 1s .85s ease-in-out infinite}
+@media (max-height:420px){   /* phones held sideways */
+  #splash{padding:12px}
+  .sp-mark{width:80px;height:80px;border-radius:24px}
+  .sp-mark svg{width:44px;height:44px}
+  .sp-name{margin-top:14px;font-size:34px}
+  .sp-tag{margin-top:4px;font-size:14px}
+  .sp-bar{margin-top:16px}
+}
+@media (min-width:1800px) and (min-height:900px){   /* TVs and very large screens */
+  .sp-mark{width:168px;height:168px;border-radius:46px}
+  .sp-mark svg{width:94px;height:94px}
+  .sp-name{margin-top:34px;font-size:84px}
+  .sp-tag{font-size:24px}
+  .sp-bar{width:200px;height:6px;margin-top:40px}
+}
+@keyframes sp-pop{from{opacity:0;transform:scale(.4) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes sp-ring{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
+@keyframes sp-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes sp-up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes sp-slide{from{transform:translateX(-110%)}to{transform:translateX(240%)}}
+@keyframes sp-failsafe{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){
+  .sp-mark,.sp-mark::before,.sp-mark path,.sp-name,.sp-tag,.sp-bar,.sp-bar i{animation:none}
+  .sp-mark::before{display:none}
+  #splash{transition:opacity .2s}
+  #splash.out{transform:none;border-radius:0;opacity:0}
+}
+@media print{#splash{display:none}}
